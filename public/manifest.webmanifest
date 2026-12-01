@@ -1,0 +1,9 @@
+{
+  "name": "Subhakaryam Desk",
+  "short_name": "SK Desk",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f2ec",
+  "theme_color": "#b3122e",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

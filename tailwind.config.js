@@ -1,0 +1,36 @@
+/** @type {import('tailwindcss').Config} */
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        bg: v("bg"),
+        surface: v("surface"),
+        raised: v("raised"),
+        ink: v("ink"),
+        soft: v("soft"),
+        mute: v("mute"),
+        line: v("line"),
+        brand: { DEFAULT: v("brand"), soft: v("brand-soft"), ink: v("brand-ink") },
+        ok: { DEFAULT: v("ok"), soft: v("ok-soft") },
+        warn: { DEFAULT: v("warn"), soft: v("warn-soft") },
+        bad: { DEFAULT: v("bad"), soft: v("bad-soft") },
+        info: { DEFAULT: v("info"), soft: v("info-soft") },
+        gold: "#f4b400",
+      },
+      fontFamily: { sans: ["Manrope", "system-ui", "sans-serif"], display: ["Fraunces", "Georgia", "serif"] },
+      boxShadow: {
+        card: "0 1px 2px rgba(40,20,10,.05), 0 4px 16px -4px rgba(40,20,10,.08)",
+        pop: "0 8px 40px -8px rgba(40,20,10,.35)",
+      },
+      keyframes: {
+        in: { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "none" } },
+        sheet: { from: { transform: "translateY(24px)", opacity: "0" }, to: { transform: "none", opacity: "1" } },
+        fade: { from: { opacity: "0" }, to: { opacity: "1" } },
+      },
+      animation: { in: "in .3s ease both", sheet: "sheet .28s cubic-bezier(.2,.8,.2,1) both", fade: "fade .2s ease both" },
+    },
+  },
+  plugins: [],
+};

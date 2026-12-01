@@ -1,0 +1,217 @@
+import { X } from "lucide-react";
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export { cx };
+
+type Variant = "primary" | "dark" | "line" | "ghost" | "success" | "gold" | "danger";
+const VARIANT: Record<Variant, string> = {
+  primary: "bg-brand text-white hover:brightness-110 shadow-[0_6px_16px_-6px_rgb(var(--brand)/.6)]",
+  dark: "bg-ink text-bg hover:opacity-90",
+  line: "border-[1.5px] border-line bg-surface text-ink hover:border-soft",
+  ghost: "text-soft hover:bg-raised hover:text-ink",
+  success: "bg-ok text-white hover:brightness-110",
+  gold: "bg-gold text-[#22140f] hover:brightness-105",
+  danger: "text-bad hover:bg-bad-soft",
+};
+
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg"; wide?: boolean }>(
+  ({ variant = "primary", size = "md", wide, className, ...p }, ref) => (
+    <button
+      ref={ref}
+      {...p}
+      className={cx(
+        "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4",
+        size === "sm" ? "min-h-9 px-3 text-[13px]" : size === "lg" ? "min-h-[52px] px-6 text-base" : "min-h-11 px-4 text-sm",
+        wide && "w-full",
+        VARIANT[variant],
+        className,
+      )}
+    />
+  ),
+);
+
+export function LinkButton({ variant = "primary", size = "md", wide, className, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: Variant; size?: "sm" | "md"; wide?: boolean }) {
+  return (
+    <a
+      {...p}
+      className={cx(
+        "inline-flex items-center justify-center gap-2 rounded-xl font-bold no-underline transition active:scale-[.98] [&_svg]:h-4 [&_svg]:w-4",
+        size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 px-4 text-sm",
+        wide && "w-full",
+        VARIANT[variant],
+        className,
+      )}
+    />
+  );
+}
+
+export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cx("card p-4 sm:p-5", className)}>
+      {(title || action) && (
+        <header className="mb-3 flex items-center gap-2">
+          {title && <h3 className="flex flex-1 items-center gap-2 text-base font-extrabold [&_svg]:h-4 [&_svg]:w-4">{title}</h3>}
+          {action && <div className="flex gap-2">{action}</div>}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export type PillTone = "ok" | "warn" | "bad" | "mute" | "info" | "brand";
+const PILL: Record<PillTone, string> = {
+  ok: "bg-ok-soft text-ok",
+  warn: "bg-warn-soft text-warn",
+  bad: "bg-bad-soft text-bad",
+  mute: "bg-raised text-soft",
+  info: "bg-info-soft text-info",
+  brand: "bg-brand-soft text-brand-ink",
+};
+export function Pill({ tone = "mute", children, className }: { tone?: PillTone; children: ReactNode; className?: string }) {
+  return <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", PILL[tone], className)}>{children}</span>;
+}
+
+export function Dot({ tone }: { tone: PillTone }) {
+  const c = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", mute: "bg-mute", info: "bg-info", brand: "bg-brand" }[tone];
+  return <span className={cx("h-2.5 w-2.5 flex-none rounded-full", c)} />;
+}
+
+export function Progress({ value, tone = "brand", className }: { value: number; tone?: "brand" | "ok"; className?: string }) {
+  return (
+    <div className={cx("h-1.5 overflow-hidden rounded-full bg-line", className)}>
+      <div className={cx("h-full rounded-full transition-[width] duration-700", tone === "ok" ? "bg-ok" : "bg-brand")} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-xl border-[1.5px] border-dashed border-line px-4 py-6 text-center text-sm text-soft">{children}</div>;
+}
+
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={cx("label", className)}>
+      {label}
+      {children}
+      {hint && <span className="text-xs font-normal text-mute">{hint}</span>}
+    </label>
+  );
+}
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cx("input", className)} />);
+export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx("input pr-8", className)} />;
+export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cx("input min-h-24 py-2.5", className)} />;
+
+export function DataList({ id, options }: { id: string; options: string[] }) {
+  return (
+    <datalist id={id}>
+      {options.map((o) => (
+        <option key={o} value={o} />
+      ))}
+    </datalist>
+  );
+}
+
+/** Choice row with a radio dot, used for picking halls and vendors. */
+export function Option({ selected, disabled, onClick, title, sub, status, statusTone }: { selected: boolean; disabled?: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; status?: ReactNode; statusTone?: PillTone }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={cx(
+        "flex w-full items-start gap-3 rounded-xl border-[1.5px] p-3 text-left transition",
+        selected ? "border-brand bg-brand-soft/60" : "border-line bg-surface hover:border-soft",
+        disabled && "cursor-not-allowed opacity-55",
+      )}
+    >
+      <span className={cx("mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full border-2", selected ? "border-brand" : "border-line")}>{selected && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}</span>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <b className="text-[15px]">{title}</b>
+        {sub && <span className="text-[13px] text-soft">{sub}</span>}
+        {status && <span className={cx("text-[13px] font-bold", statusTone === "bad" ? "text-bad" : statusTone === "warn" ? "text-warn" : "text-ok")}>{status}</span>}
+      </span>
+    </button>
+  );
+}
+
+export function Chip({ active, children, onClick }: { active?: boolean; children: ReactNode; onClick?: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cx("min-h-9 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-[13px] font-bold transition", active ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink hover:border-soft")}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Modal sheet: slides up from the bottom on phones, centred dialog on larger screens.
+ * Closes on Escape and backdrop click; focus moves into it and returns afterwards.
+ */
+export function Sheet({ open, onClose, title, sub, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; sub?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => ref.current?.querySelector<HTMLElement>("input,select,textarea,button:not([data-x])")?.focus(), 50);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    document.body.style.overflow = "hidden";
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = "";
+      prev?.focus?.();
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-[#22140f]/50 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cx("flex max-h-[92vh] w-full animate-sheet flex-col rounded-t-3xl bg-surface shadow-pop sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
+        <header className="flex items-start gap-3 px-5 pb-2 pt-5">
+          <div className="flex-1">
+            <h2 id={titleId} className="text-xl font-extrabold">
+              {title}
+            </h2>
+            {sub && <p className="mt-0.5 text-sm text-soft">{sub}</p>}
+          </div>
+          <button data-x type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-raised text-soft hover:text-ink">
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+        <div className="flex-1 overflow-y-auto px-5 pb-4 pt-2">{children}</div>
+        {footer && <footer className="flex gap-2 border-t border-line px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">{footer}</footer>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Two-tap confirm for destructive actions, without a blocking dialog. */
+export function ConfirmButton({ label, confirmLabel, onConfirm, variant = "ghost", size = "sm" }: { label: string; confirmLabel: string; onConfirm: () => void; variant?: Variant; size?: "sm" | "md" }) {
+  const [armed, setArmed] = useStateTimeout();
+  return (
+    <Button type="button" variant={armed ? "danger" : variant} size={size} onClick={() => (armed ? onConfirm() : setArmed())}>
+      {armed ? confirmLabel : label}
+    </Button>
+  );
+}
+
+function useStateTimeout(): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setOn(false), 3500);
+    return () => clearTimeout(t);
+  }, [on]);
+  return [on, () => setOn(true)];
+}

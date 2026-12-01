@@ -1,0 +1,197 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_SETTINGS } from "../domain/constants";
+import type { Booking, CatalogueItem, Collection, DB, Enquiry, Hall, Hold, Note, Payment, Settings, Vendor, VendorPayment } from "../domain/types";
+import { EMPTY_DB, type Change, type Repository, type SessionUser } from "./repository";
+
+type Row = Record<string, unknown>;
+const s = (v: unknown) => (v == null ? "" : String(v));
+const n = (v: unknown) => Number(v) || 0;
+
+/** Maps each in-app collection to its table and converts between camelCase records and snake_case rows. */
+const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][string]; to: (x: DB[C][string]) => Row } } = {
+  halls: {
+    table: "halls",
+    from: (r): Hall => ({ id: s(r.id), name: s(r.name), area: s(r.area), capacity: n(r.capacity), ac: s(r.hall_type), rent: s(r.rent), contact: s(r.contact_name), phone: s(r.contact_phone), notes: s(r.notes) }),
+    to: (x) => ({ id: x.id, name: x.name, area: x.area, capacity: x.capacity, hall_type: x.ac, rent: x.rent, contact_name: x.contact, contact_phone: x.phone, notes: x.notes }),
+  },
+  vendors: {
+    table: "vendors",
+    from: (r): Vendor => ({ id: s(r.id), name: s(r.name), cat: s(r.category), phone: s(r.phone), area: s(r.area), rate: n(r.rate), unit: s(r.unit), score: n(r.score), backup: !!r.is_backup, notes: s(r.notes) }),
+    to: (x) => ({ id: x.id, name: x.name, category: x.cat, phone: x.phone, area: x.area, rate: x.rate, unit: x.unit, score: x.score, is_backup: x.backup, notes: x.notes }),
+  },
+  catalogue: {
+    table: "catalogue_items",
+    from: (r): CatalogueItem => ({ id: s(r.id), name: s(r.name), cat: s(r.category), rate: n(r.rate) }),
+    to: (x) => ({ id: x.id, name: x.name, category: x.cat, rate: x.rate }),
+  },
+  bookings: {
+    table: "bookings",
+    from: (r): Booking => ({
+      id: s(r.id), code: s(r.code), status: r.status as Booking["status"], type: s(r.event_type), date: s(r.event_date), guests: n(r.guests),
+      hallId: s(r.hall_id), venue: s(r.venue), customer: (r.customer as Booking["customer"]) || { name: "", phone: "" },
+      functions: (r.functions as Booking["functions"]) || [], items: (r.items as Booking["items"]) || [], discount: n(r.discount),
+      schedule: (r.schedule as Booking["schedule"]) || [], agreement: (r.agreement as Booking["agreement"]) || {}, extraTerms: s(r.extra_terms),
+      trackToken: s(r.track_token), trackClosed: !!r.track_closed, eventDone: !!r.event_done, tasks: (r.tasks as Booking["tasks"]) || [],
+      runsheet: (r.runsheet as Booking["runsheet"]) || [], owner: s(r.owner), createdAt: s(r.created_at), finishedAt: r.finished_at ? s(r.finished_at) : undefined,
+    }),
+    to: (x) => ({
+      id: x.id, code: x.code, status: x.status, event_type: x.type, event_date: x.date || null, guests: x.guests, hall_id: x.hallId || null, venue: x.venue,
+      customer: x.customer, functions: x.functions, items: x.items, discount: x.discount, schedule: x.schedule, agreement: x.agreement, extra_terms: x.extraTerms,
+      track_token: x.trackToken || null, track_closed: x.trackClosed, event_done: x.eventDone, tasks: x.tasks, runsheet: x.runsheet, owner: x.owner,
+      finished_at: x.finishedAt || null,
+    }),
+  },
+  payments: {
+    table: "payments",
+    from: (r): Payment => ({ id: s(r.id), bookingId: s(r.booking_id), amount: n(r.amount), date: s(r.paid_on), mode: r.mode as Payment["mode"], ref: s(r.reference), note: s(r.note), receiptNo: s(r.receipt_no), by: s(r.recorded_by), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, note: x.note, receipt_no: x.receiptNo, recorded_by: x.by }),
+  },
+  vpayments: {
+    table: "vendor_payments",
+    from: (r): VendorPayment => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), amount: n(r.amount), date: s(r.paid_on), mode: r.mode as VendorPayment["mode"], ref: s(r.reference), by: s(r.recorded_by), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, recorded_by: x.by }),
+  },
+  notes: {
+    table: "booking_notes",
+    from: (r): Note => ({ id: s(r.id), bookingId: s(r.booking_id), text: s(r.body), by: s(r.author), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, body: x.text, author: x.by }),
+  },
+  holds: {
+    table: "hall_holds",
+    from: (r): Hold => ({ id: `${s(r.hall_id)}_${s(r.hold_date)}`, hallId: s(r.hall_id), date: s(r.hold_date), state: r.state as Hold["state"], bookingId: s(r.booking_id) }),
+    to: (x) => ({ hall_id: x.hallId, hold_date: x.date, state: x.state, booking_id: x.bookingId }),
+  },
+  enquiries: {
+    table: "enquiries",
+    from: (r): Enquiry => ({ id: s(r.id), name: s(r.name), phone: s(r.phone), eventType: s(r.event_type), eventDate: s(r.event_date), guests: n(r.guests), area: s(r.area), needs: s(r.needs), status: r.status as Enquiry["status"], createdAt: s(r.created_at) }),
+    to: (x) => ({ id: x.id, status: x.status }),
+  },
+};
+
+const fromSettingsRow = (r: Row | null): Settings =>
+  r
+    ? { name: s(r.name), phone: s(r.phone), email: s(r.email), address: s(r.address), terms: s(r.terms) || DEFAULT_SETTINGS.terms, cancel: s(r.cancellation) || DEFAULT_SETTINGS.cancel, packages: (r.packages as Settings["packages"]) || [] }
+    : DEFAULT_SETTINGS;
+
+/** Live adapter. Row-level security on every table means only team members' requests succeed. */
+export class SupabaseRepository implements Repository {
+  readonly mode = "live" as const;
+  readonly client: SupabaseClient;
+
+  constructor(url: string, anonKey: string) {
+    this.client = createClient(url, anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: "pkce" } });
+  }
+
+  async session(): Promise<SessionUser | null> {
+    const { data } = await this.client.auth.getSession();
+    return data.session?.user.email ? { email: data.session.user.email } : null;
+  }
+  onAuthChange(cb: (u: SessionUser | null) => void) {
+    const { data } = this.client.auth.onAuthStateChange((_e, ses) => cb(ses?.user.email ? { email: ses.user.email } : null));
+    return () => data.subscription.unsubscribe();
+  }
+  async signIn(email: string) {
+    const { error } = await this.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin, shouldCreateUser: true } });
+    return error ? { error: error.message } : {};
+  }
+  async signOut() {
+    await this.client.auth.signOut();
+  }
+  async isTeamMember() {
+    const { data, error } = await this.client.rpc("is_team");
+    return !error && data === true;
+  }
+
+  private async all(table: string): Promise<Row[]> {
+    const out: Row[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.client.from(table).select("*").range(from, from + 999);
+      if (error) throw new Error(`${table}: ${error.message}`);
+      out.push(...(data as Row[]));
+      if (data.length < 1000) return out;
+    }
+  }
+
+  async load(): Promise<DB> {
+    const { data: srow, error } = await this.client.from("business_settings").select("*").eq("id", 1).maybeSingle();
+    if (error) throw new Error(error.message);
+    const db = EMPTY_DB(fromSettingsRow(srow as Row | null));
+    await Promise.all(
+      (Object.keys(TABLES) as Collection[]).map(async (col) => {
+        const t = TABLES[col];
+        const rows = await this.all(t.table);
+        const bag = db[col] as Record<string, unknown>;
+        for (const r of rows) {
+          const rec = t.from(r) as { id: string };
+          bag[rec.id] = rec;
+        }
+      }),
+    );
+    return db;
+  }
+
+  subscribe(cb: (c: Change) => void) {
+    const ch = this.client.channel("desk");
+    for (const col of Object.keys(TABLES) as Collection[]) {
+      const t = TABLES[col];
+      ch.on("postgres_changes", { event: "*", schema: "public", table: t.table }, (p) => {
+        if (p.eventType === "DELETE") {
+          const rec = t.from(p.old as Row) as { id: string };
+          cb({ col, id: rec.id, rec: null });
+        } else {
+          const rec = t.from(p.new as Row) as { id: string };
+          cb({ col, id: rec.id, rec });
+        }
+      });
+    }
+    ch.on("postgres_changes", { event: "*", schema: "public", table: "business_settings" }, (p) => cb({ col: "settings", rec: fromSettingsRow(p.new as Row) }));
+    ch.subscribe();
+    return () => {
+      this.client.removeChannel(ch);
+    };
+  }
+
+  async put<C extends Collection>(col: C, rec: DB[C][string]) {
+    const t = TABLES[col];
+    const row = t.to(rec);
+    if (col === "holds") {
+      // Never overwrite another booking's hold: insert, or update only our own row.
+      const ins = await this.client.from(t.table).insert(row);
+      if (!ins.error) return;
+      if (ins.error.code !== "23505") throw new Error(friendly(ins.error.message, ins.error.code));
+      const upd = await this.client.from(t.table).update(row).eq("hall_id", row.hall_id).eq("hold_date", row.hold_date).eq("booking_id", row.booking_id).select("hall_id");
+      if (upd.error) throw new Error(friendly(upd.error.message, upd.error.code));
+      if (!upd.data?.length) throw new Error("That hall is already held for that date.");
+      return;
+    }
+    const q = col === "enquiries" ? this.client.from(t.table).update(row).eq("id", (rec as Enquiry).id) : this.client.from(t.table).upsert(row);
+    const { error } = await q;
+    if (error) throw new Error(friendly(error.message, error.code));
+  }
+
+  async remove(col: Collection, id: string) {
+    const t = TABLES[col];
+    let q = this.client.from(t.table).delete();
+    if (col === "holds") {
+      const i = id.lastIndexOf("_");
+      q = q.eq("hall_id", id.slice(0, i)).eq("hold_date", id.slice(i + 1));
+    } else q = q.eq("id", id);
+    const { error } = await q;
+    if (error) throw new Error(friendly(error.message, error.code));
+  }
+
+  async saveSettings(x: Settings) {
+    const { error } = await this.client
+      .from("business_settings")
+      .upsert({ id: 1, name: x.name, phone: x.phone, email: x.email, address: x.address, terms: x.terms, cancellation: x.cancel, packages: x.packages });
+    if (error) throw new Error(friendly(error.message, error.code));
+  }
+}
+
+function friendly(msg: string, code?: string): string {
+  if (code === "23505" && /hall_holds/.test(msg)) return "That hall is already held for that date.";
+  if (code === "23505") return "That number is already in use. Try again.";
+  if (code === "23503") return "This is still used by a booking or payment.";
+  if (code === "42501") return "Your email is not on the team list.";
+  return msg;
+}
