@@ -48,8 +48,8 @@ flowchart LR
   desk's Supabase client. A bug or a leaked bundle on the public site exposes nothing internal.
 * **Customer site → Node API → database.** The public browser holds **no database
   credentials at all**. Writes (enquiries) and reads (tracking) go through Vercel Node.js
-  functions that validate input with Zod, rate-limit per IP, and connect to Postgres with a
-  server-only connection string.
+  functions that validate input with Zod, rate-limit per IP, and connect to Postgres as
+  `nandan_api`, a login that can call exactly two functions and read no tables.
 * **Desk → database directly, guarded by RLS.** Team members are authenticated users; every
   table has row-level security allowing access only when the JWT email is in `team_members`.
   Talking to Postgres directly keeps the desk fast and gives live multi-user sync through
@@ -136,7 +136,7 @@ sequenceDiagram
   B->>B: Zod validate (instant field errors)
   B->>F: POST JSON
   F->>F: rate limit 5 / 10 min / IP, Zod validate, honeypot
-  F->>P: insert enquiries (pg, server-side)
+  F->>P: submit_enquiry() as nandan_api
   P-->>F: id
   F-->>B: 201 {stored: true}
   B->>B: Show confirmation + prefilled WhatsApp message
@@ -196,8 +196,9 @@ reason (for example "That hall is already held for that date").
 
 | Variable | App | Scope | Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | customer | server, **sensitive** | Postgres connection for Node functions and build-time migrations |
-| `TEAM_EMAILS` | customer | server | Emails synced into `team_members` on every deploy |
+| `DATABASE_URL` | customer | server, **sensitive** | `nandan_api` login: may only call `submit_enquiry()` and `get_tracking()` |
+| `MIGRATIONS_DATABASE_URL` | customer | build, **sensitive**, optional | Admin login used only to apply migrations |
+| `TEAM_EMAILS` | customer | build, optional | Emails synced into `team_members` when migrations run |
 | `VITE_BUSINESS_NAME`, `VITE_WHATSAPP`, `VITE_PHONE_DISPLAY` | customer | public | Contact details on the site |
 | `VITE_DESK_URL` | customer | public | Optional "Team login" link in the footer |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | desk | public | Browser client (RLS-protected) |
@@ -209,8 +210,8 @@ runs typecheck, unit tests and a production build on every push.
 
 ### Go-live checklist
 
-1. Set `DATABASE_URL` and `TEAM_EMAILS` on the customer project; the next deploy creates the schema,
-   imports any v1 data and adds the founders.
+1. Apply `supabase/migrations/` (SQL editor, or set `MIGRATIONS_DATABASE_URL` and deploy), set a
+   password for `nandan_api`, and put its pooler string in the customer project's `DATABASE_URL`.
 2. Set the desk's `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 3. Supabase → Authentication → URL configuration: add the desk URL to Site URL and Redirect URLs.
 4. Set the environment variables above in both Vercel projects and redeploy.
