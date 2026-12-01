@@ -68,7 +68,10 @@ export default function App() {
       live = false;
       clearTimeout(timeout);
     };
-  }, [user?.email]); // eslint-disable-line react-hooks/exhaustive-deps
+    // `user` itself (not user?.email): undefined (not checked yet) and null (checked, logged
+    // out) both make `user?.email` the same `undefined`, so that alone never changes and this
+    // effect would never rerun when the check finishes with "not logged in".
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <ToastProvider>{render()}</ToastProvider>;
 
