@@ -1,6 +1,6 @@
-# Subhakaryam — Customer website
+# Nandan Events — Customer website
 
-Public website for Subhakaryam Events (Kavali) and the private event-tracking page customers receive.
+Public website for Nandan Events (Kavali) and the private event-tracking page customers receive.
 
 **Stack:** React 18 · TypeScript · Vite · Tailwind CSS · Node.js serverless functions (Vercel) · Supabase Postgres · Zod
 
@@ -33,8 +33,10 @@ Project settings: framework **Vite**, production branch **customer**. Environmen
 
 | Name | Scope |
 |---|---|
-| `SUPABASE_URL` | Server |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server, mark **Sensitive** |
+| `DATABASE_URL` | Server, mark **Sensitive** (Supabase transaction pooler string) |
+| `TEAM_EMAILS` | Server: comma-separated emails allowed into the desk |
 | `VITE_BUSINESS_NAME`, `VITE_WHATSAPP`, `VITE_PHONE_DISPLAY`, `VITE_DESK_URL` | Public |
 
-Database schema: `supabase/migrations/20261201000000_init.sql`.
+Database schema: `supabase/migrations/`. Migrations run automatically at the start of every build
+(`scripts/migrate.mjs`), each file once, tracked in `ops.schema_migrations`. Data from the v1 site
+(`public.docs`) is imported automatically.

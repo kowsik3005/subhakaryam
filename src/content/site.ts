@@ -2,8 +2,8 @@
 const env = import.meta.env;
 
 export const BUSINESS = {
-  name: (env.VITE_BUSINESS_NAME as string) || "Subhakaryam Events",
-  short: "Subhakaryam",
+  name: (env.VITE_BUSINESS_NAME as string) || "Nandan Events",
+  short: "Nandan Events",
   whatsapp: (env.VITE_WHATSAPP as string) || "910000000000",
   phoneDisplay: (env.VITE_PHONE_DISPLAY as string) || "+91 00000 00000",
   town: "Kavali",

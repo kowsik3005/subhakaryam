@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { TrackingView } from "../../src/domain/types.js";
 import { demoTracking } from "../_lib/demo.js";
 import { clientIp, json, methodGuard, rateLimited } from "../_lib/http.js";
-import { supabaseAdmin } from "../_lib/supabase.js";
+import { db } from "../_lib/db.js";
 
 /**
  * GET /api/track/:token
@@ -18,12 +18,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (token === "demo") return json(res, 200, demoTracking(), "public, max-age=60");
   if (!/^[a-f0-9]{24,128}$/i.test(token)) return json(res, 404, { status: "invalid" });
 
-  const db = supabaseAdmin();
-  if (!db) return json(res, 404, { status: "invalid" });
+  const pool = db();
+  if (!pool) return json(res, 404, { status: "invalid" });
 
-  const { data, error } = await db.rpc("get_tracking", { tok: token });
-  if (error) {
-    console.error("get_tracking failed", error.message);
+  let data: unknown;
+  try {
+    data = (await pool.query("select public.get_tracking($1) as v", [token])).rows[0]?.v;
+  } catch (err) {
+    console.error("get_tracking failed", (err as Error).message);
     return json(res, 502, { error: "lookup_failed" });
   }
   const view = data as TrackingView;

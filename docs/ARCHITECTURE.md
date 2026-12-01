@@ -1,6 +1,6 @@
-# Subhakaryam — System Architecture
+# Nandan Events — System Architecture
 
-Subhakaryam plans family functions in Kavali (weddings, birthdays, housewarmings…). The platform is
+Nandan Events plans family functions in Kavali (weddings, birthdays, housewarmings…). The platform is
 two independently deployed web applications over one shared database.
 
 | | Customer site | Management desk |
@@ -10,7 +10,7 @@ two independently deployed web applications over one shared database.
 | Purpose | Marketing site, enquiry form, private event-tracking page | Bookings, vendors, halls, money, agreements, receipts |
 | Auth | None (tracking uses an unguessable token) | Supabase magic-link email + team allow-list |
 | Indexing | Public pages indexed, `/track/*` `noindex` | Whole app `noindex` |
-| Vercel project | `subhakaryam-customer` | `subhakaryam-desk` |
+| Vercel project | `nandan-events` | `nandan-events-desk` |
 
 ---
 
@@ -35,7 +35,7 @@ flowchart LR
   end
   C -- HTML/JS --> CS
   C -- JSON --> CF
-  CF -- service role --> PG
+  CF -- DATABASE_URL (pg) --> PG
   D -- HTML/JS --> DS
   D -- anon key + user JWT --> PG
   D --> AU
@@ -48,8 +48,8 @@ flowchart LR
   desk's Supabase client. A bug or a leaked bundle on the public site exposes nothing internal.
 * **Customer site → Node API → database.** The public browser holds **no database
   credentials at all**. Writes (enquiries) and reads (tracking) go through Vercel Node.js
-  functions that validate input with Zod, rate-limit per IP, and use the service-role key
-  server-side.
+  functions that validate input with Zod, rate-limit per IP, and connect to Postgres with a
+  server-only connection string.
 * **Desk → database directly, guarded by RLS.** Team members are authenticated users; every
   table has row-level security allowing access only when the JWT email is in `team_members`.
   Talking to Postgres directly keeps the desk fast and gives live multi-user sync through
@@ -62,7 +62,7 @@ flowchart LR
 
 | Concern | How it is handled |
 |---|---|
-| Security | RLS on every table; anon role revoked; service key only in server env; strict CSP, HSTS, `X-Frame-Options: DENY`; tracking view hides costs, margins, vendor phones and notes; honeypot + rate limit on enquiries |
+| Security | RLS on every table; anon role revoked; database credentials only in server env; strict CSP, HSTS, `X-Frame-Options: DENY`; tracking view hides costs, margins, vendor phones and notes; honeypot + rate limit on enquiries |
 | Privacy | Tracking links are 144-bit random tokens, `noindex`, `Referrer-Policy: no-referrer`, and close automatically when the event is finished or cancelled |
 | Performance | Static SPA on Vercel's CDN with immutable hashed assets; route-level code splitting; jsPDF (≈350 KB) loaded only when a PDF is made; Supabase client split into its own chunk |
 | Availability | Stateless functions; Supabase managed Postgres with daily backups; `/api/health` on both apps for uptime monitoring |
@@ -111,10 +111,11 @@ Migration: `supabase/migrations/20261201000000_init.sql` (idempotent; safe to re
 
 ```
 api/                      Vercel Node.js functions
-  enquiries.ts            POST: validate (Zod) → rate-limit → insert via service role
+  enquiries.ts            POST: validate (Zod) → rate-limit → insert via Postgres (server-side)
   track/[token].ts        GET: token format check → rpc get_tracking → customer-safe JSON
   health.ts               GET: liveness + whether the database is configured
-  _lib/                   http helpers, rate limiter, Supabase admin client, demo data
+  _lib/                   http helpers, rate limiter, Postgres pool, demo data
+scripts/migrate.mjs       Applies supabase/migrations once each at build time; syncs TEAM_EMAILS
 src/
   content/site.ts         All copy and business details (env-overridable)
   components/             Hero (animated mandapam SVG), sections, enquiry form, chrome
@@ -135,7 +136,7 @@ sequenceDiagram
   B->>B: Zod validate (instant field errors)
   B->>F: POST JSON
   F->>F: rate limit 5 / 10 min / IP, Zod validate, honeypot
-  F->>P: insert enquiries (service role)
+  F->>P: insert enquiries (pg, server-side)
   P-->>F: id
   F-->>B: 201 {stored: true}
   B->>B: Show confirmation + prefilled WhatsApp message
@@ -195,8 +196,8 @@ reason (for example "That hall is already held for that date").
 
 | Variable | App | Scope | Purpose |
 |---|---|---|---|
-| `SUPABASE_URL` | customer | server | Database URL for Node functions |
-| `SUPABASE_SERVICE_ROLE_KEY` | customer | server, **sensitive** | Insert enquiries, read tracking |
+| `DATABASE_URL` | customer | server, **sensitive** | Postgres connection for Node functions and build-time migrations |
+| `TEAM_EMAILS` | customer | server | Emails synced into `team_members` on every deploy |
 | `VITE_BUSINESS_NAME`, `VITE_WHATSAPP`, `VITE_PHONE_DISPLAY` | customer | public | Contact details on the site |
 | `VITE_DESK_URL` | customer | public | Optional "Team login" link in the footer |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | desk | public | Browser client (RLS-protected) |
@@ -208,8 +209,9 @@ runs typecheck, unit tests and a production build on every push.
 
 ### Go-live checklist
 
-1. Create (or pick) a Supabase project; run `supabase/migrations/20261201000000_init.sql`.
-2. Insert the founders into `team_members` (last block of the migration).
+1. Set `DATABASE_URL` and `TEAM_EMAILS` on the customer project; the next deploy creates the schema,
+   imports any v1 data and adds the founders.
+2. Set the desk's `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 3. Supabase → Authentication → URL configuration: add the desk URL to Site URL and Redirect URLs.
 4. Set the environment variables above in both Vercel projects and redeploy.
 5. Replace placeholder phone numbers and sample halls (`src/content/site.ts`, desk Settings).

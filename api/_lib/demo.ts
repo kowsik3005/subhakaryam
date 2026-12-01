@@ -10,8 +10,8 @@ const iso = (d: number) => {
 export function demoTracking(): TrackingView {
   return {
     status: "ok",
-    business: { name: process.env.VITE_BUSINESS_NAME || "Subhakaryam Events", phone: process.env.VITE_WHATSAPP || "910000000000", address: "Kavali" },
-    code: "SK-DEMO-001",
+    business: { name: process.env.VITE_BUSINESS_NAME || "Nandan Events", phone: process.env.VITE_WHATSAPP || "910000000000", address: "Kavali" },
+    code: "NE-DEMO-001",
     type: "Wedding",
     date: iso(45),
     guests: 600,
@@ -34,7 +34,7 @@ export function demoTracking(): TrackingView {
       { label: "Second instalment", amount: 110000, due: iso(24) },
       { label: "Balance", amount: 67000, due: iso(43) },
     ],
-    payments: [{ date: iso(-10), amount: 70000, mode: "UPI", receiptNo: "R-SK-DEMO-001-1" }],
+    payments: [{ date: iso(-10), amount: 70000, mode: "UPI", receiptNo: "R-NE-DEMO-001-1" }],
     agreement: { sentAt: iso(-12), signedAt: iso(-10) },
     tasks: [
       { title: "Hall booked and confirmed in writing", due: iso(-5), done: true },

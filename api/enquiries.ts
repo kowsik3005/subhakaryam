@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { enquirySchema } from "../src/lib/enquiry.js";
 import { clientIp, json, methodGuard, rateLimited } from "./_lib/http.js";
-import { supabaseAdmin } from "./_lib/supabase.js";
+import { db } from "./_lib/db.js";
 
 /**
  * POST /api/enquiries
  * Validates a website enquiry and stores it for the team. The browser never holds database
- * credentials: only this function, with the service role key, can insert enquiries.
+ * credentials: only this function, holding DATABASE_URL on the server, can insert enquiries.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!methodGuard(req, res, ["POST"])) return;
@@ -19,19 +19,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const e = parsed.data;
   if (e.website) return json(res, 201, { ok: true, stored: false }); // honeypot: pretend success
 
-  const db = supabaseAdmin();
-  if (!db) return json(res, 201, { ok: true, stored: false, mode: "demo" });
+  const pool = db();
+  if (!pool) return json(res, 201, { ok: true, stored: false, mode: "demo" });
 
-  const { data, error } = await db
-    .from("enquiries")
-    .insert({ name: e.name, phone: e.phone, event_type: e.eventType, event_date: e.eventDate, guests: e.guests, area: e.area, needs: e.needs })
-    .select("id")
-    .single();
-  if (error) {
-    console.error("enquiry insert failed", error.message);
+  let id: string;
+  try {
+    const r = await pool.query<{ id: string }>(
+      "insert into public.enquiries (name, phone, event_type, event_date, guests, area, needs) values ($1, $2, $3, $4, $5, $6, $7) returning id",
+      [e.name, e.phone, e.eventType, e.eventDate, e.guests, e.area, e.needs],
+    );
+    id = r.rows[0].id;
+  } catch (err) {
+    console.error("enquiry insert failed", (err as Error).message);
     return json(res, 502, { error: "storage_failed" });
   }
-  return json(res, 201, { ok: true, stored: true, id: data.id });
+  return json(res, 201, { ok: true, stored: true, id });
 }
 
 function safeParse(s: string): unknown {

@@ -1,7 +1,19 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { db } from "./_lib/db.js";
 import { json } from "./_lib/http.js";
-import { supabaseAdmin } from "./_lib/supabase.js";
 
-export default function handler(_req: VercelRequest, res: VercelResponse) {
-  json(res, 200, { ok: true, service: "subhakaryam-customer", database: supabaseAdmin() ? "configured" : "demo", time: new Date().toISOString() });
+/** GET /api/health — liveness, plus a real round-trip to the database when one is configured. */
+export default async function handler(_req: VercelRequest, res: VercelResponse) {
+  const pool = db();
+  let database = "demo";
+  if (pool) {
+    try {
+      await pool.query("select 1");
+      database = "ok";
+    } catch (e) {
+      console.error("health db check failed", (e as Error).message);
+      database = "unreachable";
+    }
+  }
+  json(res, database === "unreachable" ? 503 : 200, { ok: database !== "unreachable", service: "nandan-events", database, time: new Date().toISOString() });
 }
