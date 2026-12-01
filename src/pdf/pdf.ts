@@ -70,15 +70,20 @@ export async function agreementPdf(db: DB, b: Booking) {
   y = heading(doc, "Event", y + 4);
   y = para(doc, `${b.type} on ${fmtDate(b.date)}  |  ${b.guests || "-"} guests  |  Venue: ${venueName(db, b) || "To be confirmed"}`, y, W);
   if (b.functions.length) {
-    doc.autoTable({ ...TABLE, startY: y, head: [["Programme", "Date", "Time"]], body: b.functions.map((f) => [f.name, fmtDate(f.date || b.date), f.time || "-"]) });
+    const place = (name: string) => [...new Set(b.items.filter((i) => i.fn === name && i.cat === "Hall" && i.hallId).map((i) => db.halls[i.hallId!]?.name))].join(", ") || b.venue || "-";
+    doc.autoTable({ ...TABLE, startY: y, head: [["Function", "Date", "Time", "Guests", "Place"]], body: b.functions.map((f) => [f.name, fmtDate(f.date || b.date), f.time || "-", String(f.guests || b.guests || "-"), place(f.name)]) });
     y = doc.lastAutoTable.finalY + 16;
   }
   y = heading(doc, "Services included", y + 4);
-  const fns = [...new Set(b.items.map((i) => i.fn || "Whole event"))];
+  // Services grouped by function in programme order, each with its own subtotal.
+  const order = [...b.functions.map((f) => f.name), "Whole event"];
+  const fns = order.filter((g) => b.items.some((i) => (i.fn || "Whole event") === g));
   const body: unknown[] = [];
   for (const g of fns) {
-    if (fns.length > 1) body.push([{ content: g, colSpan: 4, styles: { fontStyle: "bold", fillColor: [250, 246, 242] } }]);
-    b.items.filter((i) => (i.fn || "Whole event") === g).forEach((i) => body.push([i.name + (i.desc ? `\n${i.desc}` : ""), String(i.qty), prs(i.rate), prs(lineTotal(i))]));
+    const rows = b.items.filter((i) => (i.fn || "Whole event") === g);
+    if (fns.length > 1) body.push([{ content: g === "Whole event" ? "For the whole event" : g, colSpan: 4, styles: { fontStyle: "bold", fillColor: [250, 246, 242] } }]);
+    rows.forEach((i) => body.push([i.name + (i.desc ? `\n${i.desc}` : ""), String(i.qty), prs(i.rate), prs(lineTotal(i))]));
+    if (fns.length > 1) body.push([{ content: `${g === "Whole event" ? "Whole event" : g} subtotal`, colSpan: 3, styles: { halign: "right", textColor: [110, 90, 82] } }, { content: prs(rows.reduce((t, i) => t + lineTotal(i), 0)), styles: { textColor: [110, 90, 82] } }]);
   }
   if (b.discount) body.push([{ content: "Discount", colSpan: 3 }, `- ${prs(b.discount)}`]);
   body.push([{ content: "Total", colSpan: 3, styles: { fontStyle: "bold" } }, { content: prs(T), styles: { fontStyle: "bold" } }]);
@@ -143,8 +148,10 @@ export async function dayPlanPdf(db: DB, b: Booking) {
   doc.autoTable({ ...TABLE, startY: y, head: [["Time", "What happens", "Who"]], body: b.runsheet.map((r) => [r.time, r.what, r.who || ""]), columnStyles: { 0: { cellWidth: 50 } } });
   y = heading(doc, "Contacts", doc.lastAutoTable.finalY + 18);
   const rows: string[][] = [];
-  const h = db.halls[b.hallId];
-  if (h) rows.push([h.name, "Venue", `${h.contact || ""} ${h.phone || ""}`]);
+  for (const hid of new Set(b.items.filter((i) => i.cat === "Hall" && i.hallId).map((i) => i.hallId!))) {
+    const h = db.halls[hid];
+    if (h) rows.push([h.name, `Hall · ${b.items.filter((i) => i.hallId === hid).map((i) => i.fn).join(", ")}`, `${h.contact || ""} ${h.phone || ""}`]);
+  }
   for (const id of new Set(b.items.map((i) => i.vendorId).filter((v) => v && v !== "self"))) {
     const v = db.vendors[id];
     if (v) rows.push([v.name, b.items.filter((i) => i.vendorId === id).map((i) => i.name).join(", "), v.phone || ""]);

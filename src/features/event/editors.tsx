@@ -15,23 +15,31 @@ function RowX({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Programme rows: any function name, its own time and date. */
+/** Programme rows: any function name, its own date, time and guest count. */
 export function FunctionsEditor({ value, onChange, defaultDate }: { value: EventFunction[]; onChange: (v: EventFunction[]) => void; defaultDate: string }) {
-  const set = (i: number, k: keyof EventFunction, v: string) => onChange(value.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
+  const set = (i: number, k: keyof EventFunction, v: string) => onChange(value.map((f, j) => (j === i ? { ...f, [k]: k === "guests" ? Number(v) || 0 : v } : f)));
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       {value.map((f, i) => (
-        <div key={i} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1.4fr_.8fr_1fr_auto]">
-          <Input value={f.name} onChange={(e) => set(i, "name", e.target.value)} list="fn-suggest" placeholder="Function name" aria-label="Function name" className="col-span-1" />
+        <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-line p-2.5 sm:grid-cols-[1.3fr_1fr_.8fr_.7fr_auto] sm:border-0 sm:p-0">
+          <Input value={f.name} onChange={(e) => set(i, "name", e.target.value)} list="fn-suggest" placeholder="Function name" aria-label="Function name" />
           <RowX onClick={() => onChange(value.filter((_, j) => j !== i))} />
-          <Input type="time" value={f.time} onChange={(e) => set(i, "time", e.target.value)} aria-label="Time" className="sm:order-none" />
-          <Input type="date" value={f.date} onChange={(e) => set(i, "date", e.target.value)} aria-label="Date" />
+          <Input type="date" value={f.date} onChange={(e) => set(i, "date", e.target.value)} aria-label="Date" className="sm:order-none" />
+          <Input type="time" value={f.time} onChange={(e) => set(i, "time", e.target.value)} aria-label="Time" />
+          <Input type="number" min={0} value={f.guests || ""} onChange={(e) => set(i, "guests", e.target.value)} placeholder="Guests" aria-label="Guests" className="col-span-1" />
         </div>
       ))}
       <DataList id="fn-suggest" options={SUGGEST_FUNCS} />
-      <Button type="button" variant="line" size="sm" className="justify-self-start" onClick={() => onChange([...value, { name: "", time: "", date: defaultDate }])}>
-        <Plus /> Add function
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {SUGGEST_FUNCS.filter((n) => !value.some((f) => f.name === n)).map((n) => (
+          <Chip key={n} onClick={() => onChange([...value, { name: n, time: "", date: defaultDate, guests: 0 }])}>
+            + {n}
+          </Chip>
+        ))}
+        <Button type="button" variant="line" size="sm" onClick={() => onChange([...value, { name: "", time: "", date: defaultDate, guests: 0 }])}>
+          <Plus /> Other function
+        </Button>
+      </div>
     </div>
   );
 }
@@ -104,13 +112,13 @@ export function HallPicker({ date, guests, selected, exceptBooking, onPick }: { 
 }
 
 /** Vendors in the service's category first, with whether each is free on the date. */
-export function VendorPicker({ b, cat, selected, onPick }: { b: Booking; cat: string; selected: string; onPick: (id: string) => void }) {
+export function VendorPicker({ b, date, cat, selected, onPick }: { b: Booking; date: string; cat: string; selected: string; onPick: (id: string) => void }) {
   const { db } = useStore();
   const vs = list(db, "vendors").sort((x, y) => Number(x.backup) - Number(y.backup) || y.score - x.score);
   const same = vs.filter((v) => v.cat === cat);
   const other = vs.filter((v) => v.cat !== cat);
   const one = (v: (typeof vs)[number]) => {
-    const busy = vendorBusy(db, v.id, b.date, b.id);
+    const busy = vendorBusy(db, v.id, date, b.id);
     return (
       <Option
         key={v.id}
@@ -122,7 +130,7 @@ export function VendorPicker({ b, cat, selected, onPick }: { b: Booking; cat: st
           </>
         }
         sub={[v.cat, v.score ? `score ${v.score}` : "", v.rate ? `usually ${rupees(v.rate)}/${v.unit || "event"}` : ""].filter(Boolean).join(" · ")}
-        status={!b.date ? undefined : busy.length ? `Busy: ${busy.map((o) => o.customer?.name).join(", ")}` : `Free on ${fmtShort(b.date)}`}
+        status={!date ? undefined : busy.length ? `Busy: ${busy.map((o) => o.customer?.name).join(", ")}` : `Free on ${fmtShort(date)}`}
         statusTone={busy.length ? "bad" : "ok"}
       />
     );

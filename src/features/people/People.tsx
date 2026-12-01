@@ -1,9 +1,9 @@
-import { Building2, Phone, Plus } from "lucide-react";
+import { Building2, CalendarSearch, Phone, Plus } from "lucide-react";
 import { useState } from "react";
-import { bookingVendorLines, list } from "../../data/selectors";
+import { bookingVendorLines, holdOf, list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { DEF_CATS, UNITS } from "../../domain/constants";
-import { rupees, today } from "../../domain/format";
+import { fmtShort, rupees, today } from "../../domain/format";
 import { isActive } from "../../domain/journey";
 import { newId } from "../../domain/planning";
 import type { Hall, Vendor } from "../../domain/types";
@@ -15,6 +15,8 @@ export default function People() {
   const { db } = useStore();
   const [tab, setTab] = useState<"vendors" | "halls">("vendors");
   const [edit, setEdit] = useState<{ kind: "vendor" | "hall"; id: string } | null>(null);
+  const [on, setOn] = useState(today());
+  const holds = list(db, "holds");
   const vs = list(db, "vendors").sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
   const hs = list(db, "halls").sort((a, b) => a.area.localeCompare(b.area));
   const cats = [...new Set(vs.map((v) => v.cat))];
@@ -49,7 +51,7 @@ export default function People() {
                   .filter((v) => v.cat === c)
                   .map((v) => {
                     const upcoming = bookings.filter((b) => isActive(b) && b.date >= today() && b.items.some((i) => i.vendorId === v.id)).length;
-                    const owe = bookings.reduce((s, b) => s + bookingVendorLines(db, b).filter((x) => x.vid === v.id).reduce((t, x) => t + Math.max(0, x.cost - x.paid), 0), 0);
+                    const owe = bookings.reduce((s, b) => s + bookingVendorLines(db, b).filter((x) => x.kind === "vendor" && x.vid === v.id).reduce((t, x) => t + Math.max(0, x.cost - x.paid), 0), 0);
                     return (
                       <button key={v.id} onClick={() => setEdit({ kind: "vendor", id: v.id })} className="flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-0 hover:bg-raised/60">
                         <span className="min-w-0 flex-1">
@@ -69,24 +71,54 @@ export default function People() {
             <Empty>Add the vendors you trust: decorators, photographers, beauticians, caterers…</Empty>
           )
         ) : hs.length ? (
-          hs.map((h) => (
-            <button key={h.id} onClick={() => setEdit({ kind: "hall", id: h.id })} className="card flex items-start gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-pop">
-              <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
-                <Building2 className="h-5 w-5" />
+          <>
+            <div className="card flex flex-wrap items-center gap-3 p-4 md:col-span-2">
+              <CalendarSearch className="h-5 w-5 text-brand" />
+              <b className="text-sm">Which halls are free on</b>
+              <Input type="date" value={on} onChange={(e) => setOn(e.target.value)} className="max-w-[180px]" aria-label="Date to check" />
+              <span className="text-sm text-soft">
+                {hs.filter((h) => !holdOf(db, h.id, on)).length} of {hs.length} free
               </span>
-              <span className="min-w-0 flex-1">
-                <b>{h.name}</b>
-                <span className="block text-sm text-soft">
-                  {h.area} · up to {h.capacity} guests · {h.ac}
-                </span>
-                {h.phone && (
-                  <span className="mt-1 flex items-center gap-1 text-xs text-soft">
-                    <Phone className="h-3 w-3" /> {h.contact} {h.phone}
+            </div>
+            {hs.map((h) => {
+              const hold = on ? holdOf(db, h.id, on) : undefined;
+              const who = hold ? db.bookings[hold.bookingId] : undefined;
+              const upcoming = holds.filter((x) => x.hallId === h.id && x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+              return (
+                <button key={h.id} onClick={() => setEdit({ kind: "hall", id: h.id })} className="card flex items-start gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-pop">
+                  <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
+                    <Building2 className="h-5 w-5" />
                   </span>
-                )}
-              </span>
-            </button>
-          ))
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start gap-2">
+                      <b className="flex-1">{h.name}</b>
+                      {on && <Pill tone={hold ? (hold.state === "booked" ? "bad" : "warn") : "ok"}>{hold ? (hold.state === "booked" ? "Booked" : "Held") : "Free"}</Pill>}
+                    </span>
+                    <span className="block text-sm text-soft">
+                      {h.area} · up to {h.capacity} guests · {h.ac}
+                      {h.rent && ` · ${/^\d+$/.test(h.rent.trim()) ? `${rupees(Number(h.rent))} rent` : h.rent}`}
+                    </span>
+                    {who && <span className="mt-1 block text-xs font-semibold text-soft">On {fmtShort(on)}: {who.customer?.name} ({who.code})</span>}
+                    {h.phone && (
+                      <span className="mt-1 flex items-center gap-1 text-xs text-soft">
+                        <Phone className="h-3 w-3" /> {h.contact} {h.phone}
+                      </span>
+                    )}
+                    {upcoming.length > 0 && (
+                      <span className="mt-2 flex flex-wrap gap-1">
+                        {upcoming.slice(0, 6).map((x) => (
+                          <span key={x.id} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${x.state === "booked" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>
+                            {fmtShort(x.date)}
+                          </span>
+                        ))}
+                        {upcoming.length > 6 && <span className="text-[11px] text-mute">+{upcoming.length - 6} more</span>}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </>
         ) : (
           <Empty>Add the halls you work with.</Empty>
         )}
@@ -168,6 +200,7 @@ function HallSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const toast = useToast();
   const [h, setH] = useState<Hall>(() => db.halls[id] || { id: newId(), name: "", area: "", capacity: 0, ac: "AC", rent: "", contact: "", phone: "", notes: "" });
   const areas = [...new Set(list(db, "halls").map((x) => x.area).filter(Boolean))];
+  const inUse = list(db, "bookings").some((b) => b.items.some((i) => i.hallId === id)) || list(db, "holds").some((x) => x.hallId === id);
   async function save() {
     if (!h.name.trim()) return toast("Name needed.", true);
     if (await put("halls", { ...h, name: h.name.trim() })) onClose();
@@ -179,7 +212,7 @@ function HallSheet({ id, onClose }: { id: string; onClose: () => void }) {
       title={id ? "Edit hall" : "Add hall"}
       footer={
         <>
-          {id && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => remove("halls", id).then((ok) => ok && onClose())} />}
+          {id && !inUse && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => remove("halls", id).then((ok) => ok && onClose())} />}
           <Button variant="line" onClick={onClose}>
             Cancel
           </Button>
@@ -207,7 +240,7 @@ function HallSheet({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </Select>
           </Field>
-          <Field label="Rent (as quoted)">
+          <Field label="Rent (₹, as quoted)" hint="Used as the default price when you book this hall">
             <Input value={h.rent} onChange={(e) => setH({ ...h, rent: e.target.value })} />
           </Field>
           <Field label="Manager">
@@ -220,6 +253,7 @@ function HallSheet({ id, onClose }: { id: string; onClose: () => void }) {
         <Field label="Facilities and notes">
           <Textarea value={h.notes} onChange={(e) => setH({ ...h, notes: e.target.value })} />
         </Field>
+        {id && inUse && <p className="text-xs text-mute">This hall is used in bookings, so it cannot be deleted.</p>}
         <DataList id="areas" options={areas} />
       </div>
     </Sheet>

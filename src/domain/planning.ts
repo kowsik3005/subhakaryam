@@ -1,9 +1,9 @@
 import { addDays, today } from "./format";
-import type { Booking, RunRow, Task } from "./types";
+import type { Booking, HoldState, LineItem, RunRow, Task } from "./types";
 
 /** Standard checklist, dated back from the event day. "hall" applies only with a hall; a category applies only when booked. */
 const TASK_TEMPLATE: [number, string, string][] = [
-  [-60, "Hall booked and confirmed in writing", "hall"],
+  [-60, "Hall confirmed in writing by the hall manager", "hall"],
   [-45, "Every service has a person assigned", ""],
   [-30, "Vendor advances paid and agreements signed", ""],
   [-30, "Decoration design approved by customer", "Decoration"],
@@ -24,7 +24,7 @@ const TASK_TEMPLATE: [number, string, string][] = [
 export function standardTasks(b: Pick<Booking, "date" | "hallId" | "items">): Task[] {
   const cats = new Set((b.items || []).map((i) => i.cat));
   const now = today();
-  return TASK_TEMPLATE.filter(([, , c]) => (c === "hall" ? !!b.hallId : c ? cats.has(c) : true)).map(([d, title]) => {
+  return TASK_TEMPLATE.filter(([, , c]) => (c === "hall" ? !!b.hallId || cats.has("Hall") : c ? cats.has(c) : true)).map(([d, title]) => {
     let due = addDays(b.date, d);
     if (d < 0 && due < now) due = now;
     return { title, due, done: false, customer: !/vendor|advances paid|Emergency/i.test(title) };
@@ -79,3 +79,42 @@ export function newTrackToken(): string {
 }
 
 export const newId = (): string => crypto.randomUUID();
+
+/** Hall lines are services in the "Hall" category. */
+export const isHallItem = (i: Pick<LineItem, "cat">) => i.cat === "Hall";
+
+/** The date a service happens: its function's date, else the event's main date. */
+export function itemDate(b: Pick<Booking, "date" | "functions">, i: Pick<LineItem, "fn">): string {
+  return b.functions.find((f) => f.name === i.fn)?.date || b.date;
+}
+
+/** Guests at the function a service belongs to, else the event's guest count. */
+export function itemGuests(b: Pick<Booking, "guests" | "functions">, i: Pick<LineItem, "fn">): number {
+  return b.functions.find((f) => f.name === i.fn)?.guests || b.guests || 0;
+}
+
+export interface DesiredHold {
+  hallId: string;
+  date: string;
+  state: HoldState;
+}
+
+/**
+ * The hall calendar entries this booking should own: one per hall per date, from its hall
+ * services. "Held" until the hall manager confirms, then "booked". Cancelled bookings hold nothing.
+ */
+export function desiredHolds(b: Booking): DesiredHold[] {
+  if (b.status === "cancelled") return [];
+  const out = new Map<string, DesiredHold>();
+  const add = (hallId: string, date: string, booked: boolean) => {
+    if (!hallId || !date) return;
+    const k = `${hallId}_${date}`;
+    const prev = out.get(k);
+    out.set(k, { hallId, date, state: booked || prev?.state === "booked" ? "booked" : "held" });
+  };
+  for (const i of b.items) if (isHallItem(i) && i.hallId) add(i.hallId, itemDate(b, i), ["confirmed", "advance", "done"].includes(i.vstatus));
+  return [...out.values()];
+}
+
+/** Parses "₹1,20,000 per day" style rent text into a number, or 0. */
+export const rentNumber = (rent: string) => Number(String(rent || "").replace(/[^\d.]/g, "").split(".")[0]) || 0;

@@ -1,6 +1,6 @@
 import { isActive } from "../domain/journey";
 import { bookingTotal, paymentsFor, sumAmounts, vendorDue, vendorLines } from "../domain/money";
-import type { Booking, Collection, DB, Hold } from "../domain/types";
+import type { Booking, Collection, DB, Hold, LineItem } from "../domain/types";
 
 export const list = <C extends Collection>(db: DB, col: C): DB[C][string][] => Object.values(db[col]) as DB[C][string][];
 
@@ -10,8 +10,15 @@ export const bookingVendorLines = (db: DB, b: Booking) => vendorLines(b, list(db
 export const bookingVendorDue = (db: DB, b: Booking) => vendorDue(bookingVendorLines(db, b));
 export const pending = (db: DB, b: Booking) => Math.max(0, bookingTotal(b) - received(db, b.id));
 
-export const venueName = (db: DB, b: Booking) => (b.hallId && db.halls[b.hallId]?.name) || b.venue || "";
+/** Halls booked through hall services (in programme order), else the customer's own place. */
+export const venueName = (db: DB, b: Booking) => {
+  const halls = [...new Set(b.items.filter((i) => i.cat === "Hall" && i.hallId).map((i) => db.halls[i.hallId!]?.name).filter(Boolean))];
+  if (!halls.length && b.hallId && db.halls[b.hallId]) halls.push(db.halls[b.hallId].name);
+  return halls.join(", ") || b.venue || "";
+};
 export const vendorName = (db: DB) => (id: string) => db.vendors[id]?.name;
+/** Who delivers a service: the hall for hall lines, else the vendor. */
+export const payeeName = (db: DB) => (i: LineItem) => (i.cat === "Hall" ? (i.hallId ? db.halls[i.hallId]?.name : undefined) : db.vendors[i.vendorId]?.name);
 
 export const holdKey = (hallId: string, date: string) => `${hallId}_${date}`;
 export const holdOf = (db: DB, hallId: string, date: string): Hold | undefined => db.holds[holdKey(hallId, date)];

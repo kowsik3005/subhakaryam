@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { journey, nextAction } from "./journey";
-import { nextBookingCode, standardTasks } from "./planning";
+import { vendorLines } from "./money";
+import { desiredHolds, nextBookingCode, standardTasks } from "./planning";
 import type { Booking } from "./types";
 
 const base: Booking = {
@@ -21,12 +22,50 @@ describe("journey", () => {
     const sent = { ...b, agreement: { sentAt: "2026-01-01" } };
     expect(nextAction(sent, 0, 0, () => undefined)).toMatchObject({ kind: "payment", title: "Collect advance ₹1,000" });
   });
+  it("asks for a hall per function when a hall service has none", () => {
+    const hallLine = { ...item, cat: "Hall", name: "Hall", fn: "Reception" };
+    const b = { ...base, items: [hallLine], functions: [{ name: "Reception", date: "2099-03-02", time: "19:00" }], agreement: { sentAt: "x" } };
+    expect(nextAction(b, 1, 0, () => undefined)).toMatchObject({ kind: "service", title: "Choose a hall for Reception", button: "Choose hall" });
+    const picked = { ...b, items: [{ ...hallLine, hallId: "h1", vstatus: "asked" as const }] };
+    expect(nextAction(picked, 1, 0, () => "Hall A").title).toBe("Confirm Hall A with the hall manager");
+  });
   it("points at the first unassigned service once paid", () => {
     const b = { ...base, items: [item], agreement: { sentAt: "x" } };
     expect(nextAction(b, 500, 0, () => undefined)).toMatchObject({ kind: "service", index: 0 });
   });
   it("is done only when finished", () => {
     expect(journey({ ...base, status: "finished" }, 0).done[7]).toBe(true);
+  });
+});
+
+describe("hall calendar", () => {
+  const hall = (fn: string, hallId: string, vstatus: "asked" | "confirmed") => ({ ...item, cat: "Hall", name: "Hall", fn, hallId, vstatus });
+  const b: Booking = {
+    ...base,
+    date: "2099-03-02",
+    functions: [
+      { name: "Haldi", date: "2099-03-01", time: "10:00" },
+      { name: "Reception", date: "2099-03-02", time: "19:00" },
+    ],
+  };
+  it("holds each hall on its own function's date", () => {
+    const h = desiredHolds({ ...b, items: [hall("Haldi", "h1", "asked"), hall("Reception", "h2", "confirmed")] });
+    expect(h).toEqual([
+      { hallId: "h1", date: "2099-03-01", state: "held" },
+      { hallId: "h2", date: "2099-03-02", state: "booked" },
+    ]);
+  });
+  it("releases everything when cancelled", () => {
+    expect(desiredHolds({ ...b, status: "cancelled", items: [hall("Haldi", "h1", "asked")] })).toEqual([]);
+  });
+  it("releases a hall whose service was removed", () => {
+    expect(desiredHolds({ ...b, hallId: "h9", items: [] })).toEqual([]);
+  });
+  it("splits vendor and hall payouts", () => {
+    const lines = vendorLines({ id: "b1", items: [hall("Reception", "h2", "confirmed"), { ...item, vendorId: "v1", cost: 500 }].map((x) => ({ ...x, cost: x.cost || 1000 })) }, [
+      { id: "p", bookingId: "b1", vendorId: "", hallId: "h2", amount: 400, date: "", mode: "UPI", ref: "", by: "", at: "" },
+    ]);
+    expect(lines.map((l) => [l.kind, l.vid, l.cost, l.paid])).toEqual([["hall", "h2", 1000, 400], ["vendor", "v1", 500, 0]]);
   });
 });
 

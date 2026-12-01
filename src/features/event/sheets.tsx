@@ -1,18 +1,18 @@
 import { FileText, MessageCircle, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useOps } from "../../data/ops";
-import { bookingVendorLines, hallBusy, holdOf, list, pending, received, venueName } from "../../data/selectors";
+import { bookingVendorLines, list, pending, received, vendorBusy, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
-import { DEF_CATS, MODES, SUGGEST_EVENTS, VENDOR_STATUS } from "../../domain/constants";
+import { DEF_CATS, MODES, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
 import { fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
-import { standardRunsheet } from "../../domain/planning";
-import type { Booking, HoldState, LineItem, PaymentMode, RunRow, VendorStatus } from "../../domain/types";
+import { itemDate, itemGuests, rentNumber, standardRunsheet } from "../../domain/planning";
+import type { Booking, EventFunction, LineItem, PaymentMode, RunRow, VendorStatus } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
-import { FunctionsEditor, HallPicker, PlanEditor, VendorPicker } from "./editors";
+import { HallPicker, PlanEditor, VendorPicker } from "./editors";
 
 type P = { b: Booking; open: boolean; onClose: () => void };
 
@@ -30,20 +30,15 @@ const Foot = ({ onClose, label, onSave, busy, extra }: { onClose: () => void; la
 
 /* ---------------- Details ---------------- */
 export function DetailsSheet({ b, open, onClose }: P) {
-  const { db } = useStore();
   const ops = useOps();
-  const toast = useToast();
-  const [f, setF] = useState(() => ({ ...b.customer, type: b.type, guests: b.guests, date: b.date, functions: b.functions }));
+  const [f, setF] = useState(() => ({ ...b.customer, type: b.type, guests: b.guests, date: b.date, venue: b.venue }));
   async function save() {
     const x = ops.fresh(b);
     x.customer = { name: f.name.trim(), phone: f.phone.trim(), address: (f.address || "").trim() };
     x.type = f.type.trim();
     x.guests = Number(f.guests) || 0;
-    x.functions = f.functions.filter((fn) => fn.name.trim());
-    if (f.date !== x.date && x.hallId) {
-      if (f.date && hallBusy(db, x.hallId, f.date, x.id)) return toast("That hall is taken on the new date. Choose another venue first.", true);
-      await ops.moveHold(x, x.hallId, x.date, f.date);
-    }
+    x.venue = f.venue.trim();
+    // Functions without their own date, and their halls, follow the main date; save() moves the holds.
     x.date = f.date;
     if (await ops.save(x)) onClose();
   }
@@ -58,95 +53,131 @@ export function DetailsSheet({ b, open, onClose }: P) {
             <Input inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
           </Field>
         </div>
-        <Field label="Address">
+        <Field label="Customer address">
           <Input value={f.address || ""} onChange={(e) => setF({ ...f, address: e.target.value })} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Function (any name)">
+          <Field label="Event name (any)" hint="e.g. Wedding, or Priya's pre-wedding">
             <Input list="ev-suggest" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} />
           </Field>
-          <Field label="Guests">
-            <Input type="number" min={0} value={f.guests || ""} onChange={(e) => setF({ ...f, guests: Number(e.target.value) })} />
-          </Field>
-          <Field label="Main date">
+          <Field label="Main date" hint="Functions without their own date use this">
             <Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
           </Field>
+          <Field label="Guests (overall)">
+            <Input type="number" min={0} value={f.guests || ""} onChange={(e) => setF({ ...f, guests: Number(e.target.value) })} />
+          </Field>
         </div>
+        <Field label="Customer's own place" hint="Where functions without a hall happen: home, temple, garden…">
+          <Input value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} placeholder="e.g. Customer's home, Gandhi Nagar" />
+        </Field>
         <DataList id="ev-suggest" options={SUGGEST_EVENTS} />
-        <div>
-          <b className="text-sm">Programme</b>
-          <p className="mb-2 text-xs text-mute">Each part of the event with its own time: Haldi, Muhurtham, Reception…</p>
-          <FunctionsEditor value={f.functions} onChange={(functions) => setF({ ...f, functions })} defaultDate={f.date} />
-        </div>
       </div>
     </Sheet>
   );
 }
 
-/* ---------------- Venue ---------------- */
-export function VenueSheet({ b, open, onClose }: P) {
-  const { db } = useStore();
+/* ---------------- One function (Haldi, Mehendi, Reception…) ---------------- */
+export function FunctionSheet({ b, index, open, onClose }: P & { index: number }) {
   const ops = useOps();
   const toast = useToast();
-  const [sel, setSel] = useState(b.hallId);
-  const [own, setOwn] = useState(b.hallId ? "" : b.venue);
-  const [state, setState] = useState<HoldState>((b.hallId && b.date && holdOf(db, b.hallId, b.date)?.state) || "held");
+  const isNew = index < 0 || !b.functions[index];
+  const orig = isNew ? undefined : b.functions[index];
+  const [f, setF] = useState<EventFunction>(() => (orig ? { ...orig } : { name: "", date: b.date, time: "", guests: 0 }));
+  const services = orig ? b.items.filter((i) => i.fn === orig.name).length : 0;
   async function save() {
+    const name = f.name.trim();
+    if (!name) return toast("Type the function name.", true);
+    if (name === "Whole event" || b.functions.some((x, j) => j !== index && x.name.toLowerCase() === name.toLowerCase())) return toast("Another function already has that name.", true);
     const x = ops.fresh(b);
-    if (!sel && !own.trim()) return toast("Choose a hall or type the place.", true);
-    const oldHall = x.hallId;
-    if (oldHall && oldHall !== sel) await ops.moveHold(x, oldHall, x.date, "");
-    x.hallId = sel;
-    x.venue = sel ? "" : own.trim();
-    if (sel && x.date) await ops.moveHold(x, sel, x.date, x.date, sel === oldHall ? state : "held");
-    if (await ops.save(x)) {
-      onClose();
-      if (sel && sel !== oldHall) ops.note(b.id, `Hall held: ${db.halls[sel]?.name}`);
+    const next = { ...f, name, guests: Number(f.guests) || 0 };
+    if (isNew) x.functions.push(next);
+    else {
+      x.functions[index] = next;
+      if (orig && orig.name !== name) x.items.forEach((i) => i.fn === orig.name && (i.fn = name));
     }
+    x.functions.sort((p, q) => `${p.date || x.date} ${p.time}`.localeCompare(`${q.date || x.date} ${q.time}`));
+    if (await ops.save(x)) onClose();
+  }
+  async function removeFn() {
+    const x = ops.fresh(b);
+    x.functions.splice(index, 1);
+    x.items = x.items.filter((i) => i.fn !== orig?.name);
+    if (await ops.save(x)) onClose();
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Venue" sub={`${b.date ? fmtShort(b.date) : "Set the date first to check availability"} · ${b.guests || "?"} guests`} footer={<Foot onClose={onClose} label="Save venue" onSave={save} />}>
-      <div className="grid gap-3">
-        <HallPicker date={b.date} guests={b.guests} selected={sel} exceptBooking={b.id} onPick={setSel} />
-        <Option selected={!sel && !!own} onClick={() => setSel("")} title="Customer's own venue / other place" sub="Home, temple, garden…" />
-        <Input
-          placeholder="Address or place name"
-          value={own}
-          onChange={(e) => {
-            setOwn(e.target.value);
-            setSel("");
-          }}
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={isNew ? "Add a function" : `Edit ${orig?.name}`}
+      sub="Each function has its own date, time, guests and services."
+      footer={
+        <Foot
+          onClose={onClose}
+          label={isNew ? "Add function" : "Save"}
+          onSave={save}
+          extra={!isNew && <ConfirmButton label="Delete" confirmLabel={services ? `Delete with ${services} service${services > 1 ? "s" : ""}` : "Tap to delete"} onConfirm={removeFn} size="md" />}
         />
-        {sel && sel === b.hallId && (
-          <Field label="Hall status">
-            <Select value={state} onChange={(e) => setState(e.target.value as HoldState)}>
-              <option value="held">Held: waiting for hall manager</option>
-              <option value="booked">Booked: confirmed by hall manager</option>
-            </Select>
+      }
+    >
+      <div className="grid gap-4">
+        {isNew && (
+          <div className="flex flex-wrap gap-2">
+            {SUGGEST_FUNCS.filter((n) => !b.functions.some((x) => x.name === n)).map((n) => (
+              <Chip key={n} active={f.name === n} onClick={() => setF({ ...f, name: n })}>
+                {n}
+              </Chip>
+            ))}
+          </div>
+        )}
+        <Field label="Function name (type any)">
+          <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Haldi" />
+        </Field>
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Date">
+            <Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
           </Field>
+          <Field label="Time">
+            <Input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} />
+          </Field>
+          <Field label="Guests">
+            <Input type="number" min={0} value={f.guests || ""} placeholder={String(b.guests || "")} onChange={(e) => setF({ ...f, guests: Number(e.target.value) })} />
+          </Field>
+        </div>
+        {!isNew && orig && orig.date !== f.date && b.items.some((i) => i.fn === orig.name && i.cat === "Hall" && i.hallId) && (
+          <p className="rounded-xl bg-info-soft px-3.5 py-2.5 text-sm font-semibold text-info">The hall for this function moves to the new date if it is free.</p>
         )}
       </div>
     </Sheet>
   );
 }
 
-/* ---------------- Service line ---------------- */
+/* ---------------- Service line (vendor service or hall) ---------------- */
 const BLANK: LineItem = { cat: "", name: "", desc: "", qty: 1, rate: 0, fn: "Whole event", vendorId: "", cost: 0, vstatus: "unassigned" };
+const HALL_STATUS: [VendorStatus, string][] = [
+  ["asked", "Held · waiting for the hall manager"],
+  ["confirmed", "Confirmed by the hall"],
+  ["advance", "Advance paid to the hall"],
+  ["done", "Event done"],
+];
 
-export function ServiceSheet({ b, index, open, onClose }: P & { index: number }) {
+export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: number; fn?: string }) {
   const { db } = useStore();
   const ops = useOps();
   const toast = useToast();
   const isNew = index < 0 || !b.items[index];
-  const [i, setI] = useState<LineItem>(() => (isNew ? { ...BLANK } : structuredClone(b.items[index])));
+  const [i, setI] = useState<LineItem>(() => (isNew ? { ...BLANK, fn: fn || "Whole event" } : structuredClone(b.items[index])));
   const [warned, setWarned] = useState("");
   const cats = [...new Set([...DEF_CATS, ...list(db, "vendors").map((v) => v.cat), ...list(db, "catalogue").map((c) => c.cat)])].filter(Boolean);
-  const vendor = i.vendorId && i.vendorId !== "self" ? db.vendors[i.vendorId] : undefined;
+  const isHall = i.cat === "Hall";
+  const vendor = !isHall && i.vendorId && i.vendorId !== "self" ? db.vendors[i.vendorId] : undefined;
+  const hall = isHall && i.hallId ? db.halls[i.hallId] : undefined;
+  const date = itemDate(b, i);
+  const guests = itemGuests(b, i);
   const lineT = (i.qty || 0) * (i.rate || 0);
 
-  function pick(id: string) {
+  function pickVendor(id: string) {
     const v = db.vendors[id];
-    if (b.date && id !== i.vendorId && warned !== id && list(db, "bookings").some((o) => o.id !== b.id && o.status !== "cancelled" && o.date === b.date && o.items.some((x) => x.vendorId === id))) {
+    if (date && id !== i.vendorId && warned !== id && vendorBusy(db, id, date, b.id).length) {
       setWarned(id);
       return toast("This vendor is busy that day. Tap again to assign anyway.", true);
     }
@@ -157,6 +188,21 @@ export function ServiceSheet({ b, index, open, onClose }: P & { index: number })
       cost: p.cost || (v?.rate ? v.rate * (v.unit === "plate" || v.unit === "person" ? p.qty || 1 : 1) : 0),
     }));
   }
+  function pickHall(id: string) {
+    const h = db.halls[id];
+    setI((p) => ({
+      ...p,
+      hallId: id,
+      vendorId: "",
+      name: !p.name.trim() || p.name.startsWith("Hall") ? `Hall: ${h?.name || ""}` : p.name,
+      vstatus: p.hallId === id ? p.vstatus : "asked",
+      qty: p.qty || 1,
+      rate: p.rate || rentNumber(h?.rent || ""),
+    }));
+  }
+  function setCategory(cat: string) {
+    setI((p) => (cat === "Hall" ? { ...p, cat, vendorId: "", vstatus: p.hallId ? p.vstatus : "unassigned", name: p.name || "Hall" } : { ...p, cat, hallId: undefined }));
+  }
 
   function commit(): Booking | null {
     if (!i.name.trim()) {
@@ -165,8 +211,15 @@ export function ServiceSheet({ b, index, open, onClose }: P & { index: number })
     }
     const x = ops.fresh(b);
     const it: LineItem = { ...i, name: i.name.trim(), cat: i.cat.trim() || "Other", desc: i.desc.trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, cost: i.vendorId === "self" ? 0 : Number(i.cost) || 0 };
-    if (it.vendorId === "self") it.vstatus = "self";
-    else if (!it.vendorId) it.vstatus = "unassigned";
+    if (it.cat === "Hall") {
+      it.vendorId = "";
+      if (!it.hallId) it.vstatus = "unassigned";
+      else if (it.vstatus === "unassigned" || it.vstatus === "self") it.vstatus = "asked";
+    } else {
+      delete it.hallId;
+      if (it.vendorId === "self") it.vstatus = "self";
+      else if (!it.vendorId) it.vstatus = "unassigned";
+    }
     if (isNew) x.items.push(it);
     else x.items[index] = it;
     return x;
@@ -176,8 +229,9 @@ export function ServiceSheet({ b, index, open, onClose }: P & { index: number })
     if (!x) return;
     if (await ops.save(x)) {
       onClose();
-      const prevVid = isNew ? "" : b.items[index].vendorId;
-      if (i.vendorId && i.vendorId !== "self" && i.vendorId !== prevVid) ops.note(b.id, `${i.name}: assigned to ${vendor?.name}`);
+      const prev = isNew ? undefined : b.items[index];
+      if (isHall && i.hallId && i.hallId !== prev?.hallId) ops.note(b.id, `${hall?.name} booked for ${i.fn === "Whole event" ? b.type || "the event" : i.fn} on ${fmtDate(date)}`);
+      else if (!isHall && i.vendorId && i.vendorId !== "self" && i.vendorId !== prev?.vendorId) ops.note(b.id, `${i.name}: assigned to ${vendor?.name}`);
     }
   }
   async function removeLine() {
@@ -186,50 +240,57 @@ export function ServiceSheet({ b, index, open, onClose }: P & { index: number })
     if (await ops.save(x)) onClose();
   }
 
-  const fnTime = b.functions.find((f) => f.name === i.fn)?.time;
-  const waText = vendor
-    ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${b.type || "event"}\nDate: ${fmtDate(b.date)}${fnTime ? ` at ${fnTime}` : ""}\nVenue: ${venueName(db, b)}\nAmount: ${rupees(i.cost)}\nPlease confirm.`
-    : "";
+  const fnInfo = b.functions.find((f) => f.name === i.fn);
+  const forWhat = i.fn === "Whole event" ? b.type || "event" : `${i.fn} (${b.type || "event"})`;
+  const waTarget = hall ? { phone: hall.phone, name: hall.contact || hall.name } : vendor ? { phone: vendor.phone, name: vendor.name } : undefined;
+  const waText = hall
+    ? `Namaskaram ${hall.contact || ""} garu. ${db.settings.name} would like to book ${hall.name} for ${forWhat}.\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nGuests: about ${guests || "-"}\nPlease confirm the date and rent.`
+    : vendor
+      ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${forWhat}\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nVenue: ${venueName(db, b) || "to be confirmed"}\nAmount: ${rupees(i.cost)}\nPlease confirm.`
+      : "";
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
       wide
-      title={isNew ? "Add a service" : i.name || "Service"}
-      sub={`${b.customer?.name || ""} · ${b.date ? fmtShort(b.date) : ""}`}
+      title={isNew ? `Add a service${i.fn !== "Whole event" ? ` to ${i.fn}` : ""}` : i.name || "Service"}
+      sub={`${b.customer?.name || ""} · ${date ? fmtShort(date) : "date not set"}${guests ? ` · ${guests} guests` : ""}`}
       footer={<Foot onClose={onClose} label={isNew ? "Add service" : "Save"} onSave={save} extra={!isNew && <ConfirmButton label="Remove" confirmLabel="Tap to remove" onConfirm={removeLine} size="md" />} />}
     >
       <div className="grid gap-4">
-        {isNew && list(db, "catalogue").length > 0 && (
+        {isNew && (
           <div className="flex flex-wrap gap-2">
+            <Chip active={isHall} onClick={() => setCategory("Hall")}>
+              Hall
+            </Chip>
             {list(db, "catalogue").map((c) => (
-              <Chip key={c.id} onClick={() => setI((p) => ({ ...p, name: c.name, cat: c.cat, rate: c.rate }))}>
+              <Chip key={c.id} onClick={() => setI((p) => ({ ...p, name: c.name, cat: c.cat, rate: c.rate, hallId: c.cat === "Hall" ? p.hallId : undefined, qty: /plate|person/i.test(c.name) && guests ? guests : p.qty }))}>
                 {c.name}
               </Chip>
             ))}
           </div>
         )}
-        <Field label="Service name (type anything)">
-          <Input value={i.name} list="svc-suggest" onChange={(e) => setI({ ...i, name: e.target.value })} />
-        </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Category">
-            <Input value={i.cat} list="cat-suggest" onChange={(e) => setI({ ...i, cat: e.target.value })} />
-          </Field>
-          <Field label="For">
+          <Field label="For function">
             <Select value={i.fn} onChange={(e) => setI({ ...i, fn: e.target.value })}>
               {["Whole event", ...b.functions.map((f) => f.name)].map((f) => (
                 <option key={f}>{f}</option>
               ))}
             </Select>
           </Field>
+          <Field label="Category">
+            <Input value={i.cat} list="cat-suggest" onChange={(e) => setCategory(e.target.value)} />
+          </Field>
         </div>
+        <Field label="Service name (type anything)">
+          <Input value={i.name} list="svc-suggest" onChange={(e) => setI({ ...i, name: e.target.value })} />
+        </Field>
         <Field label="Details for the customer">
-          <Input value={i.desc} placeholder="Size, hours, items, colours…" onChange={(e) => setI({ ...i, desc: e.target.value })} />
+          <Input value={i.desc} placeholder={isHall ? "Hours, AC, dining hall, rooms…" : "Size, hours, items, colours…"} onChange={(e) => setI({ ...i, desc: e.target.value })} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Quantity">
+          <Field label="Quantity" hint={guests ? `${guests} guests at this function` : undefined}>
             <Input type="number" min={0} step="any" value={i.qty} onChange={(e) => setI({ ...i, qty: Number(e.target.value) })} />
           </Field>
           <Field label="Customer price per unit (₹)">
@@ -241,43 +302,74 @@ export function ServiceSheet({ b, index, open, onClose }: P & { index: number })
           {i.cost > 0 && ` · you pay ${rupees(i.cost)} · margin ${rupees(lineT - i.cost)}`}
         </div>
 
-        <h3 className="mt-2 text-base font-extrabold">Who will do it?</h3>
-        <VendorPicker b={b} cat={i.cat} selected={i.vendorId} onPick={pick} />
-        <Option selected={i.vendorId === "self"} onClick={() => setI({ ...i, vendorId: "self", vstatus: "self", cost: 0 })} title="We do it ourselves" sub="No outside vendor" />
-        {i.vendorId && i.vendorId !== "self" && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="We pay vendor (₹)">
-              <Input type="number" min={0} value={i.cost || ""} onChange={(e) => setI({ ...i, cost: Number(e.target.value) })} />
-            </Field>
-            <Field label="Vendor status">
-              <Select value={i.vstatus} onChange={(e) => setI({ ...i, vstatus: e.target.value as VendorStatus })}>
-                {(Object.keys(VENDOR_STATUS) as VendorStatus[])
-                  .filter((k) => k !== "self" && k !== "unassigned")
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {VENDOR_STATUS[k].label}
-                    </option>
-                  ))}
-              </Select>
-            </Field>
-            <Button variant="ghost" size="sm" className="col-span-2 justify-self-start" onClick={() => setI({ ...i, vendorId: "", vstatus: "unassigned", cost: 0 })}>
-              <X /> Unassign
-            </Button>
-          </div>
+        {isHall ? (
+          <>
+            <h3 className="mt-2 text-base font-extrabold">Which hall?</h3>
+            <p className="-mt-2 text-sm text-soft">
+              {date ? `Free halls on ${fmtShort(date)} are marked green. Choosing one books it for ${b.customer?.name || "this customer"}; no other event can take it.` : "Set the date for this function first to see which halls are free."}
+            </p>
+            <HallPicker date={date} guests={guests} selected={i.hallId || ""} exceptBooking={b.id} onPick={pickHall} />
+            {i.hallId && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="We pay the hall (₹)">
+                  <Input type="number" min={0} value={i.cost || ""} onChange={(e) => setI({ ...i, cost: Number(e.target.value) })} />
+                </Field>
+                <Field label="Hall status">
+                  <Select value={i.vstatus} onChange={(e) => setI({ ...i, vstatus: e.target.value as VendorStatus })}>
+                    {HALL_STATUS.map(([k, l]) => (
+                      <option key={k} value={k}>
+                        {l}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Button variant="ghost" size="sm" className="col-span-2 justify-self-start" onClick={() => setI({ ...i, hallId: undefined, vstatus: "unassigned", cost: 0 })}>
+                  <X /> Release this hall
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <h3 className="mt-2 text-base font-extrabold">Who will do it?</h3>
+            <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} onPick={pickVendor} />
+            <Option selected={i.vendorId === "self"} onClick={() => setI({ ...i, vendorId: "self", vstatus: "self", cost: 0 })} title="We do it ourselves" sub="No outside vendor" />
+            {i.vendorId && i.vendorId !== "self" && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="We pay vendor (₹)">
+                  <Input type="number" min={0} value={i.cost || ""} onChange={(e) => setI({ ...i, cost: Number(e.target.value) })} />
+                </Field>
+                <Field label="Vendor status">
+                  <Select value={i.vstatus} onChange={(e) => setI({ ...i, vstatus: e.target.value as VendorStatus })}>
+                    {(Object.keys(VENDOR_STATUS) as VendorStatus[])
+                      .filter((k) => k !== "self" && k !== "unassigned")
+                      .map((k) => (
+                        <option key={k} value={k}>
+                          {VENDOR_STATUS[k].label}
+                        </option>
+                      ))}
+                  </Select>
+                </Field>
+                <Button variant="ghost" size="sm" className="col-span-2 justify-self-start" onClick={() => setI({ ...i, vendorId: "", vstatus: "unassigned", cost: 0 })}>
+                  <X /> Unassign
+                </Button>
+              </div>
+            )}
+          </>
         )}
-        {vendor?.phone && (
+        {waTarget?.phone && (
           <LinkButton
             variant="success"
             wide
             target="_blank"
             rel="noopener"
-            href={waLink(vendor.phone, waText)}
+            href={waLink(waTarget.phone, waText)}
             onClick={async () => {
               const x = commit();
               if (x) await ops.save(x, true);
             }}
           >
-            <MessageCircle /> Save and send details to {vendor.name}
+            <MessageCircle /> Save and send details to {waTarget.name}
           </LinkButton>
         )}
         <DataList id="svc-suggest" options={list(db, "catalogue").map((c) => c.name)} />
@@ -368,21 +460,23 @@ export function PayVendorSheet({ b, open, onClose }: P) {
     const l = lines.find((x) => x.vid === vid);
     return l ? Math.max(0, l.cost - l.paid) : 0;
   };
+  const payeeName = (l: (typeof lines)[number]) => (l.kind === "hall" ? `${db.halls[l.vid]?.name || "Hall"} (hall)` : db.vendors[l.vid]?.name || "Vendor");
   const [f, setF] = useState({ vendorId: lines[0]?.vid || "", amount: lines[0] ? due(lines[0].vid) : 0, date: today(), mode: "UPI" as PaymentMode, ref: "" });
   const got = received(db, b.id);
   const cost = lines.reduce((s, l) => s + l.cost, 0);
   async function save() {
     if (!(f.amount > 0) || !f.vendorId) return;
-    if (await ops.payVendor(b, { vendorId: f.vendorId, amount: f.amount, date: f.date, mode: f.mode, ref: f.ref.trim() })) onClose();
+    const hall = lines.find((l) => l.vid === f.vendorId)?.kind === "hall";
+    if (await ops.payVendor(b, { vendorId: hall ? "" : f.vendorId, hallId: hall ? f.vendorId : undefined, amount: f.amount, date: f.date, mode: f.mode, ref: f.ref.trim() })) onClose();
   }
   return (
-    <Sheet open={open} onClose={onClose} title="We paid a vendor" footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
+    <Sheet open={open} onClose={onClose} title="We paid a vendor or hall" footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
       <div className="grid gap-4">
-        <Field label="Vendor">
+        <Field label="Paid to">
           <Select value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value, amount: due(e.target.value) })}>
             {lines.map((l) => (
               <option key={l.vid} value={l.vid}>
-                {db.vendors[l.vid]?.name} · due {rupees(Math.max(0, l.cost - l.paid))}
+                {payeeName(l)} · due {rupees(Math.max(0, l.cost - l.paid))}
               </option>
             ))}
           </Select>

@@ -1,0 +1,63 @@
+# Nandan Events desk: how to run an event, start to finish
+
+Every event is built the same way:
+
+```
+Event (the customer's booking)
+ ├─ Function: Haldi      · date · time · guests
+ │   └─ Services: Haldi decoration, …
+ ├─ Function: Mehendi    · date · time · guests
+ │   └─ Services: Mehendi artist × 10 people, snacks, music…
+ ├─ Function: Reception  · date · time · guests
+ │   └─ Services: Hall (booked from your hall list), stage decoration, food…
+ └─ Whole event
+     └─ Services used across all functions: photography, coordination fee…
+```
+
+Each service has a **customer price** (qty × price each), **our cost** (what we pay the vendor or
+hall), and **who does it** (a vendor, a hall, or "we do it ourselves"). The event total, margin,
+payment plan, agreement, receipts and the customer's tracking page are all built from this.
+
+## 1. Before your first event (once)
+- **People › Halls:** add every hall you work with: name, area, capacity, AC, rent, manager and phone.
+- **People › Vendors:** add decorators, photographers, caterers, mehendi artists… with usual rate and phone.
+- **Settings:** business details, agreement terms, your price list (services and prices), packages.
+
+## 2. Create the event: tap **+ New booking**
+1. **Customer:** name and WhatsApp number.
+2. **Event:** a name for the whole thing (e.g. "Priya's pre-wedding"), the main date, overall
+   guests, and the customer's own place if some functions happen at home.
+3. **Functions:** tap Haldi, Mehendi, Reception… (or type any name). Give each its date, time and
+   guests (Mehendi: 10). For a one-function event (a birthday), skip this step.
+4. **Services:** under each function, add what it needs from your price list or type your own,
+   with quantity and price each. To give a function a hall, tap **Add a hall**: halls free on that
+   function's date are green, taken ones show who has them. Picking one books it for this customer.
+5. **Payment plan:** discount, then instalments (one-tap 50/50, 30/40/30… or your own).
+6. **Review** and **Create event**.
+
+## 3. Run it from the event page
+The dark **Your next step** card always tells you what to do next. The 8 steps are:
+
+| Step | What you do on the event page |
+|---|---|
+| Enquiry → Plan | Functions and services filled in (add more any time with **+ Function** / **Add service**) |
+| Agreement | **Agreement › Download PDF**, send the WhatsApp summary, then **Mark as sent** / set the signed date |
+| Advance | **Record payment**: a receipt PDF is made and the customer's page updates |
+| Team | Open each red service and choose who does it. Halls: set **Confirmed by the hall** after the manager agrees. Use **Save and send details** to WhatsApp the vendor or hall |
+| Prepare | **Create standard checklist**, tick items as you go; **Day plan** builds a timed run-sheet |
+| Event day | **Event done** |
+| Settle | Collect the balance, **Pay vendor / hall**, then **Finish event** (closes the customer's link) |
+
+## 4. Halls: how booking works
+- A hall is booked the moment you choose it on a function, on that function's date.
+- **Held** = reserved by us, waiting for the hall manager. **Hall confirmed** = manager agreed.
+- Change the function's date and the hall moves with it, if the hall is free that day.
+  If it isn't, the desk refuses and tells you which event has it.
+- Remove the hall service, or cancel the event, and the hall is released for others.
+- **People › Halls › Which halls are free on [date]** shows every hall's status for any day.
+
+## 5. Money, at any time
+- Event page › **Money**: total, received, pending, payment plan status, receipts, and
+  "Vendors and halls: cost · due · your margin".
+- **Money** tab: this month in and out, what customers owe, what you owe vendors and halls,
+  a six-month chart and CSV export.

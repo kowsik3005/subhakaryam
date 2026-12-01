@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useOps } from "../data/ops";
-import { bookingVendorDue, received, vendorName } from "../data/selectors";
+import { bookingVendorDue, payeeName, received } from "../data/selectors";
 import { useStore } from "../data/store";
 import { journey, nextAction, type NextAction } from "../domain/journey";
 import { bookingTotal } from "../domain/money";
@@ -10,7 +10,7 @@ export function bookingInfo(db: DB, b: Booking) {
   const got = received(db, b.id);
   const total = bookingTotal(b);
   const vdue = bookingVendorDue(db, b);
-  return { got, total, vdue, journey: journey(b, got), next: nextAction(b, got, vdue, vendorName(db)) };
+  return { got, total, vdue, journey: journey(b, got), next: nextAction(b, got, vdue, payeeName(db)) };
 }
 
 /** Runs a "next step": quick actions happen in place, the rest open the right sheet on the event page. */

@@ -48,8 +48,8 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   },
   vpayments: {
     table: "vendor_payments",
-    from: (r): VendorPayment => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), amount: n(r.amount), date: s(r.paid_on), mode: r.mode as VendorPayment["mode"], ref: s(r.reference), by: s(r.recorded_by), at: s(r.created_at) }),
-    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, recorded_by: x.by }),
+    from: (r): VendorPayment => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), hallId: r.hall_id ? s(r.hall_id) : undefined, amount: n(r.amount), date: s(r.paid_on), mode: r.mode as VendorPayment["mode"], ref: s(r.reference), by: s(r.recorded_by), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId || null, hall_id: x.hallId || null, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, recorded_by: x.by }),
   },
   notes: {
     table: "booking_notes",

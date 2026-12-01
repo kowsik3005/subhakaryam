@@ -4,7 +4,7 @@ import { newTrackToken } from "../domain/planning";
 import type { Booking, Collection, DB, LineItem, Settings } from "../domain/types";
 import { EMPTY_DB, type Change, type Repository } from "./repository";
 
-const KEY = "ne-desk-v1";
+const KEY = "ne-desk-v2";
 
 function seed(): DB {
   const db = EMPTY_DB({
@@ -19,9 +19,9 @@ function seed(): DB {
   });
   const iso = (d: number) => addDays(today(), d);
   db.halls = {
-    h1: { id: "h1", name: "Sample Kalyana Mandapam A", area: "Sample area North", capacity: 800, ac: "AC", contact: "Manager", phone: "", rent: "", notes: "Sample" },
-    h2: { id: "h2", name: "Sample Convention Hall B", area: "Sample area South", capacity: 1200, ac: "AC", contact: "", phone: "", rent: "", notes: "Sample" },
-    h3: { id: "h3", name: "Sample Function Hall C", area: "Sample area East", capacity: 300, ac: "Non-AC", contact: "", phone: "", rent: "", notes: "Sample" },
+    h1: { id: "h1", name: "Sample Kalyana Mandapam A", area: "Sample area North", capacity: 800, ac: "AC", contact: "Manager", phone: "", rent: "150000", notes: "Sample" },
+    h2: { id: "h2", name: "Sample Convention Hall B", area: "Sample area South", capacity: 1200, ac: "AC", contact: "", phone: "", rent: "250000", notes: "Sample" },
+    h3: { id: "h3", name: "Sample Function Hall C", area: "Sample area East", capacity: 300, ac: "Non-AC", contact: "", phone: "", rent: "60000", notes: "Sample" },
   };
   const v = (id: string, name: string, cat: string, rate: number, unit: string, score: number, backup = false) => ({ id, name, cat, phone: "", area: "", rate, unit, score, backup, notes: "" });
   db.vendors = {
@@ -42,36 +42,57 @@ function seed(): DB {
     c6: c("c6", "Tent, sound and lights", "Tent, sound and lights", 30000),
     c7: c("c7", "Anchor and games", "Entertainment", 4000),
     c8: c("c8", "Coordination fee", "Coordination", 10000),
+    c9: c("c9", "Mehendi artist (per person)", "Mehendi", 500),
+    c10: c("c10", "Haldi decoration", "Decoration", 12000),
   };
   const it = (cat: string, name: string, qty: number, rate: number, vendorId: string, cost: number, vstatus: LineItem["vstatus"], fn = "Whole event"): LineItem => ({ cat, name, desc: "", qty, rate, vendorId, cost, vstatus, fn });
+  const hall = (hallId: string, name: string, rate: number, cost: number, vstatus: LineItem["vstatus"], fn: string): LineItem => ({ cat: "Hall", name: `Hall: ${name}`, desc: "", qty: 1, rate, vendorId: "", hallId, cost, vstatus, fn });
   const base = { extraTerms: "", trackClosed: false, eventDone: false, runsheet: [], owner: "Demo", createdAt: new Date().toISOString() };
+  // A full wedding: three functions, the Muhurtham and Reception in one booked hall.
   const b1: Booking = {
-    ...base, id: "b1", code: "NE-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "",
+    ...base, id: "b1", code: "NE-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "Bride's home, Gandhi Nagar",
     customer: { name: "Ravi family (sample)", phone: "" },
-    functions: [{ name: "Haldi", date: iso(76), time: "10:00" }, { name: "Muhurtham", date: iso(77), time: "06:30" }, { name: "Reception", date: iso(77), time: "19:00" }],
+    functions: [{ name: "Haldi", date: iso(76), time: "10:00", guests: 60 }, { name: "Muhurtham", date: iso(77), time: "06:30", guests: 600 }, { name: "Reception", date: iso(77), time: "19:00", guests: 600 }],
     items: [
+      it("Decoration", "Haldi decoration", 1, 12000, "v1", 8000, "confirmed", "Haldi"),
+      hall("h1", "Sample Kalyana Mandapam A", 150000, 120000, "confirmed", "Muhurtham"),
       it("Decoration", "Stage and mandapam decoration", 1, 60000, "v1", 45000, "confirmed", "Muhurtham"),
-      it("Photo and video", "Photography and video", 2, 15000, "v2", 24000, "confirmed"),
-      it("Catering", "Veg meals", 600, 250, "v3", 120000, "confirmed", "Reception"),
-      it("Tent, sound and lights", "Tent, sound and lights", 1, 30000, "v6", 25000, "confirmed"),
       it("Makeup", "Bridal makeup", 1, 12000, "", 0, "unassigned", "Muhurtham"),
+      it("Catering", "Veg meals", 600, 250, "v3", 120000, "confirmed", "Reception"),
+      it("Photo and video", "Photography and video", 2, 15000, "v2", 24000, "confirmed"),
+      it("Tent, sound and lights", "Tent, sound and lights", 1, 30000, "v6", 25000, "confirmed"),
     ],
     discount: 5000,
-    schedule: [{ label: "Advance", amount: 70500, due: iso(-4) }, { label: "Second instalment", amount: 110000, due: iso(60) }, { label: "Balance", amount: 96500, due: iso(75) }],
-    agreement: { sentAt: new Date(Date.now() - 6 * 864e5).toISOString(), signedAt: iso(-4), version: 1, sentTotal: 277000 },
+    schedule: [{ label: "Advance", amount: 130000, due: iso(-4) }, { label: "Second instalment", amount: 170000, due: iso(60) }, { label: "Balance", amount: 139000, due: iso(75) }],
+    agreement: { sentAt: new Date(Date.now() - 6 * 864e5).toISOString(), signedAt: iso(-4), version: 1, sentTotal: 439000 },
     trackToken: newTrackToken(), tasks: [],
   };
+  // A custom event: only Haldi, Mehendi (10 people) and Reception, each with its own services.
   const b2: Booking = {
-    ...base, id: "b2", code: "NE-DEMO-002", status: "active", type: "Kids birthday", date: iso(21), guests: 40, hallId: "", venue: "Customer's home",
-    customer: { name: "Lakshmi garu (sample)", phone: "" }, functions: [],
-    items: [it("Decoration", "Theme decoration", 1, 8000, "", 0, "unassigned"), it("Photo and video", "Photography", 1, 6000, "", 0, "unassigned")],
-    discount: 0, schedule: [{ label: "Advance", amount: 7000, due: iso(2) }, { label: "Balance", amount: 7000, due: iso(19) }],
-    agreement: {}, trackToken: newTrackToken(), tasks: [],
+    ...base, id: "b2", code: "NE-DEMO-002", status: "active", type: "Pre-wedding functions", date: iso(30), guests: 150, hallId: "h3", venue: "Customer's home, Musunur",
+    customer: { name: "Priya garu (sample)", phone: "" },
+    functions: [{ name: "Haldi", date: iso(28), time: "09:00", guests: 40 }, { name: "Mehendi", date: iso(29), time: "16:00", guests: 10 }, { name: "Reception", date: iso(30), time: "19:00", guests: 150 }],
+    items: [
+      it("Decoration", "Haldi decoration (yellow and marigold)", 1, 12000, "", 0, "unassigned", "Haldi"),
+      it("Mehendi", "Mehendi artist (per person)", 10, 500, "", 0, "unassigned", "Mehendi"),
+      it("Catering", "Snacks and drinks (per person)", 10, 150, "self", 0, "self", "Mehendi"),
+      it("Entertainment", "Music speaker", 1, 1500, "self", 0, "self", "Mehendi"),
+      hall("h3", "Sample Function Hall C", 60000, 50000, "asked", "Reception"),
+      it("Decoration", "Reception stage decoration", 1, 35000, "", 0, "unassigned", "Reception"),
+      it("Coordination", "Coordination fee", 1, 5000, "self", 0, "self"),
+    ],
+    discount: 0, schedule: [], agreement: {}, trackToken: newTrackToken(), tasks: [],
   };
   db.bookings = { b1, b2 };
-  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 70500, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
-  db.vpayments = { vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", by: "Demo", at: new Date().toISOString() } };
-  db.holds = { [`h1_${iso(77)}`]: { id: `h1_${iso(77)}`, hallId: "h1", date: iso(77), state: "booked", bookingId: "b1" } };
+  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 130000, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
+  db.vpayments = {
+    vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", by: "Demo", at: new Date().toISOString() },
+    vp2: { id: "vp2", bookingId: "b1", vendorId: "", hallId: "h1", amount: 50000, date: iso(-3), mode: "Bank transfer", ref: "", by: "Demo", at: new Date().toISOString() },
+  };
+  db.holds = {
+    [`h1_${iso(77)}`]: { id: `h1_${iso(77)}`, hallId: "h1", date: iso(77), state: "booked", bookingId: "b1" },
+    [`h3_${iso(30)}`]: { id: `h3_${iso(30)}`, hallId: "h3", date: iso(30), state: "held", bookingId: "b2" },
+  };
   db.enquiries = {
     e1: { id: "e1", name: "Suresh (sample)", phone: "9800000000", eventType: "Housewarmings", eventDate: iso(40), guests: 150, area: "Sample area North", needs: "Pooja decoration, photographer", status: "new", createdAt: new Date().toISOString() },
   };

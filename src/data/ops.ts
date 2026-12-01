@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { fmtDate, rupees, today } from "../domain/format";
 import { bookingTotal } from "../domain/money";
-import { newId, newTrackToken, standardTasks } from "../domain/planning";
-import type { Booking, HoldState, Payment, VendorPayment } from "../domain/types";
+import { desiredHolds, newId, newTrackToken, standardTasks } from "../domain/planning";
+import type { Booking, Payment, VendorPayment } from "../domain/types";
 import { useToast } from "../ui/toast";
-import { bookingPayments, holdKey, holdOf } from "./selectors";
+import { bookingPayments, hallBusy, holdKey, list } from "./selectors";
 import { useStore } from "./store";
 
 /** Business operations. Each one keeps bookings, holds, payments and the activity log consistent. */
@@ -15,36 +15,48 @@ export function useOps() {
   return useMemo(() => {
     const fresh = (b: Booking): Booking => structuredClone(db.bookings[b.id] || b);
     const note = (bookingId: string, text: string) => put("notes", { id: newId(), bookingId, text, by: me, at: new Date().toISOString() }, { quiet: true });
-    const save = (b: Booking, quiet = false) => put("bookings", b, { quiet });
+    /**
+     * Saves a booking and keeps the hall calendar in step with its hall services: books new
+     * halls, moves holds when a function's date changes, releases halls no longer used.
+     * Refuses (and changes nothing) if a hall is already taken by another event that day.
+     */
+    async function save(x: Booking, quiet = false): Promise<boolean> {
+      const want = desiredHolds(x);
+      for (const h of want) {
+        const busy = hallBusy(db, h.hallId, h.date, x.id);
+        if (busy) {
+          toast(`${db.halls[h.hallId]?.name || "That hall"} is already booked on ${fmtDate(h.date)} for ${db.bookings[busy.bookingId]?.customer?.name || "another event"}.`, true);
+          return false;
+        }
+      }
+      x.hallId = want[0]?.hallId || "";
+      if (!(await put("bookings", x, { quiet }))) return false;
+      const have = list(db, "holds").filter((h) => h.bookingId === x.id);
+      for (const h of have) if (!want.some((w) => w.hallId === h.hallId && w.date === h.date)) await remove("holds", h.id);
+      for (const w of want) {
+        const ex = have.find((h) => h.hallId === w.hallId && h.date === w.date);
+        if (!ex || ex.state !== w.state) await put("holds", { id: holdKey(w.hallId, w.date), ...w, bookingId: x.id }, { quiet: true });
+      }
+      return true;
+    }
     const update = async (b: Booking, fn: (x: Booking) => void, quiet = false) => {
       const x = fresh(b);
       fn(x);
       return save(x, quiet);
     };
 
-    async function moveHold(b: Booking, hallId: string, from: string, to: string, state?: HoldState) {
-      const old = from ? holdOf(db, hallId, from) : undefined;
-      if (old && old.bookingId === b.id && from !== to) await remove("holds", old.id);
-      if (to) await put("holds", { id: holdKey(hallId, to), hallId, date: to, state: state || old?.state || "held", bookingId: b.id }, { quiet: true });
-    }
-
-    async function releaseHold(b: Booking) {
-      if (!b.hallId || !b.date) return;
-      const h = holdOf(db, b.hallId, b.date);
-      if (h && h.bookingId === b.id) await remove("holds", h.id);
-    }
-
     return {
       fresh,
       note,
       save,
       update,
-      moveHold,
-      releaseHold,
 
       async recordPayment(b: Booking, p: Omit<Payment, "id" | "bookingId" | "receiptNo" | "by" | "at">) {
         const k = bookingPayments(db, b.id).length + 1;
-        const rec: Payment = { ...p, id: newId(), bookingId: b.id, receiptNo: `R-${b.code}-${k}`, by: me, at: new Date().toISOString() };
+        // Receipt numbers must stay unique even if a payment was deleted.
+        let receiptNo = `R-${b.code}-${k}`;
+        for (let n = k; Object.values(db.payments).some((x) => x.receiptNo === receiptNo); ) receiptNo = `R-${b.code}-${++n}`;
+        const rec: Payment = { ...p, id: newId(), bookingId: b.id, receiptNo, by: me, at: new Date().toISOString() };
         if (!(await put("payments", rec, { quiet: true }))) return null;
         toast(`Payment saved · receipt ${rec.receiptNo}`);
         await note(b.id, `${rupees(rec.amount)} received (${rec.mode}) · ${rec.receiptNo}`);
@@ -54,9 +66,10 @@ export function useOps() {
       async payVendor(b: Booking, p: Omit<VendorPayment, "id" | "bookingId" | "by" | "at">) {
         const rec: VendorPayment = { ...p, id: newId(), bookingId: b.id, by: me, at: new Date().toISOString() };
         if (!(await put("vpayments", rec, { quiet: true }))) return false;
-        await update(b, (x) => x.items.forEach((i) => i.vendorId === p.vendorId && ["asked", "confirmed"].includes(i.vstatus) && (i.vstatus = "advance")), true);
-        toast("Vendor payment saved");
-        await note(b.id, `${rupees(p.amount)} paid to ${db.vendors[p.vendorId]?.name || "vendor"}`);
+        const paid = (i: Booking["items"][number]) => (p.hallId ? i.cat === "Hall" && i.hallId === p.hallId : i.vendorId === p.vendorId);
+        await update(b, (x) => x.items.forEach((i) => paid(i) && ["asked", "confirmed"].includes(i.vstatus) && (i.vstatus = "advance")), true);
+        toast(p.hallId ? "Hall payment saved" : "Vendor payment saved");
+        await note(b.id, `${rupees(p.amount)} paid to ${(p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor"}`);
         return true;
       },
 
@@ -91,7 +104,7 @@ export function useOps() {
       },
 
       async cancel(b: Booking) {
-        await releaseHold(b);
+        // Saving a cancelled booking releases all its halls.
         const ok = await update(b, (x) => {
           x.status = "cancelled";
           x.trackClosed = true;

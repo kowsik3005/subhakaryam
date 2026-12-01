@@ -20,10 +20,13 @@ export interface Customer {
   address?: string;
 }
 
+/** One part of an event (Haldi, Mehendi, Reception…). Services are attached to functions by name. */
 export interface EventFunction {
   name: string;
   date: ISODate | "";
   time: string;
+  /** Guests for this function; 0 means "same as the event". */
+  guests?: number;
 }
 
 export interface LineItem {
@@ -35,8 +38,10 @@ export interface LineItem {
   rate: number;
   /** "Whole event" or the name of one function. */
   fn: string;
-  /** Vendor id, "self" when we do it ourselves, or "" when unassigned. */
+  /** Vendor id, "self" when we do it ourselves, or "" when unassigned. Empty for hall lines. */
   vendorId: string;
+  /** For category "Hall": the hall booked for this function. Choosing it books the hall's calendar. */
+  hallId?: string;
   /** Total we pay the vendor for this line. */
   cost: number;
   vstatus: VendorStatus;
@@ -112,7 +117,9 @@ export interface Payment {
 export interface VendorPayment {
   id: ID;
   bookingId: ID;
+  /** Exactly one of vendorId / hallId is set. */
   vendorId: ID;
+  hallId?: ID;
   amount: number;
   date: ISODate;
   mode: PaymentMode;

@@ -20,7 +20,7 @@ export function journey(b: Booking, received: number): Journey {
   const tk = b.tasks || [];
   const done = [
     !!b.customer?.name,
-    !!(b.date && (b.hallId || b.venue) && it.length),
+    !!(b.date && it.length),
     !!(b.agreement?.sentAt || b.agreement?.signedAt),
     received > 0,
     it.length > 0 && it.every(isAssigned),
@@ -33,7 +33,7 @@ export function journey(b: Booking, received: number): Journey {
 }
 
 export type ActionKind =
-  | "details" | "venue" | "service" | "agreement" | "payment" | "checklist" | "task"
+  | "details" | "service" | "agreement" | "payment" | "checklist" | "task"
   | "dayplan" | "eventDone" | "payVendor" | "finish";
 
 export type Tone = "brand" | "info" | "success" | "danger" | "warn";
@@ -48,8 +48,8 @@ export interface NextAction {
   tone: Tone;
 }
 
-/** The single most useful thing to do next on a booking. */
-export function nextAction(b: Booking, received: number, vendorDueAmt: number, vendorName: (id: string) => string | undefined): NextAction {
+/** The single most useful thing to do next on a booking. `nameOf` resolves a service's vendor or hall name. */
+export function nextAction(b: Booking, received: number, vendorDueAmt: number, nameOf: (i: LineItem) => string | undefined): NextAction {
   if (b.status === "cancelled") return { title: "Cancelled", subtitle: "", button: null, tone: "info" };
   const { current } = journey(b, received);
   const T = bookingTotal(b);
@@ -60,8 +60,7 @@ export function nextAction(b: Booking, received: number, vendorDueAmt: number, v
       return { title: "Add customer details", subtitle: "Name and phone", button: "Add details", kind: "details", tone: "info" };
     case 1:
       if (!b.date) return { title: "Fix the date", subtitle: who, button: "Set date", kind: "details", tone: "info" };
-      if (!(b.hallId || b.venue)) return { title: "Choose the venue", subtitle: fmtShort(b.date), button: "Choose venue", kind: "venue", tone: "info" };
-      return { title: "Add services and price", subtitle: "Decoration, photos, food…", button: "Add service", kind: "service", index: -1, tone: "info" };
+      return { title: "Add services and price", subtitle: "Hall, decoration, photos, food…", button: "Add service", kind: "service", index: -1, tone: "info" };
     case 2:
       return { title: "Send the agreement", subtitle: `${rupees(T)} · ${who}`, button: "Send agreement", kind: "agreement", tone: "success" };
     case 3: {
@@ -71,11 +70,16 @@ export function nextAction(b: Booking, received: number, vendorDueAmt: number, v
     case 4: {
       const idx = it.findIndex((x) => !isAssigned(x));
       const x = it[idx];
-      const vn = x.vendorId && x.vendorId !== "self" ? vendorName(x.vendorId) : undefined;
+      const hall = x.cat === "Hall";
+      const picked = hall ? !!x.hallId : !!x.vendorId;
+      const nm = picked ? nameOf(x) : undefined;
+      const where = x.fn && x.fn !== "Whole event" ? ` for ${x.fn}` : "";
       return {
-        title: x.vendorId ? `Confirm ${vn || "vendor"}` : `Assign ${x.cat && x.cat !== "Other" ? x.cat.toLowerCase() : x.name}`,
-        subtitle: `${x.name} · ${fmtShort(b.date)}`,
-        button: x.vendorId ? "Open" : "Choose person",
+        title: hall
+          ? picked ? `Confirm ${nm || "hall"} with the hall manager` : `Choose a hall${where}`
+          : picked ? `Confirm ${nm || "vendor"}` : `Assign ${x.cat && x.cat !== "Other" ? x.cat.toLowerCase() : x.name}${where}`,
+        subtitle: `${x.name} · ${fmtShort(b.functions.find((f) => f.name === x.fn)?.date || b.date)}`,
+        button: picked ? "Open" : hall ? "Choose hall" : "Choose person",
         kind: "service",
         index: idx,
         tone: "warn",

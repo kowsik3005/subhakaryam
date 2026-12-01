@@ -44,7 +44,7 @@ export default function Money() {
     const rows: (string | number)[][] =
       tab === "in"
         ? [["Date", "Receipt", "Booking", "Customer", "Mode", "Reference", "Amount"], ...ps.map((p) => [p.date, p.receiptNo, db.bookings[p.bookingId]?.code || "", db.bookings[p.bookingId]?.customer?.name || "", p.mode, p.ref, p.amount])]
-        : [["Date", "Vendor", "Booking", "Customer", "Mode", "Reference", "Amount"], ...vp.map((p) => [p.date, db.vendors[p.vendorId]?.name || "", db.bookings[p.bookingId]?.code || "", db.bookings[p.bookingId]?.customer?.name || "", p.mode, p.ref, p.amount])];
+        : [["Date", "Vendor", "Booking", "Customer", "Mode", "Reference", "Amount"], ...vp.map((p) => [p.date, (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "", db.bookings[p.bookingId]?.code || "", db.bookings[p.bookingId]?.customer?.name || "", p.mode, p.ref, p.amount])];
     const url = URL.createObjectURL(new Blob([csv(rows)], { type: "text/csv" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `nandan-events-${tab === "in" ? "received" : "paid-out"}-${today()}.csv` });
     a.click();
@@ -57,9 +57,9 @@ export default function Money() {
       <div className="grid grid-cols-2 gap-3 px-4 pt-3 sm:px-6 lg:grid-cols-4">
         {[
           ["Received this month", rupees(inM), "text-ok"],
-          ["Paid to vendors this month", rupees(outM), ""],
+          ["Paid out this month", rupees(outM), ""],
           ["Customers still owe", rupees(owedToUs), "text-bad"],
-          ["We still owe vendors", rupees(weOwe), "text-warn"],
+          ["We still owe vendors and halls", rupees(weOwe), "text-warn"],
         ].map(([l, v, c]) => (
           <div key={l} className="card p-4">
             <span className="text-xs font-semibold text-soft">{l}</span>
@@ -134,7 +134,7 @@ export default function Money() {
                       <td className="p-3">
                         {fmtShort(p.date)}
                         <span className="block text-xs text-soft">
-                          {db.vendors[p.vendorId]?.name} · {p.mode}
+                          {p.hallId ? `${db.halls[p.hallId]?.name} (hall)` : db.vendors[p.vendorId]?.name} · {p.mode}
                         </span>
                       </td>
                       <td className="p-3">

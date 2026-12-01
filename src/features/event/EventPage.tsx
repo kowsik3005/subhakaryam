@@ -1,22 +1,22 @@
-import { ArrowLeft, Check, ClipboardList, Copy, ExternalLink, FileText, Link2, MapPin, MessageCircle, Plus } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Copy, ExternalLink, FileText, Link2, MessageCircle, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useOps } from "../../data/ops";
-import { bookingPayments, bookingVendorLines, holdOf, list, venueName } from "../../data/selectors";
+import { bookingPayments, bookingVendorLines, list, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
-import { VENDOR_STATUS } from "../../domain/constants";
 import { daysUntil, fmtDate, fmtShort, rupees, today, waLink } from "../../domain/format";
 import { STEPS, STEPS_SHORT, type ActionKind, type NextAction } from "../../domain/journey";
-import { lineTotal, scheduleStatus, vendorCost } from "../../domain/money";
+import { scheduleStatus, vendorCost } from "../../domain/money";
 import { trackingUrl } from "../../lib/env";
 import { dayPlanPdf, receiptPdf } from "../../pdf/pdf";
-import { Button, Card, ConfirmButton, Dot, Empty, Input, LinkButton, Pill, Progress, cx } from "../../ui/kit";
+import { Button, Card, ConfirmButton, Empty, Input, LinkButton, Pill, Progress, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 import { bookingInfo, useRunAction } from "../shared";
-import { AgreementSheet, DetailsSheet, FinishSheet, PaySheet, PayVendorSheet, PlanSheet, RunSheet, ServiceSheet, TaskSheet, VenueSheet } from "./sheets";
+import { ProgrammeCard } from "./ProgrammeCard";
+import { AgreementSheet, DetailsSheet, FinishSheet, FunctionSheet, PaySheet, PayVendorSheet, PlanSheet, RunSheet, ServiceSheet, TaskSheet } from "./sheets";
 
-type SheetKind = ActionKind | "plan" | "addTask";
-type Open = { kind: SheetKind; index?: number } | null;
+type SheetKind = ActionKind | "plan" | "addTask" | "function";
+type Open = { kind: SheetKind; index?: number; fn?: string } | null;
 
 export default function EventPage() {
   const { id = "" } = useParams();
@@ -56,7 +56,6 @@ export default function EventPage() {
   const vlines = bookingVendorLines(db, b);
   const vdue = vlines.reduce((s, l) => s + Math.max(0, l.cost - l.paid), 0);
   const link = trackingUrl(b.trackToken);
-  const hold = b.hallId && b.date ? holdOf(db, b.hallId, b.date) : undefined;
   const notes = list(db, "notes").filter((x) => x.bookingId === b.id).sort((x, y) => y.at.localeCompare(x.at));
   const tasks = b.tasks.map((t, k) => ({ t, k })).sort((x, y) => Number(x.t.done) - Number(y.t.done) || (x.t.due || "9").localeCompare(y.t.due || "9"));
   const close = () => setOpen(null);
@@ -123,47 +122,7 @@ export default function EventPage() {
             </div>
           )}
 
-          <Card
-            title="Services and team"
-            action={
-              <Button variant="line" size="sm" onClick={() => setOpen({ kind: "service", index: -1 })}>
-                <Plus /> Add
-              </Button>
-            }
-          >
-            {b.hallId || b.venue ? (
-              <button className="flex w-full items-center gap-3 border-b border-line py-3 text-left" onClick={() => setOpen({ kind: "venue" })}>
-                <MapPin className="h-4 w-4 text-soft" />
-                <span className="flex-1">
-                  <span className="block text-xs text-soft">Venue</span>
-                  <b>{venueName(db, b)}</b>
-                </span>
-                {b.hallId ? <Pill tone={hold?.state === "booked" ? "ok" : "warn"}>{hold?.state === "booked" ? "Booked" : "Held"}</Pill> : <Pill tone="ok">Their venue</Pill>}
-              </button>
-            ) : (
-              <Button variant="line" wide className="mb-2" onClick={() => setOpen({ kind: "venue" })}>
-                <MapPin /> Choose venue
-              </Button>
-            )}
-            {b.items.map((i, k) => {
-              const v = db.vendors[i.vendorId];
-              const st = VENDOR_STATUS[i.vstatus] || VENDOR_STATUS.unassigned;
-              return (
-                <button key={k} className="flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-0 hover:bg-raised/60" onClick={() => setOpen({ kind: "service", index: k })}>
-                  <Dot tone={st.tone === "mute" ? "mute" : st.tone} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-soft">
-                      {i.name}
-                      {i.fn && i.fn !== "Whole event" && ` · ${i.fn}`} · {rupees(lineTotal(i))}
-                    </span>
-                    <b className={cx(!v && i.vstatus !== "self" && "text-bad")}>{i.vstatus === "self" ? "We do it" : v ? v.name : "Not assigned yet"}</b>
-                  </span>
-                  <Pill tone={st.tone === "mute" ? "mute" : st.tone}>{st.label}</Pill>
-                </button>
-              );
-            })}
-            {!b.items.length && <Empty>No services yet. Tap Add.</Empty>}
-          </Card>
+          <ProgrammeCard b={b} onOpen={(o) => setOpen(o.kind === "function" ? { kind: "function", index: o.index } : { kind: "service", index: o.index, fn: o.fn })} />
 
           <Card
             title={
@@ -308,13 +267,13 @@ export default function EventPage() {
             )}
             <div className="mt-4 flex items-center gap-3 border-t border-line pt-3">
               <span className="flex-1 text-sm text-soft">
-                Vendors: cost {rupees(vendorCost(b))} · due {rupees(vdue)}
+                Vendors and halls: cost {rupees(vendorCost(b))} · due {rupees(vdue)}
                 <br />
                 Your margin <b className="text-ok">{rupees(T - vendorCost(b))}</b>
               </span>
               {vlines.length > 0 && (
                 <Button variant="line" size="sm" onClick={() => setOpen({ kind: "payVendor" })}>
-                  Pay vendor
+                  Pay vendor / hall
                 </Button>
               )}
             </div>
@@ -398,20 +357,16 @@ export default function EventPage() {
                   </a>
                 )}
               </dd>
-              <dt className="text-soft">Function</dt>
+              <dt className="text-soft">Event</dt>
               <dd className="text-right">{b.type}</dd>
-              <dt className="text-soft">Date</dt>
+              <dt className="text-soft">Main date</dt>
               <dd className="text-right">{fmtDate(b.date)}</dd>
               <dt className="text-soft">Guests</dt>
               <dd className="text-right">{b.guests || "-"}</dd>
-              {b.functions.map((f, i) => (
-                <div key={i} className="contents">
-                  <dt className="text-soft">{f.name}</dt>
-                  <dd className="text-right">
-                    {f.date ? fmtShort(f.date) : ""} {f.time}
-                  </dd>
-                </div>
-              ))}
+              <dt className="text-soft">Halls</dt>
+              <dd className="text-right">{b.items.some((i) => i.cat === "Hall" && i.hallId) ? venueName(db, b) : "None booked"}</dd>
+              <dt className="text-soft">Own place</dt>
+              <dd className="text-right">{b.venue || "-"}</dd>
             </dl>
           </Card>
 
@@ -460,8 +415,8 @@ export default function EventPage() {
       </div>
 
       {open?.kind === "details" && <DetailsSheet b={b} open onClose={close} />}
-      {open?.kind === "venue" && <VenueSheet b={b} open onClose={close} />}
-      {open?.kind === "service" && <ServiceSheet key={open.index} b={b} index={open.index ?? -1} open onClose={close} />}
+      {open?.kind === "function" && <FunctionSheet key={open.index} b={b} index={open.index ?? -1} open onClose={close} />}
+      {open?.kind === "service" && <ServiceSheet key={`${open.index}-${open.fn}`} b={b} index={open.index ?? -1} fn={open.fn} open onClose={close} />}
       {open?.kind === "plan" && <PlanSheet b={b} open onClose={close} />}
       {open?.kind === "payment" && <PaySheet b={b} open onClose={close} />}
       {open?.kind === "payVendor" && <PayVendorSheet b={b} open onClose={close} />}

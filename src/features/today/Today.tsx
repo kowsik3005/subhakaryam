@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Coins, FileText, Inbox, MapPin, Settings, UserRound } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Coins, FileText, Inbox, Settings, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { activeBookings, bookingPayments } from "../../data/selectors";
 import { useStore } from "../../data/store";
@@ -11,7 +11,7 @@ import { Button, Card, Empty, Progress, cx } from "../../ui/kit";
 import { bookingInfo, TONE_ICON_BG, useRunAction } from "../shared";
 
 const ICON: Partial<Record<ActionKind, typeof Coins>> = {
-  details: UserRound, venue: MapPin, service: ClipboardList, agreement: FileText, payment: Coins, payVendor: Coins,
+  details: UserRound, service: ClipboardList, agreement: FileText, payment: Coins, payVendor: Coins,
   checklist: ClipboardList, task: CheckCircle2, dayplan: CalendarDays, eventDone: CheckCircle2, finish: CheckCircle2,
 };
 
