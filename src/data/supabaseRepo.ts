@@ -79,7 +79,18 @@ export class SupabaseRepository implements Repository {
   readonly client: SupabaseClient;
 
   constructor(url: string, anonKey: string) {
-    this.client = createClient(url, anonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: "pkce" } });
+    this.client = createClient(url, anonKey, {
+      auth: {
+        persistSession: true,
+        detectSessionInUrl: true,
+        flowType: "pkce",
+        // supabase-js serialises auth calls across browser tabs with the Navigator Locks API.
+        // A backgrounded/frozen tab (common on mobile) can hold that lock indefinitely, which
+        // hangs every auth call in every other tab forever, with no error. This app is used by
+        // one person at a time, so cross-tab serialisation isn't needed: skip the lock entirely.
+        lock: async (_name, _acquireTimeout, fn) => fn(),
+      },
+    });
   }
 
   async session(): Promise<SessionUser | null> {
