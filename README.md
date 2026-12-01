@@ -33,10 +33,11 @@ Project settings: framework **Vite**, production branch **customer**. Environmen
 
 | Name | Scope |
 |---|---|
-| `DATABASE_URL` | Server, mark **Sensitive** (Supabase transaction pooler string) |
-| `TEAM_EMAILS` | Server: comma-separated emails allowed into the desk |
+| `DATABASE_URL` | Server, **Sensitive**: pooler string for the `nandan_api` login |
+| `MIGRATIONS_DATABASE_URL` | Optional, **Sensitive**: admin string; build applies pending migrations |
+| `TEAM_EMAILS` | Optional: emails synced into the team list when migrations run |
 | `VITE_BUSINESS_NAME`, `VITE_WHATSAPP`, `VITE_PHONE_DISPLAY`, `VITE_DESK_URL` | Public |
 
-Database schema: `supabase/migrations/`. Migrations run automatically at the start of every build
-(`scripts/migrate.mjs`), each file once, tracked in `ops.schema_migrations`. Data from the v1 site
-(`public.docs`) is imported automatically.
+Database schema: `supabase/migrations/`, tracked in `ops.schema_migrations`. When
+`MIGRATIONS_DATABASE_URL` is set, each build applies pending files once (`scripts/migrate.mjs`);
+otherwise apply them from the Supabase SQL editor. v1 data (`public.docs`) is imported automatically.

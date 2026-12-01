@@ -1,15 +1,16 @@
 // Applies supabase/migrations/*.sql in order, once each, then syncs the team list.
 // Runs at the start of every Vercel build. Without DATABASE_URL it does nothing (demo mode).
 //
-//   DATABASE_URL  Supabase connection string (pooler, port 6543 or 5432)
+//   MIGRATIONS_DATABASE_URL  Admin connection string (postgres user). Optional: leave it unset and
+//                            apply migrations from the Supabase dashboard or CLI instead.
 //   TEAM_EMAILS   Comma-separated emails allowed into the desk, e.g. "a@x.com,b@y.com"
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
 
-const url = process.env.DATABASE_URL;
+const url = process.env.MIGRATIONS_DATABASE_URL;
 if (!url) {
-  console.log("[migrate] DATABASE_URL not set; skipping (demo mode).");
+  console.log("[migrate] MIGRATIONS_DATABASE_URL not set; skipping.");
   process.exit(0);
 }
 

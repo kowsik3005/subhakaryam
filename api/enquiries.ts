@@ -6,7 +6,8 @@ import { db } from "./_lib/db.js";
 /**
  * POST /api/enquiries
  * Validates a website enquiry and stores it for the team. The browser never holds database
- * credentials: only this function, holding DATABASE_URL on the server, can insert enquiries.
+ * credentials: this function connects as `nandan_api`, a login that can only call
+ * submit_enquiry() and get_tracking().
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!methodGuard(req, res, ["POST"])) return;
@@ -24,8 +25,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   let id: string;
   try {
+    // submit_enquiry is the only write the website's database login is allowed to make.
     const r = await pool.query<{ id: string }>(
-      "insert into public.enquiries (name, phone, event_type, event_date, guests, area, needs) values ($1, $2, $3, $4, $5, $6, $7) returning id",
+      "select public.submit_enquiry($1, $2, $3, $4::date, $5, $6, $7) as id",
       [e.name, e.phone, e.eventType, e.eventDate, e.guests, e.area, e.needs],
     );
     id = r.rows[0].id;
