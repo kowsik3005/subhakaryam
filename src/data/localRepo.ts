@@ -4,7 +4,7 @@ import { newTrackToken } from "../domain/planning";
 import type { Booking, Collection, DB, LineItem, Settings } from "../domain/types";
 import { EMPTY_DB, type Change, type Repository } from "./repository";
 
-const KEY = "sk-desk-v2";
+const KEY = "ne-desk-v1";
 
 function seed(): DB {
   const db = EMPTY_DB({
@@ -46,7 +46,7 @@ function seed(): DB {
   const it = (cat: string, name: string, qty: number, rate: number, vendorId: string, cost: number, vstatus: LineItem["vstatus"], fn = "Whole event"): LineItem => ({ cat, name, desc: "", qty, rate, vendorId, cost, vstatus, fn });
   const base = { extraTerms: "", trackClosed: false, eventDone: false, runsheet: [], owner: "Demo", createdAt: new Date().toISOString() };
   const b1: Booking = {
-    ...base, id: "b1", code: "SK-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "",
+    ...base, id: "b1", code: "NE-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "",
     customer: { name: "Ravi family (sample)", phone: "" },
     functions: [{ name: "Haldi", date: iso(76), time: "10:00" }, { name: "Muhurtham", date: iso(77), time: "06:30" }, { name: "Reception", date: iso(77), time: "19:00" }],
     items: [
@@ -62,14 +62,14 @@ function seed(): DB {
     trackToken: newTrackToken(), tasks: [],
   };
   const b2: Booking = {
-    ...base, id: "b2", code: "SK-DEMO-002", status: "active", type: "Kids birthday", date: iso(21), guests: 40, hallId: "", venue: "Customer's home",
+    ...base, id: "b2", code: "NE-DEMO-002", status: "active", type: "Kids birthday", date: iso(21), guests: 40, hallId: "", venue: "Customer's home",
     customer: { name: "Lakshmi garu (sample)", phone: "" }, functions: [],
     items: [it("Decoration", "Theme decoration", 1, 8000, "", 0, "unassigned"), it("Photo and video", "Photography", 1, 6000, "", 0, "unassigned")],
     discount: 0, schedule: [{ label: "Advance", amount: 7000, due: iso(2) }, { label: "Balance", amount: 7000, due: iso(19) }],
     agreement: {}, trackToken: newTrackToken(), tasks: [],
   };
   db.bookings = { b1, b2 };
-  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 70500, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-SK-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
+  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 70500, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
   db.vpayments = { vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", by: "Demo", at: new Date().toISOString() } };
   db.holds = { [`h1_${iso(77)}`]: { id: `h1_${iso(77)}`, hallId: "h1", date: iso(77), state: "booked", bookingId: "b1" } };
   db.enquiries = {

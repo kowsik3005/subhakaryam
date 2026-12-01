@@ -1,4 +1,4 @@
-# Subhakaryam — Management desk
+# Nandan Events — Management desk
 
 The internal app the founders use to run every booking: enquiry → plan → agreement → advance →
 team → preparation → event day → settlement.
@@ -36,5 +36,6 @@ npm run check                # typecheck + tests + production build
 Project settings: framework **Vite**, production branch **desk**. Environment variables:
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_CUSTOMER_SITE_URL`.
 
-Then in Supabase run `supabase/migrations/20261201000000_init.sql`, add the founders to
-`team_members`, and add the desk URL under Authentication → URL configuration.
+The database schema is applied automatically by the customer project's build (see its
+`DATABASE_URL` and `TEAM_EMAILS`). In Supabase, add the desk URL under Authentication → URL
+configuration so login links open the desk.

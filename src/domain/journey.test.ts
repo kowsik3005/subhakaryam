@@ -4,7 +4,7 @@ import { nextBookingCode, standardTasks } from "./planning";
 import type { Booking } from "./types";
 
 const base: Booking = {
-  id: "b1", code: "SK-2612-001", status: "active", type: "Wedding", date: "2099-03-01", guests: 300, hallId: "", venue: "Home",
+  id: "b1", code: "NE-2612-001", status: "active", type: "Wedding", date: "2099-03-01", guests: 300, hallId: "", venue: "Home",
   customer: { name: "Ravi", phone: "" }, functions: [], items: [], discount: 0, schedule: [], agreement: {}, extraTerms: "",
   trackToken: "", trackClosed: false, eventDone: false, tasks: [], runsheet: [], owner: "", createdAt: "",
 };
@@ -32,8 +32,8 @@ describe("journey", () => {
 
 describe("planning", () => {
   it("numbers bookings within the month", () => {
-    expect(nextBookingCode(["SK-2612-001", "SK-2612-007", "SK-2611-020"], "2026-12-05")).toBe("SK-2612-008");
-    expect(nextBookingCode([], "2027-01-01")).toBe("SK-2701-001");
+    expect(nextBookingCode(["NE-2612-001", "NE-2612-007", "NE-2611-020"], "2026-12-05")).toBe("NE-2612-008");
+    expect(nextBookingCode([], "2027-01-01")).toBe("NE-2701-001");
   });
   it("only adds checklist steps that apply", () => {
     const t = standardTasks({ date: "2099-03-01", hallId: "", items: [item] });

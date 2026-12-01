@@ -24,7 +24,7 @@ export function Login({ repo }: { repo: Repository }) {
         <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
           <Mail />
         </div>
-        <h1 className="text-2xl font-extrabold">Subhakaryam Desk</h1>
+        <h1 className="text-2xl font-extrabold">Nandan Events Desk</h1>
         {state === "sent" ? (
           <p className="mt-2 text-soft">
             We sent a login link to <b className="text-ink">{email}</b>. Open it on this device to continue.

@@ -23,7 +23,7 @@ export function StoreProvider({ repo, initial, children }: { repo: Repository; i
   const toast = useToast();
   const [me, setMeState] = useState(() => {
     try {
-      return localStorage.getItem("sk-me") || "";
+      return localStorage.getItem("ne-me") || "";
     } catch {
       return "";
     }
@@ -105,7 +105,7 @@ export function StoreProvider({ repo, initial, children }: { repo: Repository; i
   const setMe = useCallback((name: string) => {
     setMeState(name);
     try {
-      localStorage.setItem("sk-me", name);
+      localStorage.setItem("ne-me", name);
     } catch {
       /* ignore */
     }

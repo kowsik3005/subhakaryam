@@ -44,7 +44,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mb-8 flex items-center gap-3 px-2">
           <Mark />
           <div>
-            <b className="block font-display text-xl leading-none">Subhakaryam</b>
+            <b className="block font-display text-xl leading-none">Nandan Events</b>
             <span className="text-xs font-semibold text-soft">Management desk</span>
           </div>
         </div>

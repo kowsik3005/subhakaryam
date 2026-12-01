@@ -46,7 +46,7 @@ export default function Money() {
         ? [["Date", "Receipt", "Booking", "Customer", "Mode", "Reference", "Amount"], ...ps.map((p) => [p.date, p.receiptNo, db.bookings[p.bookingId]?.code || "", db.bookings[p.bookingId]?.customer?.name || "", p.mode, p.ref, p.amount])]
         : [["Date", "Vendor", "Booking", "Customer", "Mode", "Reference", "Amount"], ...vp.map((p) => [p.date, db.vendors[p.vendorId]?.name || "", db.bookings[p.bookingId]?.code || "", db.bookings[p.bookingId]?.customer?.name || "", p.mode, p.ref, p.amount])];
     const url = URL.createObjectURL(new Blob([csv(rows)], { type: "text/csv" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `subhakaryam-${tab === "in" ? "received" : "paid-out"}-${today()}.csv` });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `nandan-events-${tab === "in" ? "received" : "paid-out"}-${today()}.csv` });
     a.click();
     URL.revokeObjectURL(url);
   }

@@ -64,10 +64,10 @@ export function standardRunsheet(b: Pick<Booking, "date" | "functions" | "items"
   return r.sort((x, y) => x.time.localeCompare(y.time));
 }
 
-/** SK-YYMM-NNN, numbered within the month. */
+/** NE-YYMM-NNN, numbered within the month. */
 export function nextBookingCode(existing: string[], on: string = today()): string {
   const ym = on.slice(2, 7).replace("-", "");
-  const prefix = `SK-${ym}-`;
+  const prefix = `NE-${ym}-`;
   const max = existing.filter((c) => c.startsWith(prefix)).reduce((m, c) => Math.max(m, Number(c.slice(prefix.length)) || 0), 0);
   return prefix + String(max + 1).padStart(3, "0");
 }

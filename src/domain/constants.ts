@@ -23,7 +23,7 @@ export const DEF_CANCEL =
   "More than 30 days before the event: full refund less 10% of the advance.\n15 to 30 days before: 70% of the advance refunded.\n7 to 14 days before: 40% of the advance refunded.\nLess than 7 days before: advance not refunded; one free date change within 60 days, subject to availability.\nCancellation by us: everything paid is refunded in full.";
 
 export const DEFAULT_SETTINGS: Settings = {
-  name: "Subhakaryam Events",
+  name: "Nandan Events",
   phone: "",
   email: "",
   address: "",

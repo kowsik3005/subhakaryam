@@ -1,9 +1,9 @@
 {
-  "name": "subhakaryam-desk",
+  "name": "nandan-events-desk",
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "Subhakaryam management desk: bookings, vendors, halls, payments, agreements",
+  "description": "Nandan Events management desk: bookings, vendors, halls, payments, agreements",
   "engines": {
     "node": ">=20"
   },

@@ -1,4 +1,4 @@
--- Subhakaryam v2 schema.
+-- Nandan Events v2 schema.
 -- Run once: Supabase Dashboard > SQL Editor > paste > Run (or `supabase db push`).
 -- After running, add the founders' emails at the bottom (section 9).
 
@@ -28,7 +28,7 @@ language plpgsql as $$ begin new.updated_at := now(); return new; end $$;
 -- 2. Business settings (single row) ----------------------------------------
 create table if not exists public.business_settings (
   id smallint primary key default 1 check (id = 1),
-  name text not null default 'Subhakaryam Events',
+  name text not null default 'Nandan Events',
   phone text not null default '',
   email text not null default '',
   address text not null default '',
