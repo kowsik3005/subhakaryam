@@ -116,8 +116,21 @@ export class SupabaseRepository implements Repository {
     const { data } = this.client.auth.onAuthStateChange((_e, ses) => cb(ses?.user.email ? { email: ses.user.email } : null));
     return () => data.subscription.unsubscribe();
   }
+  /** Login-only: never creates a new account, so this can't be used to sign up as a stranger. */
   async signIn(email: string) {
-    const { error } = await this.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin, shouldCreateUser: true } });
+    const { error } = await this.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin, shouldCreateUser: false } });
+    return error ? { error: error.message } : {};
+  }
+  /**
+   * The only way a new account comes into being: an already signed-in team member adds the
+   * email to the team list, then emails them a link that signs them in and lets them set a
+   * password. There is no public sign-up screen.
+   */
+  async inviteTeamMember(email: string, role: "owner" | "manager" | "staff") {
+    const clean = email.trim().toLowerCase();
+    const { error: insertError } = await this.client.from("team_members").insert({ email: clean, role });
+    if (insertError) return { error: insertError.code === "23505" ? "That email is already on the team list." : insertError.message };
+    const { error } = await this.client.auth.signInWithOtp({ email: clean, options: { emailRedirectTo: location.origin, shouldCreateUser: true } });
     return error ? { error: error.message } : {};
   }
   async signInWithPassword(email: string, password: string) {
@@ -133,6 +146,10 @@ export class SupabaseRepository implements Repository {
   }
   async isTeamMember() {
     const { data, error } = await this.client.rpc("is_team");
+    return !error && data === true;
+  }
+  async isAllowedEmail(email: string) {
+    const { data, error } = await this.client.rpc("team_email_exists", { p_email: email });
     return !error && data === true;
   }
 

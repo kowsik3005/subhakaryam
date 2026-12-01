@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Plus, RotateCcw } from "lucide-react";
+import { KeyRound, LogOut, Plus, RotateCcw, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "../../ui/toast";
 import { list } from "../../data/selectors";
@@ -17,6 +17,7 @@ export default function SettingsPage() {
   const [cat, setCat] = useState<string | null>(null);
   const [pk, setPk] = useState<number | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const catalogue = list(db, "catalogue").sort((a, b) => a.cat.localeCompare(b.cat));
 
   return (
@@ -119,10 +120,19 @@ export default function SettingsPage() {
               </Button>
             )}
           </Card>
+          {repo.mode === "live" && (
+            <Card title="Team">
+              <p className="mb-3 text-sm text-soft">Add a founder or staff member by email. They get a one-time link to sign in and set their own password. There's no public sign-up page — this is the only way a new account is created.</p>
+              <Button variant="line" onClick={() => setInviteOpen(true)}>
+                <UserPlus /> Invite a team member
+              </Button>
+            </Card>
+          )}
         </div>
       </div>
       {cat !== null && <CatalogueSheet id={cat} onClose={() => setCat(null)} />}
       {pk !== null && <PackageSheet index={pk} onClose={() => setPk(null)} />}
+      {inviteOpen && <InviteSheet onClose={() => setInviteOpen(false)} />}
       {pwOpen && <PasswordSheet onClose={() => setPwOpen(false)} />}
     </div>
   );
@@ -256,6 +266,57 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
         </Field>
         <Field label="Confirm new password">
           <Input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
+        </Field>
+        {err && <p className="text-sm font-semibold text-bad">{err}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
+function InviteSheet({ onClose }: { onClose: () => void }) {
+  const { repo } = useStore();
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"owner" | "manager" | "staff">("owner");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Enter a valid email.");
+    setErr("");
+    setBusy(true);
+    const r = await repo.inviteTeamMember(email.trim().toLowerCase(), role);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    toast(`Invite sent to ${email.trim()}`);
+    onClose();
+  }
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Invite a team member"
+      sub="They'll get an email with a link to sign in and set their own password."
+      footer={
+        <>
+          <Button variant="line" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button className="flex-1" onClick={send} disabled={busy}>
+            {busy ? "Sending…" : "Send invite"}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <Field label="Email">
+          <Input type="email" autoComplete="email" inputMode="email" placeholder="founder@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label="Role">
+          <select className="input" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+            <option value="owner">Owner (founder)</option>
+            <option value="manager">Manager</option>
+            <option value="staff">Staff</option>
+          </select>
         </Field>
         {err && <p className="text-sm font-semibold text-bad">{err}</p>}
       </div>

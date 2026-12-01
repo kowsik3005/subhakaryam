@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { KeyRound } from "lucide-react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Route, Routes } from "react-router-dom";
 import { repo } from "./data";
 import type { SessionUser } from "./data/repository";
@@ -7,7 +8,8 @@ import type { DB } from "./domain/types";
 import { Center, Login, NotOnTeam } from "./features/auth/Login";
 import { Today } from "./features/today/Today";
 import { Shell } from "./layout/Shell";
-import { Button } from "./ui/kit";
+import { arrivedViaAuthLink } from "./lib/authArrival";
+import { Button, Input } from "./ui/kit";
 import { ToastProvider } from "./ui/toast";
 
 const Events = lazy(() => import("./features/events/Events"));
@@ -18,7 +20,7 @@ const People = lazy(() => import("./features/people/People"));
 const SettingsPage = lazy(() => import("./features/settings/Settings"));
 const Enquiries = lazy(() => import("./features/enquiries/Enquiries"));
 
-type Boot = { s: "loading" } | { s: "login" } | { s: "notTeam" } | { s: "error"; msg: string } | { s: "ready"; db: DB };
+type Boot = { s: "loading" } | { s: "login" } | { s: "notTeam" } | { s: "error"; msg: string } | { s: "setPassword"; db: DB } | { s: "ready"; db: DB };
 
 function Spinner() {
   return (
@@ -57,7 +59,10 @@ export default function App() {
       try {
         if (!(await repo.isTeamMember())) return live && setBoot({ s: "notTeam" });
         const db = await repo.load();
-        if (live) setBoot({ s: "ready", db });
+        // Arrived via an emailed link (invite or login-link): they're in, but have no password
+        // yet unless they already set one, so ask for one now instead of leaving them stranded
+        // next time with no way in except another email round trip.
+        if (live) setBoot({ s: arrivedViaAuthLink ? "setPassword" : "ready", db });
       } catch (e) {
         if (live) setBoot({ s: "error", msg: (e as Error).message });
       } finally {
@@ -95,6 +100,8 @@ export default function App() {
             </div>
           </Center>
         );
+      case "setPassword":
+        return <SetPasswordPrompt onDone={() => setBoot({ s: "ready", db: boot.db })} />;
       case "ready":
         return (
           <StoreProvider repo={repo} initial={boot.db}>
@@ -117,4 +124,45 @@ export default function App() {
         );
     }
   }
+}
+
+/** Shown once, right after a fresh account's first sign-in via an emailed link. */
+function SetPasswordPrompt({ onDone }: { onDone: () => void }) {
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (p1.length < 8) return setErr("Use at least 8 characters.");
+    if (p1 !== p2) return setErr("The two passwords don't match.");
+    setErr("");
+    setBusy(true);
+    const r = await repo.changePassword(p1);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    onDone();
+  }
+  return (
+    <Center>
+      <div className="card w-full max-w-sm animate-in p-7">
+        <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <KeyRound />
+        </div>
+        <h1 className="text-2xl font-extrabold">Set up your password</h1>
+        <form onSubmit={save} className="mt-2 grid gap-3">
+          <p className="text-soft">You're signed in. Choose a password so you can sign in directly next time, without an email.</p>
+          <Input type="password" autoComplete="new-password" placeholder="New password" value={p1} onChange={(e) => setP1(e.target.value)} aria-label="New password" />
+          <Input type="password" autoComplete="new-password" placeholder="Confirm password" value={p2} onChange={(e) => setP2(e.target.value)} aria-label="Confirm password" />
+          {err && <p className="text-sm font-semibold text-bad">{err}</p>}
+          <Button size="lg" disabled={busy}>
+            {busy ? "Saving…" : "Set password and continue"}
+          </Button>
+          <button type="button" className="text-sm font-semibold text-soft" onClick={onDone}>
+            Skip for now
+          </button>
+        </form>
+      </div>
+    </Center>
+  );
 }

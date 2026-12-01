@@ -20,6 +20,11 @@ export interface Repository {
   signOut(): Promise<void>;
   /** False when signed in with an email that is not on the team list. */
   isTeamMember(): Promise<boolean>;
+  /** Checked before sending a sign-up email, so strangers can't trigger one. */
+  isAllowedEmail(email: string): Promise<boolean>;
+  /** Adds a new team member and emails them a link to sign in and set a password. Only ever
+   * callable by someone already signed in — there is no public sign-up screen. */
+  inviteTeamMember(email: string, role: "owner" | "manager" | "staff"): Promise<{ error?: string }>;
   load(): Promise<DB>;
   /** Live changes made by other team members. */
   subscribe(cb: (c: Change) => void): () => void;

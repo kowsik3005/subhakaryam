@@ -141,6 +141,12 @@ export class LocalRepository implements Repository {
   async isTeamMember() {
     return true;
   }
+  async isAllowedEmail() {
+    return true;
+  }
+  async inviteTeamMember() {
+    return {};
+  }
   async load() {
     this.save();
     return structuredClone(this.db);
