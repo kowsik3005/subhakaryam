@@ -33,14 +33,26 @@ export default function App() {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
 
   useEffect(() => {
-    repo.session().then(setUser);
-    return repo.onAuthChange(setUser);
+    // A watchdog: if the initial session check never settles (a stalled network request,
+    // a browser lock that never releases), show an error instead of spinning forever.
+    const timeout = setTimeout(() => setBoot((b) => (b.s === "loading" ? { s: "error", msg: "Could not reach the server. Check your internet connection and try again." } : b)), 12_000);
+    repo
+      .session()
+      .then(setUser)
+      .catch((e: unknown) => setBoot({ s: "error", msg: (e as Error).message || "Could not check your sign-in status." }))
+      .finally(() => clearTimeout(timeout));
+    const unsub = repo.onAuthChange(setUser);
+    return () => {
+      clearTimeout(timeout);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
     if (user === undefined) return;
     if (!user) return setBoot({ s: "login" });
     let live = true;
+    const timeout = setTimeout(() => live && setBoot((b) => (b.s === "loading" ? { s: "error", msg: "Loading your data is taking too long. Check your internet connection and try again." } : b)), 15_000);
     (async () => {
       try {
         if (!(await repo.isTeamMember())) return live && setBoot({ s: "notTeam" });
@@ -48,10 +60,13 @@ export default function App() {
         if (live) setBoot({ s: "ready", db });
       } catch (e) {
         if (live) setBoot({ s: "error", msg: (e as Error).message });
+      } finally {
+        clearTimeout(timeout);
       }
     })();
     return () => {
       live = false;
+      clearTimeout(timeout);
     };
   }, [user?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
