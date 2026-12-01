@@ -68,10 +68,10 @@ export default function App() {
       live = false;
       clearTimeout(timeout);
     };
-    // `user` itself (not user?.email): undefined (not checked yet) and null (checked, logged
-    // out) both make `user?.email` the same `undefined`, so that alone never changes and this
-    // effect would never rerun when the check finishes with "not logged in".
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A string key, not `user` itself: onAuthStateChange hands back a new user object on every
+    // token refresh (about hourly) even when it's still the same person, and re-keying on that
+    // object's identity would needlessly reload all the data each time.
+  }, [user === undefined ? "?" : user?.email ?? ""]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <ToastProvider>{render()}</ToastProvider>;
 

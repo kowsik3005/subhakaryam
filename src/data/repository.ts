@@ -15,6 +15,8 @@ export interface Repository {
   session(): Promise<SessionUser | null>;
   onAuthChange(cb: (u: SessionUser | null) => void): () => void;
   signIn(email: string): Promise<{ error?: string }>;
+  signInWithPassword(email: string, password: string): Promise<{ error?: string }>;
+  changePassword(password: string): Promise<{ error?: string }>;
   signOut(): Promise<void>;
   /** False when signed in with an email that is not on the team list. */
   isTeamMember(): Promise<boolean>;

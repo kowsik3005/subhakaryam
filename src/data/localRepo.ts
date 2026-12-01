@@ -129,6 +129,12 @@ export class LocalRepository implements Repository {
   async signIn() {
     return {};
   }
+  async signInWithPassword() {
+    return {};
+  }
+  async changePassword() {
+    return {};
+  }
   async signOut() {
     location.reload();
   }

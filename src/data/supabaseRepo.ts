@@ -120,6 +120,14 @@ export class SupabaseRepository implements Repository {
     const { error } = await this.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin, shouldCreateUser: true } });
     return error ? { error: error.message } : {};
   }
+  async signInWithPassword(email: string, password: string) {
+    const { error } = await this.client.auth.signInWithPassword({ email, password });
+    return error ? { error: error.message } : {};
+  }
+  async changePassword(password: string) {
+    const { error } = await this.client.auth.updateUser({ password });
+    return error ? { error: error.message } : {};
+  }
   async signOut() {
     await this.client.auth.signOut();
   }

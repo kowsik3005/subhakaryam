@@ -1,5 +1,6 @@
-import { LogOut, Plus, RotateCcw } from "lucide-react";
+import { KeyRound, LogOut, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "../../ui/toast";
 import { list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { DEF_CATS } from "../../domain/constants";
@@ -15,6 +16,7 @@ export default function SettingsPage() {
   const [name, setName] = useState(me);
   const [cat, setCat] = useState<string | null>(null);
   const [pk, setPk] = useState<number | null>(null);
+  const [pwOpen, setPwOpen] = useState(false);
   const catalogue = list(db, "catalogue").sort((a, b) => a.cat.localeCompare(b.cat));
 
   return (
@@ -103,9 +105,14 @@ export default function SettingsPage() {
           <Card title="Account">
             <p className="mb-3 text-sm text-soft">{repo.mode === "live" ? "Connected to the live database. Changes sync to the whole team." : "Demo mode. Add Supabase keys to go live."}</p>
             {repo.mode === "live" ? (
-              <Button variant="line" onClick={() => repo.signOut().then(() => location.reload())}>
-                <LogOut /> Sign out
-              </Button>
+              <div className="grid gap-2">
+                <Button variant="line" onClick={() => setPwOpen(true)}>
+                  <KeyRound /> Change password
+                </Button>
+                <Button variant="line" onClick={() => repo.signOut().then(() => location.reload())}>
+                  <LogOut /> Sign out
+                </Button>
+              </div>
             ) : (
               <Button variant="line" onClick={() => repo.reset?.()}>
                 <RotateCcw /> Reset demo data
@@ -116,6 +123,7 @@ export default function SettingsPage() {
       </div>
       {cat !== null && <CatalogueSheet id={cat} onClose={() => setCat(null)} />}
       {pk !== null && <PackageSheet index={pk} onClose={() => setPk(null)} />}
+      {pwOpen && <PasswordSheet onClose={() => setPwOpen(false)} />}
     </div>
   );
 }
@@ -203,6 +211,53 @@ function PackageSheet({ index, onClose }: { index: number; onClose: () => void }
             <span className="text-soft">{rupees(c.rate)}</span>
           </label>
         ))}
+      </div>
+    </Sheet>
+  );
+}
+
+function PasswordSheet({ onClose }: { onClose: () => void }) {
+  const { repo } = useStore();
+  const toast = useToast();
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    if (p1.length < 8) return setErr("Use at least 8 characters.");
+    if (p1 !== p2) return setErr("The two passwords don't match.");
+    setErr("");
+    setBusy(true);
+    const r = await repo.changePassword(p1);
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    toast("Password changed");
+    onClose();
+  }
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Change password"
+      footer={
+        <>
+          <Button variant="line" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button className="flex-1" onClick={save} disabled={busy}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        <Field label="New password">
+          <Input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
+        </Field>
+        <Field label="Confirm new password">
+          <Input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
+        </Field>
+        {err && <p className="text-sm font-semibold text-bad">{err}</p>}
       </div>
     </Sheet>
   );
