@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { enquirySchema } from "../src/lib/enquiry";
+import { enquirySchema, storedNeeds } from "../src/lib/enquiry";
 
 const future = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
 
 describe("enquiry contract", () => {
   it("accepts a normal enquiry and cleans the phone number", () => {
-    const r = enquirySchema.parse({ name: "Ravi", phone: "98480 12345", eventType: "Weddings", eventDate: future, guests: "300", area: "Any area", needs: "" });
+    const r = enquirySchema.parse({ name: "Ravi", phone: "98480 12345", eventType: "Weddings", eventDate: future, guests: "300", area: "Kavali", hall: "No, we have our own place", needs: "Haldi and reception" });
     expect(r.phone).toBe("9848012345");
     expect(r.guests).toBe(300);
+    expect(storedNeeds(r)).toBe("Hall: No, we have our own place\nHaldi and reception");
   });
   it("rejects past dates, short names and bad phones", () => {
     const r = enquirySchema.safeParse({ name: "R", phone: "123", eventType: "Weddings", eventDate: "2000-01-01", guests: 10 });

@@ -14,7 +14,8 @@ export const enquirySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date")
     .refine((d) => d >= new Date(Date.now() - 864e5).toISOString().slice(0, 10), "Choose a date in the future"),
   guests: z.coerce.number().int().min(1).max(10000),
-  area: z.string().trim().max(60).default("Any area"),
+  area: z.string().trim().max(80).default(""),
+  hall: z.enum(["Yes, please find a hall", "No, we have our own place", "Not sure yet"]).default("Not sure yet"),
   needs: z.string().trim().max(2000).default(""),
   /** Honeypot. Real people never fill it. */
   website: z.string().max(0).optional().or(z.literal("")),
@@ -32,7 +33,11 @@ export function enquiryMessage(e: Enquiry, business: string): string {
     `Function: ${e.eventType}`,
     `Date: ${e.eventDate}`,
     `Guests: ${e.guests}`,
-    `Area: ${e.area}`,
+    `Place: ${e.area || "-"}`,
+    `Hall needed: ${e.hall}`,
     `Needs: ${e.needs || "-"}`,
   ].join("\n");
 }
+
+/** What the team sees in the enquiry's "needs" field: the hall answer first, then the visitor's note. */
+export const storedNeeds = (e: Enquiry) => [`Hall: ${e.hall}`, e.needs].filter(Boolean).join("\n");

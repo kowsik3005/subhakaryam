@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
-import { useMemo, useState } from "react";
-import { FAQ, FUNCTIONS, HALLS, PACKAGES, STEPS, WHY } from "../content/site";
+import { useState } from "react";
+import { FAQ, FUNCTIONS, PACKAGES, STEPS, VENUE_POINTS, WHY } from "../content/site";
 import { FunctionIcon } from "./FunctionIcon";
 import { MandapamScene } from "./MandapamScene";
 import { Reveal } from "./Reveal";
@@ -24,8 +24,8 @@ export function Hero() {
             <a href="#contact" className="btn-primary">
               Check your date
             </a>
-            <a href="#halls" className="btn-ghost text-maroon">
-              Find a hall
+            <a href="#packages" className="btn-ghost text-maroon">
+              See packages
             </a>
           </div>
           <ul className="mt-8 flex animate-rise flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold [animation-delay:320ms]">
@@ -144,69 +144,27 @@ export function Packages() {
   );
 }
 
-function HallArt({ c, i }: { c: string[]; i: number }) {
+export function VenueHelp() {
   return (
-    <svg className="block h-36 w-full" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="300" height="130" fill={c[1]} />
-      <path d={`M60 130V70Q150 ${10 + i * 4} 240 70V130`} fill={c[0]} />
-      <path d={`M95 130V86Q150 ${50 + i * 3} 205 86V130`} fill={c[1]} opacity=".9" />
-      {[0, 1, 2, 3, 4, 5, 6].map((k) => (
-        <circle key={k} cx={70 + k * 27} cy={62 - Math.sin((k / 6) * Math.PI) * 30 + i} r="6" fill="#fff" opacity=".85" />
-      ))}
-    </svg>
-  );
-}
-
-export function Halls({ onPick }: { onPick: (hall: string) => void }) {
-  const areas = useMemo(() => ["All", ...new Set(HALLS.map((h) => h.area))], []);
-  const caps: [string, number][] = [["Any size", 0], ["100+", 100], ["300+", 300], ["600+", 600], ["1000+", 1000]];
-  const [area, setArea] = useState("All");
-  const [cap, setCap] = useState(0);
-  const list = HALLS.filter((h) => (area === "All" || h.area === area) && h.cap >= cap);
-  const seg = "min-h-10 rounded-full border-[1.5px] px-4 text-sm font-semibold transition";
-  return (
-    <section id="halls" className="band bg-tint">
+    <section id="venue" className="band bg-tint">
       <div className="wrap">
-        <SectionHead kicker="Kalyana mandapams and function halls" title="Find a hall by area" lead="Choose your area and guest count. We check the date with the hall and book it for you." />
-        <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
-          <div role="group" aria-label="Area" className="flex flex-wrap gap-2">
-            {areas.map((a) => (
-              <button key={a} aria-pressed={area === a} onClick={() => setArea(a)} className={`${seg} ${area === a ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-soft"}`}>
-                {a === "All" ? "All areas" : `Sample area ${a}`}
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Guests" className="flex flex-wrap gap-2">
-            {caps.map(([l, v]) => (
-              <button key={v} aria-pressed={cap === v} onClick={() => setCap(v)} className={`${seg} ${cap === v ? "border-ink bg-ink text-bg" : "border-line bg-surface hover:border-soft"}`}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((h, i) => (
-            <article key={h.name} className="card flex animate-rise flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-lift" style={{ animationDelay: `${i * 60}ms` }}>
-              <HallArt c={h.c} i={i} />
-              <div className="flex flex-1 flex-col gap-3 p-6">
-                <h3 className="text-lg font-bold">{h.name}</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {[`Sample area ${h.area}`, `Up to ${h.cap} guests`, h.type].map((c) => (
-                    <span key={c} className="rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold">
-                      {c}
-                    </span>
-                  ))}
-                </div>
-                <p className="flex-1 text-sm text-soft">{h.fac.join(" · ")}</p>
-                <a href="#contact" onClick={() => onPick(h.name)} className="btn-ghost btn-sm self-start">
-                  Check this hall
-                </a>
-              </div>
-            </article>
+        <SectionHead kicker="Kalyana mandapams and function halls" title="We find and book the hall for you" lead="No hunting from hall to hall. We check which halls are free on your dates and book the right one for your guest count and budget." />
+        <ol className="mt-12 grid gap-5 md:grid-cols-3">
+          {VENUE_POINTS.map((v, i) => (
+            <Reveal key={v.title} delay={i * 80} className="h-full">
+              <li className="card flex h-full flex-col gap-3 p-7">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-kumkum font-display text-xl text-white">{i + 1}</span>
+                <h3 className="text-xl font-bold">{v.title}</h3>
+                <p className="text-[15px] leading-relaxed text-soft">{v.text}</p>
+              </li>
+            </Reveal>
           ))}
-          {!list.length && <p className="text-soft">No hall matches. Tell us your needs and we will find one.</p>}
-        </div>
-        <p className="mt-6 text-sm text-soft">Sample listings shown. Real halls appear here after we visit them and they agree to be listed.</p>
+        </ol>
+        <Reveal delay={240}>
+          <a href="#contact" className="btn-primary mt-10">
+            Tell us your dates
+          </a>
+        </Reveal>
       </div>
     </section>
   );

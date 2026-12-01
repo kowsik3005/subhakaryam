@@ -44,23 +44,28 @@ export function splitPlan(total: number, eventDate: string, pcts: number[], name
 }
 
 export interface VendorLine {
+  /** Vendor id or hall id. */
   vid: string;
+  kind: "vendor" | "hall";
   cost: number;
   names: string[];
   paid: number;
 }
 
-/** What each outside vendor on a booking is owed and has been paid. */
+/** What each outside payee (vendor or hall) on a booking is owed and has been paid. */
 export function vendorLines(b: Pick<Booking, "id" | "items">, vpayments: VendorPayment[]): VendorLine[] {
   const m = new Map<string, VendorLine>();
   for (const i of b.items || []) {
-    if (!i.vendorId || i.vendorId === "self") continue;
-    const x = m.get(i.vendorId) || { vid: i.vendorId, cost: 0, names: [], paid: 0 };
+    const hall = i.cat === "Hall" && !!i.hallId;
+    const id = hall ? i.hallId! : i.vendorId;
+    if (!id || id === "self") continue;
+    const x = m.get(id) || { vid: id, kind: hall ? "hall" : "vendor", cost: 0, names: [], paid: 0 };
     x.cost += Number(i.cost) || 0;
     x.names.push(i.name);
-    m.set(i.vendorId, x);
+    m.set(id, x);
   }
-  for (const x of m.values()) x.paid = sumAmounts(vpayments.filter((p) => p.bookingId === b.id && p.vendorId === x.vid));
+  for (const x of m.values())
+    x.paid = sumAmounts(vpayments.filter((p) => p.bookingId === b.id && (x.kind === "hall" ? p.hallId === x.vid : p.vendorId === x.vid)));
   return [...m.values()];
 }
 

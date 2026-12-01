@@ -85,7 +85,7 @@ erDiagram
   catalogue_items { uuid id PK; text name; text category; numeric rate }
   bookings { uuid id PK; text code UK; text status; date event_date; uuid hall_id FK; jsonb customer; jsonb items; jsonb schedule; jsonb tasks; jsonb runsheet; text track_token UK }
   payments { uuid id PK; uuid booking_id FK; numeric amount; date paid_on; text receipt_no UK }
-  vendor_payments { uuid id PK; uuid booking_id FK; uuid vendor_id FK; numeric amount }
+  vendor_payments { uuid id PK; uuid booking_id FK; uuid vendor_id FK; uuid hall_id FK; numeric amount }
   booking_notes { uuid id PK; uuid booking_id FK; text body; text author }
   hall_holds { uuid hall_id PK; date hold_date PK; text state; uuid booking_id FK }
   enquiries { uuid id PK; text name; text phone; date event_date; text status }
@@ -97,8 +97,20 @@ erDiagram
   bookings ||--o{ payments : "received"
   bookings ||--o{ vendor_payments : "paid out"
   vendors ||--o{ vendor_payments : "to"
+  halls ||--o{ vendor_payments : "to"
   bookings ||--o{ booking_notes : "activity"
 ```
+
+**Event → functions → services.** A booking (the event) holds a list of functions (Haldi,
+Mehendi, Reception…), each with its own date, time and guest count. Every line item belongs to
+one function (or "Whole event") and carries its customer price, our cost and who delivers it.
+
+**A hall is a service.** A line item with category `Hall` carries a `hallId`. Whenever a booking is
+saved, the desk derives the hall calendar from these lines (`desiredHolds`): one `hall_holds` row per
+hall per function date, `held` until the hall manager confirms, then `booked`. New halls are
+booked, moved functions move their hall, removed or cancelled ones are released, and the save is
+refused if another event already holds that hall that day (also enforced by the table's primary
+key). Hall payouts are recorded in `vendor_payments.hall_id`.
 
 **Booking is an aggregate root.** Its line items, payment schedule, programme, checklist and day
 plan are JSONB inside the row: they are always read and written together with the booking and

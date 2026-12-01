@@ -1,16 +1,15 @@
 import { CheckCircle2, Copy, MapPin, MessageCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { BUSINESS, FUNCTIONS, HALLS } from "../content/site";
+import { BUSINESS, FUNCTIONS, HALL_CHOICES } from "../content/site";
 import { enquiryMessage, enquirySchema, type Enquiry } from "../lib/enquiry";
 import { Reveal } from "./Reveal";
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done"; msg: string; stored: boolean };
 
-export function EnquiryForm({ needs, setNeeds }: { needs: string; setNeeds: (s: string) => void }) {
+export function EnquiryForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
-  const areas = ["Any area", ...new Set(HALLS.map((h) => `Sample area ${h.area}`))];
   const minDate = new Date().toISOString().slice(0, 10);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -139,16 +138,20 @@ export function EnquiryForm({ needs, setNeeds }: { needs: string; setNeeds: (s: 
                 {err("guests")}
               </label>
               <label className="field">
-                Preferred area
-                <select className="input" name="area">
-                  {areas.map((a) => (
-                    <option key={a}>{a}</option>
+                Place (town or area)
+                <input className="input" name="area" placeholder="e.g. Kavali, Musunur" />
+              </label>
+              <label className="field sm:col-span-2">
+                Do you need a hall?
+                <select className="input" name="hall" defaultValue={HALL_CHOICES[0]}>
+                  {HALL_CHOICES.map((h) => (
+                    <option key={h}>{h}</option>
                   ))}
                 </select>
               </label>
               <label className="field sm:col-span-2">
                 What you need
-                <textarea className="input min-h-28 py-3" name="needs" value={needs} onChange={(e) => setNeeds(e.target.value)} placeholder="Hall, decoration, photography, catering…" />
+                <textarea className="input min-h-28 py-3" name="needs" placeholder="Functions (haldi, mehendi, reception…), decoration, photography, food…" />
               </label>
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
               <button className="btn-primary sm:col-span-2" disabled={state.kind === "sending"}>

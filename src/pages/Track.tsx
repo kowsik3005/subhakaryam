@@ -116,6 +116,16 @@ export default function Track() {
   const n = daysUntil(d.date);
   const items = d.items || [];
   const tasks = (d.tasks || []).slice().sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  // Services grouped under each function (Haldi, Mehendi…), then anything for the whole event.
+  const fnNames = new Set((d.functions || []).map((f) => f.name));
+  const groups = [
+    ...(d.functions || []).map((f) => {
+      const its = items.filter((i) => i.fn === f.name);
+      const place = its.find((i) => i.cat === "Hall" && i.vendor)?.vendor;
+      return { key: f.name, fn: f, items: its, place };
+    }),
+    { key: "Whole event", fn: undefined, items: items.filter((i) => !fnNames.has(i.fn)), place: undefined },
+  ].filter((g) => g.fn || g.items.length);
 
   return (
     <div className="min-h-screen pb-16">
@@ -180,41 +190,43 @@ export default function Track() {
           </ol>
         </Card>
 
-        {!!d.functions?.length && (
-          <Card title="Programme">
-            {d.functions.map((f) => (
-              <div key={f.name + f.time} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                <span className="flex-1">
-                  <b>{f.name}</b>
-                  <span className="block text-sm text-soft">{fmtLong(f.date || d.date)}</span>
-                </span>
-                <b className="tabular-nums">{f.time}</b>
-              </div>
-            ))}
-          </Card>
-        )}
-
-        <Card title="Your services and team">
-          {items.length ? (
-            items.map((i, k) => {
-              const ok = isReady(i.vstatus);
-              return (
-                <div key={k} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                  <span className="flex-1">
-                    <span className="block text-sm text-soft">
-                      {i.name}
-                      {i.fn && i.fn !== "Whole event" ? ` · ${i.fn}` : ""}
-                    </span>
-                    <b>{i.vstatus === "self" ? biz.name || "Our team" : i.vendor && ok ? i.vendor : "Being arranged"}</b>
-                    {i.desc && <span className="block text-sm text-soft">{i.desc}</span>}
+        <Card title={d.functions?.length ? "Your functions" : "Your services and team"}>
+          {groups.map((g) => (
+            <div key={g.key} className={g.fn ? "mb-4 rounded-2xl border border-line p-4 last:mb-0" : "mt-2"}>
+              {g.fn && (
+                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
+                  <b className="text-lg">{g.fn.name}</b>
+                  <span className="text-sm text-soft">
+                    {fmtLong(g.fn.date || d.date)}
+                    {g.fn.time && ` · ${g.fn.time}`}
+                    {` · ${g.fn.guests || d.guests || "?"} guests`}
                   </span>
-                  <span className={`whitespace-nowrap text-sm font-bold ${ok ? "text-leaf dark:text-leaf-400" : "text-amber-700 dark:text-amber-400"}`}>{ok ? "Confirmed" : "In progress"}</span>
+                  {g.place && (
+                    <span className="mt-1 flex w-full items-center gap-1.5 text-sm font-semibold">
+                      <MapPin className="h-4 w-4 text-kumkum dark:text-accent" /> {g.place}
+                    </span>
+                  )}
                 </div>
-              );
-            })
-          ) : (
-            <p className="text-soft">We are preparing your plan.</p>
-          )}
+              )}
+              {!g.fn && d.functions?.length ? <b className="mb-1 block">For the whole event</b> : null}
+              {g.items.map((i, k) => {
+                const ok = isReady(i.vstatus);
+                const hall = i.cat === "Hall";
+                return (
+                  <div key={k} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
+                    <span className="flex-1">
+                      <span className="block text-sm text-soft">{hall ? "Hall" : i.name}</span>
+                      <b>{i.vstatus === "self" ? biz.name || "Our team" : i.vendor && (ok || hall) ? i.vendor : "Being arranged"}</b>
+                      {i.desc && <span className="block text-sm text-soft">{i.desc}</span>}
+                    </span>
+                    <span className={`whitespace-nowrap text-sm font-bold ${ok ? "text-leaf dark:text-leaf-400" : "text-amber-700 dark:text-amber-400"}`}>{ok ? "Confirmed" : hall && i.vendor ? "Reserved" : "In progress"}</span>
+                  </div>
+                );
+              })}
+              {!g.items.length && <p className="py-2 text-sm text-soft">We are preparing this.</p>}
+            </div>
+          ))}
+          {!items.length && !d.functions?.length && <p className="text-soft">We are preparing your plan.</p>}
         </Card>
 
         <Card title="Payments">

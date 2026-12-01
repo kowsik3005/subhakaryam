@@ -7,7 +7,7 @@ const LINKS = [
   ["#functions", "Functions"],
   ["#how", "How we work"],
   ["#packages", "Packages"],
-  ["#halls", "Halls"],
+  ["#venue", "Venues"],
   ["#why", "Why us"],
   ["#faq", "FAQ"],
 ] as const;

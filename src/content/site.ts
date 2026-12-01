@@ -53,14 +53,14 @@ export const PACKAGES = [
   },
 ];
 
-/** Sample listings until real halls agree to be listed. */
-export const HALLS = [
-  { name: "Sample Kalyana Mandapam A", area: "North", cap: 800, type: "AC", fac: ["Dining hall", "Bride and groom rooms", "Generator", "Parking for about 60 cars"], c: ["#b3122e", "#f4b400"] },
-  { name: "Sample Convention Hall B", area: "South", cap: 1200, type: "AC", fac: ["Large stage", "Dining hall", "Lift", "Parking ground"], c: ["#2f6b2f", "#f4b400"] },
-  { name: "Sample Function Hall C", area: "East", cap: 300, type: "Non-AC", fac: ["Small stage", "Kitchen", "Street parking"], c: ["#8a4b0f", "#f4b400"] },
-  { name: "Sample Party Hall D", area: "North", cap: 150, type: "AC", fac: ["Ideal for birthdays", "Sound system", "Parking for 15 cars"], c: ["#6b2a7a", "#f4b400"] },
-  { name: "Sample Garden Venue E", area: "West", cap: 500, type: "Open air", fac: ["Lawn", "Tent area", "Generator"], c: ["#2f6b2f", "#ffd84d"] },
+/** How we handle the venue, shown where the hall finder used to be. */
+export const VENUE_POINTS = [
+  { title: "Tell us the date and guests", text: "Haldi at home, reception in a hall: tell us each function and how many people come." },
+  { title: "We check every hall for you", text: "We know which kalyana mandapams and function halls in and around Kavali are free on your dates, and what they cost." },
+  { title: "We book it in your name", text: "Once you agree, we book the hall and handle the hall manager, power, water and parking. One less thing for your family." },
 ];
+
+export const HALL_CHOICES = ["Yes, please find a hall", "No, we have our own place", "Not sure yet"] as const;
 
 export const WHY = [
   { title: "Muhurtham dates, planned early", text: "Good halls fill up fast on auspicious dates. We track them and tell you months ahead which halls are still free." },

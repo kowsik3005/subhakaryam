@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { enquirySchema } from "../src/lib/enquiry.js";
+import { enquirySchema, storedNeeds } from "../src/lib/enquiry.js";
 import { clientIp, json, methodGuard, rateLimited } from "./_lib/http.js";
 import { db } from "./_lib/db.js";
 
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // submit_enquiry is the only write the website's database login is allowed to make.
     const r = await pool.query<{ id: string }>(
       "select public.submit_enquiry($1, $2, $3, $4::date, $5, $6, $7) as id",
-      [e.name, e.phone, e.eventType, e.eventDate, e.guests, e.area, e.needs],
+      [e.name, e.phone, e.eventType, e.eventDate, e.guests, e.area, storedNeeds(e)],
     );
     id = r.rows[0].id;
   } catch (err) {
