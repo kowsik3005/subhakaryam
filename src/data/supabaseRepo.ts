@@ -74,6 +74,25 @@ const fromSettingsRow = (r: Row | null): Settings =>
     : DEFAULT_SETTINGS;
 
 /** Live adapter. Row-level security on every table means only team members' requests succeed. */
+/**
+ * In-page replacement for supabase-js's default cross-tab lock (which uses the Navigator Locks
+ * API). A backgrounded/frozen mobile tab can hold that lock forever, hanging auth calls in every
+ * other tab with no error. This still serialises calls within this one page (concurrent auth
+ * calls racing each other can corrupt the client's internal state), it just never waits on
+ * another tab or browsing context to release anything.
+ */
+function samePageLock() {
+  let chain: Promise<unknown> = Promise.resolve();
+  return <R,>(_name: string, _acquireTimeout: number, fn: () => Promise<R>): Promise<R> => {
+    const run = chain.then(fn, fn);
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+}
+
 export class SupabaseRepository implements Repository {
   readonly mode = "live" as const;
   readonly client: SupabaseClient;
@@ -84,11 +103,7 @@ export class SupabaseRepository implements Repository {
         persistSession: true,
         detectSessionInUrl: true,
         flowType: "pkce",
-        // supabase-js serialises auth calls across browser tabs with the Navigator Locks API.
-        // A backgrounded/frozen tab (common on mobile) can hold that lock indefinitely, which
-        // hangs every auth call in every other tab forever, with no error. This app is used by
-        // one person at a time, so cross-tab serialisation isn't needed: skip the lock entirely.
-        lock: async (_name, _acquireTimeout, fn) => fn(),
+        lock: samePageLock(),
       },
     });
   }
