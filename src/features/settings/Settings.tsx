@@ -287,7 +287,7 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
     const r = await repo.inviteTeamMember(email.trim().toLowerCase(), role);
     setBusy(false);
     if (r.error) return setErr(r.error);
-    toast(`Invite sent to ${email.trim()}`);
+    toast(r.resent ? `Login link resent to ${email.trim()}` : `Invite sent to ${email.trim()}`);
     onClose();
   }
   return (

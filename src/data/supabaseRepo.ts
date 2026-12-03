@@ -129,14 +129,17 @@ export class SupabaseRepository implements Repository {
   /**
    * The only way a new account comes into being: an already signed-in team member adds the
    * email to the team list, then emails them a link that signs them in and lets them set a
-   * password. There is no public sign-up screen.
+   * password. There is no public sign-up screen. If the email is already on the list — most
+   * often because they never finished signing in on their last link — this just resends it,
+   * rather than failing with "already exists" and leaving them stuck with no way back in.
    */
   async inviteTeamMember(email: string, role: "owner" | "manager" | "staff") {
     const clean = email.trim().toLowerCase();
     const { error: insertError } = await this.client.from("team_members").insert({ email: clean, role });
-    if (insertError) return { error: insertError.code === "23505" ? "That email is already on the team list." : insertError.message };
+    const resent = insertError?.code === "23505";
+    if (insertError && !resent) return { error: insertError.message };
     const { error } = await this.client.auth.signInWithOtp({ email: clean, options: { emailRedirectTo: location.origin, shouldCreateUser: true } });
-    return error ? { error: error.message } : {};
+    return error ? { error: error.message } : { resent };
   }
   async signInWithPassword(email: string, password: string) {
     const { error } = await this.client.auth.signInWithPassword({ email, password });
