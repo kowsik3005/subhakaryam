@@ -63,7 +63,7 @@ describe("hall calendar", () => {
   });
   it("splits vendor and hall payouts", () => {
     const lines = vendorLines({ id: "b1", items: [hall("Reception", "h2", "confirmed"), { ...item, vendorId: "v1", cost: 500 }].map((x) => ({ ...x, cost: x.cost || 1000 })) }, [
-      { id: "p", bookingId: "b1", vendorId: "", hallId: "h2", amount: 400, date: "", mode: "UPI", ref: "", by: "", at: "" },
+      { id: "p", bookingId: "b1", vendorId: "", hallId: "h2", amount: 400, date: "", mode: "UPI", ref: "", note: "", by: "", at: "" },
     ]);
     expect(lines.map((l) => [l.kind, l.vid, l.cost, l.paid])).toEqual([["hall", "h2", 1000, 400], ["vendor", "v1", 500, 0]]);
   });

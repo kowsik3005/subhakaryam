@@ -7,6 +7,7 @@ import { useStore } from "../../data/store";
 import { daysUntil, fmtDate, fmtShort, rupees, today, waLink } from "../../domain/format";
 import { STEPS, STEPS_SHORT, type ActionKind, type NextAction } from "../../domain/journey";
 import { scheduleStatus, vendorCost } from "../../domain/money";
+import type { Payment, VendorPayment } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { dayPlanPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Card, ConfirmButton, Empty, Input, LinkButton, Pill, Progress, cx } from "../../ui/kit";
@@ -17,6 +18,7 @@ import { AgreementSheet, DetailsSheet, FinishSheet, FunctionSheet, PaySheet, Pay
 
 type SheetKind = ActionKind | "plan" | "addTask" | "function";
 type Open = { kind: SheetKind; index?: number; fn?: string } | null;
+type EditPay = { kind: "payment"; payment: Payment } | { kind: "payVendor"; payment: VendorPayment } | null;
 
 export default function EventPage() {
   const { id = "" } = useParams();
@@ -26,6 +28,7 @@ export default function EventPage() {
   const toast = useToast();
   const run = useRunAction();
   const [open, setOpen] = useState<Open>(null);
+  const [editPay, setEditPay] = useState<EditPay>(null);
   const [allTasks, setAllTasks] = useState(false);
   const [noteText, setNoteText] = useState("");
   const b = db.bookings[id];
@@ -55,6 +58,7 @@ export default function EventPage() {
   const pays = bookingPayments(db, b.id);
   const vlines = bookingVendorLines(db, b);
   const vdue = vlines.reduce((s, l) => s + Math.max(0, l.cost - l.paid), 0);
+  const vpays = list(db, "vpayments").filter((p) => p.bookingId === b.id).sort((x, y) => y.date.localeCompare(x.date));
   const link = trackingUrl(b.trackToken);
   const notes = list(db, "notes").filter((x) => x.bookingId === b.id).sort((x, y) => y.at.localeCompare(x.at));
   const tasks = b.tasks.map((t, k) => ({ t, k })).sort((x, y) => Number(x.t.done) - Number(y.t.done) || (x.t.due || "9").localeCompare(y.t.due || "9"));
@@ -250,40 +254,83 @@ export default function EventPage() {
             )}
             {pays.length > 0 && (
               <div className="mt-4">
-                <b className="text-sm">Receipts</b>
+                <b className="text-sm">Receipts <span className="font-normal text-mute">(tap to edit or undo)</span></b>
                 {pays.map((p) => (
-                  <div key={p.id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                  <div
+                    key={p.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setEditPay({ kind: "payment", payment: p })}
+                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setEditPay({ kind: "payment", payment: p })}
+                    className="flex w-full cursor-pointer items-center gap-3 border-b border-line py-2.5 text-left text-sm last:border-0 hover:bg-raised/60"
+                  >
                     <span className="flex-1">
-                      {fmtShort(p.date)} · {p.mode}
+                      {fmtShort(p.date)} · {p.mode}{p.note && ` · ${p.note}`}
                       <span className="block text-xs text-soft">{p.receiptNo}</span>
                     </span>
                     <b className="tabular">{rupees(p.amount)}</b>
-                    <Button variant="ghost" size="sm" aria-label={`Receipt ${p.receiptNo} PDF`} onClick={() => receiptPdf(db, p)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Receipt ${p.receiptNo} PDF`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        receiptPdf(db, p);
+                      }}
+                    >
                       <FileText />
                     </Button>
                   </div>
                 ))}
               </div>
             )}
-            <div className="mt-4 flex items-center gap-3 border-t border-line pt-3">
-              <span className="flex-1 text-sm text-soft">
-                Vendors and halls: cost {rupees(vendorCost(b))} · due {rupees(vdue)}
-                <br />
-                Your margin <b className="text-ok">{rupees(T - vendorCost(b))}</b>
-              </span>
-              {vlines.length > 0 && (
-                <Button variant="line" size="sm" onClick={() => setOpen({ kind: "payVendor" })}>
-                  Pay vendor / hall
-                </Button>
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="flex items-center justify-between">
+                <b className="text-sm">Vendors and halls</b>
+                {vlines.length > 0 && (
+                  <Button variant="line" size="sm" onClick={() => setOpen({ kind: "payVendor" })}>
+                    Pay vendor / hall
+                  </Button>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-soft">
+                Cost {rupees(vendorCost(b))} · paid {rupees(vendorCost(b) - vdue)} · due {rupees(vdue)}
+              </p>
+              {vpays.length > 0 && (
+                <div className="mt-2">
+                  {vpays.map((p) => (
+                    <button key={p.id} onClick={() => setEditPay({ kind: "payVendor", payment: p })} className="flex w-full items-center gap-3 border-b border-line py-2 text-left text-sm last:border-0 hover:bg-raised/60">
+                      <span className="flex-1">
+                        {(p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "Vendor"}
+                        <span className="block text-xs text-soft">
+                          {fmtShort(p.date)} · {p.mode}{p.note && ` · ${p.note}`}
+                        </span>
+                      </span>
+                      <b className="tabular">{rupees(p.amount)}</b>
+                    </button>
+                  ))}
+                </div>
               )}
+            </div>
+            <div className="mt-4 rounded-xl bg-ok-soft px-3.5 py-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm font-semibold text-ok">Profit so far (collected − paid out)</span>
+                <b className="tabular text-xl text-ok">{rupees(got - (vendorCost(b) - vdue))}</b>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between text-soft">
+                <span className="text-xs">Expected profit once everything is settled</span>
+                <b className="tabular text-sm">{rupees(T - vendorCost(b))}</b>
+              </div>
             </div>
           </Card>
 
           <Card title="Agreement">
-            <p className="mb-3 text-sm text-soft">
-              {b.agreement?.signedAt ? `Signed on ${fmtDate(b.agreement.signedAt)}` : b.agreement?.sentAt ? `Sent on ${fmtDate(b.agreement.sentAt)} · waiting for signature` : "Not sent yet"}
-              {b.agreement?.sentTotal != null && b.agreement.sentTotal !== T && <b className="text-bad"> · amount changed since sent</b>}
-            </p>
+            <p className="mb-3 text-sm text-soft">{b.agreement?.signedAt ? `Signed on ${fmtDate(b.agreement.signedAt)}` : b.agreement?.sentAt ? `Sent on ${fmtDate(b.agreement.sentAt)} · waiting for signature` : "Not sent yet"}</p>
+            {b.agreement?.sentTotal != null && b.agreement.sentTotal !== T && (
+              <p className="mb-3 rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">
+                Price changed since sent: {rupees(b.agreement.sentTotal)} → {rupees(T)}. The customer sees this same comparison on their tracking page — resend the agreement so the paperwork matches too.
+              </p>
+            )}
             <Button variant={b.agreement?.sentAt ? "line" : "primary"} wide onClick={() => setOpen({ kind: "agreement" })}>
               <FileText /> {b.agreement?.sentAt ? "Agreement options" : "Prepare and send"}
             </Button>
@@ -420,6 +467,8 @@ export default function EventPage() {
       {open?.kind === "plan" && <PlanSheet b={b} open onClose={close} />}
       {open?.kind === "payment" && <PaySheet b={b} open onClose={close} />}
       {open?.kind === "payVendor" && <PayVendorSheet b={b} open onClose={close} />}
+      {editPay?.kind === "payment" && <PaySheet b={b} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
+      {editPay?.kind === "payVendor" && <PayVendorSheet b={b} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
       {open?.kind === "agreement" && <AgreementSheet b={b} open onClose={close} />}
       {open?.kind === "addTask" && <TaskSheet b={b} open onClose={close} />}
       {open?.kind === "dayplan" && <RunSheet b={b} open onClose={close} />}

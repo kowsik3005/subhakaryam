@@ -86,8 +86,8 @@ function seed(): DB {
   db.bookings = { b1, b2 };
   db.payments = { p1: { id: "p1", bookingId: "b1", amount: 130000, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
   db.vpayments = {
-    vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", by: "Demo", at: new Date().toISOString() },
-    vp2: { id: "vp2", bookingId: "b1", vendorId: "", hallId: "h1", amount: 50000, date: iso(-3), mode: "Bank transfer", ref: "", by: "Demo", at: new Date().toISOString() },
+    vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
+    vp2: { id: "vp2", bookingId: "b1", vendorId: "", hallId: "h1", amount: 50000, date: iso(-3), mode: "Bank transfer", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
   };
   db.holds = {
     [`h1_${iso(77)}`]: { id: `h1_${iso(77)}`, hallId: "h1", date: iso(77), state: "booked", bookingId: "b1" },

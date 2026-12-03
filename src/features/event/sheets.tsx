@@ -7,7 +7,7 @@ import { DEF_CATS, MODES, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from ".
 import { fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
 import { itemDate, itemGuests, rentNumber, standardRunsheet } from "../../domain/planning";
-import type { Booking, EventFunction, LineItem, PaymentMode, RunRow, VendorStatus } from "../../domain/types";
+import type { Booking, EventFunction, LineItem, Payment, PaymentMode, RunRow, VendorPayment, VendorStatus } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
@@ -404,17 +404,28 @@ export function PlanSheet({ b, open, onClose }: P) {
 }
 
 /* ---------------- Customer payment ---------------- */
-export function PaySheet({ b, open, onClose }: P) {
+export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment }) {
   const { db } = useStore();
   const ops = useOps();
   const toast = useToast();
+  const isEdit = !!payment;
   const got = received(db, b.id);
   const next = scheduleStatus(b.schedule, got).find((r) => r.st !== "paid");
-  const [f, setF] = useState({ amount: next ? next.amt - next.got : pending(db, b), date: today(), mode: "UPI" as PaymentMode, ref: "", note: next?.label || "Payment" });
+  const [f, setF] = useState(() =>
+    payment
+      ? { amount: payment.amount, date: payment.date, mode: payment.mode, ref: payment.ref, note: payment.note }
+      : { amount: next ? next.amt - next.got : pending(db, b), date: today(), mode: "UPI" as PaymentMode, ref: "", note: next?.label || "Payment" },
+  );
   const [busy, setBusy] = useState(false);
   async function save() {
     if (!(f.amount > 0)) return toast("Enter the amount.", true);
     setBusy(true);
+    if (isEdit) {
+      const ok = await ops.editPayment(payment, { amount: f.amount, date: f.date || today(), mode: f.mode, ref: f.ref.trim(), note: f.note.trim() });
+      setBusy(false);
+      if (ok) onClose();
+      return;
+    }
     const p = await ops.recordPayment(b, { amount: f.amount, date: f.date || today(), mode: f.mode, ref: f.ref.trim(), note: f.note.trim() });
     setBusy(false);
     if (p) {
@@ -422,8 +433,18 @@ export function PaySheet({ b, open, onClose }: P) {
       receiptPdf({ ...db, payments: { ...db.payments, [p.id]: p } }, p).catch(() => toast("Receipt PDF could not be made", true));
     }
   }
+  async function removePayment() {
+    if (!payment) return;
+    if (await ops.deletePayment(payment)) onClose();
+  }
   return (
-    <Sheet open={open} onClose={onClose} title="Customer paid us" sub={`${b.customer?.name} · pending ${rupees(pending(db, b))}`} footer={<Foot onClose={onClose} label="Save and make receipt" onSave={save} busy={busy} />}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={isEdit ? `Edit receipt ${payment.receiptNo}` : "Customer paid us"}
+      sub={`${b.customer?.name} · pending ${rupees(pending(db, b))}`}
+      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+    >
       <div className="grid gap-4">
         <Field label="Amount (₹)">
           <Input type="number" min={1} value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular !min-h-14 text-2xl font-extrabold" />
@@ -446,34 +467,52 @@ export function PaySheet({ b, open, onClose }: P) {
         <Field label="Towards">
           <Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </Field>
+        {isEdit && <p className="text-xs text-mute">Changing the amount here does not reprint the original receipt PDF.</p>}
       </div>
     </Sheet>
   );
 }
 
 /* ---------------- Vendor payment ---------------- */
-export function PayVendorSheet({ b, open, onClose }: P) {
+const VENDOR_PAY_LABELS = ["Advance", "Second instalment", "Final", "Full payment"];
+
+export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: VendorPayment }) {
   const { db } = useStore();
   const ops = useOps();
+  const isEdit = !!payment;
   const lines = bookingVendorLines(db, b);
   const due = (vid: string) => {
     const l = lines.find((x) => x.vid === vid);
     return l ? Math.max(0, l.cost - l.paid) : 0;
   };
   const payeeName = (l: (typeof lines)[number]) => (l.kind === "hall" ? `${db.halls[l.vid]?.name || "Hall"} (hall)` : db.vendors[l.vid]?.name || "Vendor");
-  const [f, setF] = useState({ vendorId: lines[0]?.vid || "", amount: lines[0] ? due(lines[0].vid) : 0, date: today(), mode: "UPI" as PaymentMode, ref: "" });
+  const [f, setF] = useState(() => {
+    if (payment) return { vendorId: payment.hallId || payment.vendorId, amount: payment.amount, date: payment.date, mode: payment.mode, ref: payment.ref, note: payment.note };
+    return { vendorId: lines[0]?.vid || "", amount: lines[0] ? due(lines[0].vid) : 0, date: today(), mode: "UPI" as PaymentMode, ref: "", note: "Advance" };
+  });
   const got = received(db, b.id);
   const cost = lines.reduce((s, l) => s + l.cost, 0);
   async function save() {
     if (!(f.amount > 0) || !f.vendorId) return;
     const hall = lines.find((l) => l.vid === f.vendorId)?.kind === "hall";
-    if (await ops.payVendor(b, { vendorId: hall ? "" : f.vendorId, hallId: hall ? f.vendorId : undefined, amount: f.amount, date: f.date, mode: f.mode, ref: f.ref.trim() })) onClose();
+    const fields = { vendorId: hall ? "" : f.vendorId, hallId: hall ? f.vendorId : undefined, amount: f.amount, date: f.date, mode: f.mode, ref: f.ref.trim(), note: f.note.trim() };
+    const ok = isEdit ? await ops.editVendorPayment(payment, fields) : await ops.payVendor(b, fields);
+    if (ok) onClose();
+  }
+  async function removePayment() {
+    if (!payment) return;
+    if (await ops.deleteVendorPayment(payment)) onClose();
   }
   return (
-    <Sheet open={open} onClose={onClose} title="We paid a vendor or hall" footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={isEdit ? "Edit vendor/hall payment" : "We paid a vendor or hall"}
+      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+    >
       <div className="grid gap-4">
         <Field label="Paid to">
-          <Select value={f.vendorId} onChange={(e) => setF({ ...f, vendorId: e.target.value, amount: due(e.target.value) })}>
+          <Select value={f.vendorId} disabled={isEdit} onChange={(e) => setF({ ...f, vendorId: e.target.value, amount: due(e.target.value) })}>
             {lines.map((l) => (
               <option key={l.vid} value={l.vid}>
                 {payeeName(l)} · due {rupees(Math.max(0, l.cost - l.paid))}
@@ -496,7 +535,11 @@ export function PayVendorSheet({ b, open, onClose }: P) {
             </Select>
           </Field>
         </div>
-        <Field label="Reference">
+        <Field label="Towards" hint="e.g. Advance before the event, Final after">
+          <Input value={f.note} list="vpay-note" onChange={(e) => setF({ ...f, note: e.target.value })} />
+          <DataList id="vpay-note" options={VENDOR_PAY_LABELS} />
+        </Field>
+        <Field label="Reference (optional)">
           <Input value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} />
         </Field>
         {got < cost && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm text-warn">Received from the customer so far: {rupees(got)}. Try not to pay vendors more than you have received.</p>}

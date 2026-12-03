@@ -30,7 +30,13 @@ export function useOps() {
         }
       }
       x.hallId = want[0]?.hallId || "";
+      // Transparency: once an agreement has been sent, log it plainly whenever the price moves
+      // (extra services added, something removed), so there's always a record of why and by how
+      // much — the customer sees the same before/after on their own tracking page.
+      const prev = db.bookings[x.id];
+      const priceChanged = prev?.agreement?.sentAt && bookingTotal(prev) !== bookingTotal(x);
       if (!(await put("bookings", x, { quiet }))) return false;
+      if (priceChanged) await note(x.id, `Total changed from ${rupees(bookingTotal(prev!))} to ${rupees(bookingTotal(x))} after the agreement was sent. Let the customer know.`);
       const have = list(db, "holds").filter((h) => h.bookingId === x.id);
       for (const h of have) if (!want.some((w) => w.hallId === h.hallId && w.date === h.date)) await remove("holds", h.id);
       for (const w of want) {
@@ -63,13 +69,53 @@ export function useOps() {
         return rec;
       },
 
+      /** Corrects a mistaken amount, date, mode or label on a payment already recorded. */
+      async editPayment(p: Payment, changes: Partial<Pick<Payment, "amount" | "date" | "mode" | "ref" | "note">>) {
+        const next = { ...p, ...changes };
+        if (!(await put("payments", next, { quiet: true }))) return false;
+        toast("Payment updated");
+        await note(p.bookingId, `Receipt ${p.receiptNo} corrected to ${rupees(next.amount)} (was ${rupees(p.amount)})`);
+        return true;
+      },
+
+      /** Undoes a payment recorded by mistake. */
+      async deletePayment(p: Payment) {
+        if (!(await remove("payments", p.id))) return false;
+        toast("Payment removed");
+        await note(p.bookingId, `${rupees(p.amount)} payment (receipt ${p.receiptNo}) removed`);
+        return true;
+      },
+
       async payVendor(b: Booking, p: Omit<VendorPayment, "id" | "bookingId" | "by" | "at">) {
         const rec: VendorPayment = { ...p, id: newId(), bookingId: b.id, by: me, at: new Date().toISOString() };
         if (!(await put("vpayments", rec, { quiet: true }))) return false;
         const paid = (i: Booking["items"][number]) => (p.hallId ? i.cat === "Hall" && i.hallId === p.hallId : i.vendorId === p.vendorId);
         await update(b, (x) => x.items.forEach((i) => paid(i) && ["asked", "confirmed"].includes(i.vstatus) && (i.vstatus = "advance")), true);
         toast(p.hallId ? "Hall payment saved" : "Vendor payment saved");
-        await note(b.id, `${rupees(p.amount)} paid to ${(p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor"}`);
+        await note(b.id, `${rupees(p.amount)} paid to ${(p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor"}${p.note ? ` (${p.note})` : ""}`);
+        return true;
+      },
+
+      payeeNameOf(p: VendorPayment) {
+        return (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
+      },
+
+      /** Corrects a mistaken amount, date, mode, reference or label on a vendor/hall payment. */
+      async editVendorPayment(p: VendorPayment, changes: Partial<Pick<VendorPayment, "amount" | "date" | "mode" | "ref" | "note">>) {
+        const next = { ...p, ...changes };
+        if (!(await put("vpayments", next, { quiet: true }))) return false;
+        toast("Payment updated");
+        const name = (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
+        await note(p.bookingId, `Payment to ${name} corrected to ${rupees(next.amount)} (was ${rupees(p.amount)})`);
+        return true;
+      },
+
+      /** Undoes a vendor/hall payment recorded by mistake. */
+      async deleteVendorPayment(p: VendorPayment) {
+        if (!(await remove("vpayments", p.id))) return false;
+        toast("Payment removed");
+        const name = (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
+        await note(p.bookingId, `${rupees(p.amount)} payment to ${name} removed`);
         return true;
       },
 

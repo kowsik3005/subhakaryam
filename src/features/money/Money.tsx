@@ -4,10 +4,14 @@ import { Link } from "react-router-dom";
 import { activeBookings, bookingVendorDue, list, pending } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtShort, rupees, today } from "../../domain/format";
-import { sumAmounts } from "../../domain/money";
+import { bookingTotal, sumAmounts, vendorCost } from "../../domain/money";
+import type { Payment, VendorPayment } from "../../domain/types";
+import { PaySheet, PayVendorSheet } from "../event/sheets";
 import { PageHead } from "../../layout/Shell";
 import { receiptPdf } from "../../pdf/pdf";
 import { Button, Chip, Empty, cx } from "../../ui/kit";
+
+type EditPay = { kind: "payment"; payment: Payment } | { kind: "payVendor"; payment: VendorPayment } | null;
 
 /** Last six months of money in and out, for the bar chart. */
 function months(n: number) {
@@ -28,6 +32,7 @@ function csv(rows: (string | number)[][]) {
 export default function Money() {
   const { db } = useStore();
   const [tab, setTab] = useState<"in" | "out">("in");
+  const [editPay, setEditPay] = useState<EditPay>(null);
   const ps = list(db, "payments").sort((a, b) => b.date.localeCompare(a.date));
   const vp = list(db, "vpayments").sort((a, b) => b.date.localeCompare(a.date));
   const mon = today().slice(0, 7);
@@ -36,6 +41,10 @@ export default function Money() {
   const act = activeBookings(db);
   const owedToUs = act.reduce((s, b) => s + pending(db, b), 0);
   const weOwe = act.reduce((s, b) => s + bookingVendorDue(db, b), 0);
+  // Cash profit: what's actually in hand right now, across every event ever. Expected profit:
+  // what active events will net once everything is collected and every vendor is paid.
+  const cashProfit = sumAmounts(ps) - sumAmounts(vp);
+  const expectedProfit = act.reduce((s, b) => s + (bookingTotal(b) - vendorCost(b)), 0);
   const ms = months(6);
   const series = ms.map((m) => ({ m, inn: sumAmounts(ps.filter((p) => p.date.startsWith(m))), out: sumAmounts(vp.filter((p) => p.date.startsWith(m))) }));
   const max = Math.max(1, ...series.flatMap((s) => [s.inn, s.out]));
@@ -54,6 +63,16 @@ export default function Money() {
   return (
     <div className="animate-in">
       <PageHead title="Money" sub={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })} />
+      <div className="mx-4 mt-3 rounded-2xl bg-ok-soft p-4 sm:mx-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-sm font-semibold text-ok">Profit in hand right now (everything collected − everything paid out, ever)</span>
+          <b className="tabular text-2xl text-ok">{rupees(cashProfit)}</b>
+        </div>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-soft">
+          <span className="text-xs">Expected profit once active events are fully settled</span>
+          <b className="tabular text-sm">{rupees(expectedProfit)}</b>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3 px-4 pt-3 sm:px-6 lg:grid-cols-4">
         {[
           ["Received this month", rupees(inM), "text-ok"],
@@ -109,36 +128,44 @@ export default function Money() {
             <tbody>
               {tab === "in"
                 ? ps.map((p) => (
-                    <tr key={p.id} className="border-b border-line last:border-0">
+                    <tr key={p.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-raised/60" onClick={() => setEditPay({ kind: "payment", payment: p })}>
                       <td className="p-3">
                         {fmtShort(p.date)}
                         <span className="block text-xs text-soft">
-                          {p.receiptNo} · {p.mode}
+                          {p.receiptNo} · {p.mode}{p.note && ` · ${p.note}`}
                         </span>
                       </td>
                       <td className="p-3">
-                        <Link className="font-semibold text-brand-ink hover:underline" to={`/event/${p.bookingId}`}>
+                        <Link className="font-semibold text-brand-ink hover:underline" to={`/event/${p.bookingId}`} onClick={(e) => e.stopPropagation()}>
                           {db.bookings[p.bookingId]?.customer?.name}
                         </Link>
                       </td>
                       <td className="tabular p-3 text-right font-bold">{rupees(p.amount)}</td>
                       <td className="w-12 p-2">
-                        <Button variant="ghost" size="sm" aria-label="Receipt PDF" onClick={() => receiptPdf(db, p)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="Receipt PDF"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            receiptPdf(db, p);
+                          }}
+                        >
                           <FileText />
                         </Button>
                       </td>
                     </tr>
                   ))
                 : vp.map((p) => (
-                    <tr key={p.id} className="border-b border-line last:border-0">
+                    <tr key={p.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-raised/60" onClick={() => setEditPay({ kind: "payVendor", payment: p })}>
                       <td className="p-3">
                         {fmtShort(p.date)}
                         <span className="block text-xs text-soft">
-                          {p.hallId ? `${db.halls[p.hallId]?.name} (hall)` : db.vendors[p.vendorId]?.name} · {p.mode}
+                          {p.hallId ? `${db.halls[p.hallId]?.name} (hall)` : db.vendors[p.vendorId]?.name} · {p.mode}{p.note && ` · ${p.note}`}
                         </span>
                       </td>
                       <td className="p-3">
-                        <Link className="font-semibold text-brand-ink hover:underline" to={`/event/${p.bookingId}`}>
+                        <Link className="font-semibold text-brand-ink hover:underline" to={`/event/${p.bookingId}`} onClick={(e) => e.stopPropagation()}>
                           {db.bookings[p.bookingId]?.customer?.name}
                         </Link>
                       </td>
@@ -153,6 +180,8 @@ export default function Money() {
           </div>
         )}
       </div>
+      {editPay?.kind === "payment" && db.bookings[editPay.payment.bookingId] && <PaySheet b={db.bookings[editPay.payment.bookingId]} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
+      {editPay?.kind === "payVendor" && db.bookings[editPay.payment.bookingId] && <PayVendorSheet b={db.bookings[editPay.payment.bookingId]} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
     </div>
   );
 }

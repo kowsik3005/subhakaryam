@@ -124,6 +124,8 @@ export interface VendorPayment {
   date: ISODate;
   mode: PaymentMode;
   ref: string;
+  /** e.g. "Advance", "Final" — same idea as a customer payment's "Towards" label. */
+  note: string;
   by: string;
   at: string;
 }
