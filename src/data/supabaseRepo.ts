@@ -102,7 +102,12 @@ export class SupabaseRepository implements Repository {
       auth: {
         persistSession: true,
         detectSessionInUrl: true,
-        flowType: "pkce",
+        // Implicit, not PKCE: invite and login-link emails are opened on the invitee's own
+        // device, never the one that sent them. PKCE needs a secret kept in the sending
+        // browser's storage, so it can never complete there — the link would silently fail
+        // and strand them on the normal sign-in screen with no error. Implicit puts the
+        // session tokens straight in the link, so it works across devices.
+        flowType: "implicit",
         lock: samePageLock(),
       },
     });

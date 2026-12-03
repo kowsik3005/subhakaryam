@@ -1,7 +1,7 @@
 import { Download, FileText } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { activeBookings, bookingVendorDue, list, pending } from "../../data/selectors";
+import { activeBookings, bookingVendorDue, bookingVendorLines, list, pending, received } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtShort, rupees, today } from "../../domain/format";
 import { bookingTotal, sumAmounts, vendorCost } from "../../domain/money";
@@ -48,6 +48,17 @@ export default function Money() {
   const ms = months(6);
   const series = ms.map((m) => ({ m, inn: sumAmounts(ps.filter((p) => p.date.startsWith(m))), out: sumAmounts(vp.filter((p) => p.date.startsWith(m))) }));
   const max = Math.max(1, ...series.flatMap((s) => [s.inn, s.out]));
+  // Per event: what the customer pays us, what we pay vendors and halls for it, and the profit either way.
+  const perEvent = list(db, "bookings")
+    .filter((b) => b.status !== "cancelled")
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .map((b) => {
+      const total = bookingTotal(b);
+      const customerPaid = received(db, b.id);
+      const cost = vendorCost(b);
+      const vendorPaid = bookingVendorLines(db, b).reduce((s, l) => s + l.paid, 0);
+      return { b, total, customerPaid, cost, vendorPaid, profitSoFar: customerPaid - vendorPaid, expectedProfit: total - cost };
+    });
 
   function exportCsv() {
     const rows: (string | number)[][] =
@@ -108,6 +119,47 @@ export default function Money() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="card mx-4 mt-4 overflow-hidden sm:mx-6" aria-label="By event">
+        <h2 className="p-5 pb-0 text-base font-extrabold">By event</h2>
+        {perEvent.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs font-semibold text-soft">
+                  <th className="p-3 font-semibold">Event</th>
+                  <th className="p-3 text-right font-semibold">Customer paid</th>
+                  <th className="p-3 text-right font-semibold">Paid to vendors/halls</th>
+                  <th className="p-3 text-right font-semibold">Profit so far</th>
+                  <th className="p-3 text-right font-semibold">Expected profit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {perEvent.map(({ b, customerPaid, vendorPaid, profitSoFar, expectedProfit }) => (
+                  <tr key={b.id} className="border-b border-line last:border-0 hover:bg-raised/60">
+                    <td className="p-3">
+                      <Link className="font-semibold text-brand-ink hover:underline" to={`/event/${b.id}`}>
+                        {b.customer?.name}
+                      </Link>
+                      <span className="block text-xs text-soft">
+                        {b.code} · {b.date ? fmtShort(b.date) : "no date"}
+                      </span>
+                    </td>
+                    <td className="tabular p-3 text-right font-bold text-ok">{rupees(customerPaid)}</td>
+                    <td className="tabular p-3 text-right font-bold">{rupees(vendorPaid)}</td>
+                    <td className="tabular p-3 text-right font-bold">{rupees(profitSoFar)}</td>
+                    <td className="tabular p-3 text-right text-soft">{rupees(expectedProfit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-4">
+            <Empty>No events yet.</Empty>
+          </div>
+        )}
       </section>
 
       <div className="flex items-center gap-2 px-4 pt-5 sm:px-6">
