@@ -12,6 +12,8 @@ export interface TrackingSummary {
   steps: { label: string; done: boolean }[];
   current: number;
   tasksDone: number;
+  /** Set only when the total has changed since the agreement was signed (e.g. services added later). */
+  priceChanged: boolean;
 }
 
 /** Derives everything the tracking page shows from the customer-safe view. */
@@ -19,6 +21,8 @@ export function summarize(d: TrackingView): TrackingSummary {
   const items = d.items || [];
   const total = bookingTotal({ items: items as never, discount: Number(d.discount) || 0 });
   const paid = sumAmounts(d.payments || []);
+  const sentTotal = d.agreement?.sentTotal;
+  const priceChanged = !!(sentTotal && Math.round(sentTotal) !== Math.round(total));
   const tasks = d.tasks || [];
   const tasksDone = tasks.filter((t) => t.done).length;
   const ready = items.filter((i) => READY.includes(i.vstatus)).length;
@@ -33,7 +37,7 @@ export function summarize(d: TrackingView): TrackingSummary {
     { label: "All settled", done: false },
   ];
   const current = steps.findIndex((s) => !s.done);
-  return { total, paid, balance: Math.max(0, total - paid), schedule: scheduleStatus(d.schedule, paid, today()), steps, current, tasksDone };
+  return { total, paid, balance: Math.max(0, total - paid), schedule: scheduleStatus(d.schedule, paid, today()), steps, current, tasksDone, priceChanged };
 }
 
 export const isReady = (vstatus: string) => READY.includes(vstatus);

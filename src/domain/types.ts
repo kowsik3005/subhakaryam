@@ -235,7 +235,7 @@ export interface TrackingView {
   discount?: number;
   schedule?: Instalment[];
   payments?: { date: ISODate; amount: number; mode: string; receiptNo: string }[];
-  agreement?: { sentAt?: string; signedAt?: string };
+  agreement?: { sentAt?: string; signedAt?: string; sentTotal?: number };
   tasks?: { title: string; due: string; done: boolean }[];
   runsheet?: { time: string; fn?: string; what: string }[];
   eventDone?: boolean;

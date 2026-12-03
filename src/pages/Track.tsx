@@ -230,6 +230,15 @@ export default function Track() {
         </Card>
 
         <Card title="Payments">
+          {sum.priceChanged && (
+            <div className="mb-4 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              <b className="block">Your total has changed since the agreement</b>
+              <span>
+                Agreed at {rupees(d.agreement!.sentTotal!)}, now {rupees(sum.total)}
+                {sum.total > d.agreement!.sentTotal! ? " — this reflects extra services added after signing." : "."} Message us if you have any questions.
+              </span>
+            </div>
+          )}
           <div className="my-2 h-3 overflow-hidden rounded-full bg-line">
             <div className="h-full rounded-full bg-leaf transition-[width] duration-1000 ease-out" style={{ width: `${barW}%` }} />
           </div>
