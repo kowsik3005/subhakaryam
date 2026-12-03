@@ -286,7 +286,7 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
         <Field label="Service name (type anything)">
           <Input value={i.name} list="svc-suggest" onChange={(e) => setI({ ...i, name: e.target.value })} />
         </Field>
-        <Field label="Details for the customer">
+        <Field label="Details for the customer" hint="Shown to the customer on their tracking page and in the agreement">
           <Input value={i.desc} placeholder={isHall ? "Hours, AC, dining hall, rooms…" : "Size, hours, items, colours…"} onChange={(e) => setI({ ...i, desc: e.target.value })} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -332,7 +332,7 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
         ) : (
           <>
             <h3 className="mt-2 text-base font-extrabold">Who will do it?</h3>
-            <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} onPick={pickVendor} />
+            <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
             <Option selected={i.vendorId === "self"} onClick={() => setI({ ...i, vendorId: "self", vstatus: "self", cost: 0 })} title="We do it ourselves" sub="No outside vendor" />
             {i.vendorId && i.vendorId !== "self" && (
               <div className="grid grid-cols-2 gap-3">

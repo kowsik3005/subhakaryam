@@ -112,13 +112,15 @@ export function HallPicker({ date, guests, selected, exceptBooking, onPick }: { 
 }
 
 /** Vendors in the service's category first, with whether each is free on the date. */
-export function VendorPicker({ b, date, cat, selected, onPick }: { b: Booking; date: string; cat: string; selected: string; onPick: (id: string) => void }) {
+export function VendorPicker({ b, date, cat, selected, index, onPick }: { b: Booking; date: string; cat: string; selected: string; index: number; onPick: (id: string) => void }) {
   const { db } = useStore();
   const vs = list(db, "vendors").sort((x, y) => Number(x.backup) - Number(y.backup) || y.score - x.score);
   const same = vs.filter((v) => v.cat === cat);
   const other = vs.filter((v) => v.cat !== cat);
   const one = (v: (typeof vs)[number]) => {
     const busy = vendorBusy(db, v.id, date, b.id);
+    // Other lines in this same booking already using this vendor (fine, but worth knowing — not a blank "Free").
+    const here = b.items.filter((it, idx) => idx !== index && it.vendorId === v.id);
     return (
       <Option
         key={v.id}
@@ -130,8 +132,16 @@ export function VendorPicker({ b, date, cat, selected, onPick }: { b: Booking; d
           </>
         }
         sub={[v.cat, v.score ? `score ${v.score}` : "", v.rate ? `usually ${rupees(v.rate)}/${v.unit || "event"}` : ""].filter(Boolean).join(" · ")}
-        status={!date ? undefined : busy.length ? `Busy: ${busy.map((o) => o.customer?.name).join(", ")}` : `Free on ${fmtShort(date)}`}
-        statusTone={busy.length ? "bad" : "ok"}
+        status={
+          busy.length
+            ? `Busy: ${busy.map((o) => o.customer?.name).join(", ")}`
+            : here.length
+              ? `Already doing ${[...new Set(here.map((it) => (it.fn === "Whole event" ? it.name : it.fn)))].join(", ")} for this event`
+              : !date
+                ? undefined
+                : `Free on ${fmtShort(date)}`
+        }
+        statusTone={busy.length ? "bad" : here.length ? "warn" : "ok"}
       />
     );
   };

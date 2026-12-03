@@ -30,6 +30,7 @@ export default function EventPage() {
   const [open, setOpen] = useState<Open>(null);
   const [editPay, setEditPay] = useState<EditPay>(null);
   const [allTasks, setAllTasks] = useState(false);
+  const [allNotes, setAllNotes] = useState(false);
   const [noteText, setNoteText] = useState("");
   const b = db.bookings[id];
 
@@ -417,7 +418,7 @@ export default function EventPage() {
             </dl>
           </Card>
 
-          <Card title="Notes">
+          <Card title="Notes" action={<span className="text-xs font-semibold text-mute">Your team only · not shown to the customer</span>}>
             <form
               className="flex gap-2"
               onSubmit={async (e) => {
@@ -432,7 +433,7 @@ export default function EventPage() {
               <Button>Add</Button>
             </form>
             <div className="mt-2">
-              {notes.slice(0, 10).map((x) => (
+              {notes.slice(0, allNotes ? 999 : 10).map((x) => (
                 <div key={x.id} className="border-b border-line py-2.5 text-sm last:border-0">
                   <span className="text-xs text-mute">
                     {new Date(x.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
@@ -441,6 +442,11 @@ export default function EventPage() {
                   <p>{x.text}</p>
                 </div>
               ))}
+              {notes.length > 10 && !allNotes && (
+                <Button variant="ghost" size="sm" onClick={() => setAllNotes(true)}>
+                  Show all {notes.length}
+                </Button>
+              )}
             </div>
           </Card>
 
