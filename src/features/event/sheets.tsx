@@ -210,7 +210,7 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
       return null;
     }
     const x = ops.fresh(b);
-    const it: LineItem = { ...i, name: i.name.trim(), cat: i.cat.trim() || "Other", desc: i.desc.trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, cost: i.vendorId === "self" ? 0 : Number(i.cost) || 0 };
+    const it: LineItem = { ...i, name: i.name.trim(), cat: i.cat.trim() || "Other", desc: i.desc.trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, cost: Number(i.cost) || 0 };
     if (it.cat === "Hall") {
       it.vendorId = "";
       if (!it.hallId) it.vstatus = "unassigned";
@@ -333,7 +333,12 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
           <>
             <h3 className="mt-2 text-base font-extrabold">Who will do it?</h3>
             <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
-            <Option selected={i.vendorId === "self"} onClick={() => setI({ ...i, vendorId: "self", vstatus: "self", cost: 0 })} title="We do it ourselves" sub="No outside vendor" />
+            <Option selected={i.vendorId === "self"} onClick={() => setI((p) => ({ ...p, vendorId: "self", vstatus: "self" }))} title="We do it ourselves" sub="No outside vendor" />
+            {i.vendorId === "self" && (
+              <Field label="Our own cost, if any (₹)" hint="Transport, delivery, fuel, materials — leave 0 if it's just your own time">
+                <Input type="number" min={0} value={i.cost || ""} onChange={(e) => setI({ ...i, cost: Number(e.target.value) })} />
+              </Field>
+            )}
             {i.vendorId && i.vendorId !== "self" && (
               <div className="grid grid-cols-2 gap-3">
                 <Field label="We pay vendor (₹)">
