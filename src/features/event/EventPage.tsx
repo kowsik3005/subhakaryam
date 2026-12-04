@@ -114,7 +114,7 @@ export default function EventPage() {
       </nav>
 
       <div className="grid gap-4 px-4 sm:px-6 lg:grid-cols-[1.25fr_1fr]">
-        <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 content-start gap-4">
           {next.button && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#22140f] p-4 text-white shadow-pop sm:p-5">
               <div className="min-w-0 flex-1">
@@ -204,7 +204,7 @@ export default function EventPage() {
           </Card>
         </div>
 
-        <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 content-start gap-4">
           <Card
             title="Money"
             action={

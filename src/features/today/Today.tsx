@@ -65,7 +65,7 @@ export function Today() {
       </div>
 
       <div className="grid gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[1.4fr_1fr]">
-        <section>
+        <section className="min-w-0">
           <h2 className="mb-3 text-lg font-extrabold">Needs you</h2>
           <div className="grid gap-3">
             {cards.slice(0, 10).map(({ b, next }, i) => {
@@ -107,7 +107,7 @@ export function Today() {
           )}
         </section>
 
-        <section>
+        <section className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-extrabold">Coming events</h2>
             <Link to="/events" className="text-sm font-bold text-brand-ink">

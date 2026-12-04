@@ -24,7 +24,7 @@ export default function SettingsPage() {
     <div className="animate-in">
       <PageHead title="Settings" sub="Shown on agreements, receipts and tracking pages." />
       <div className="grid gap-4 px-4 pt-3 sm:px-6 lg:grid-cols-2">
-        <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 content-start gap-4">
           <Card title="Business">
             <div className="grid gap-3">
               <Field label="Business name">
@@ -67,7 +67,7 @@ export default function SettingsPage() {
           </Button>
         </div>
 
-        <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 content-start gap-4">
           <Card
             title="Your services and prices"
             action={

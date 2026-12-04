@@ -44,7 +44,7 @@ export function ProgrammeCard({ b, onOpen }: { b: Booking; onOpen: Open }) {
       </header>
       <p className="mb-3 text-sm text-soft">Add each function, then the services for it. A hall is a service too: choosing one books it for this customer.</p>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {groups.map((g) => {
           const rows = itemsOf(g.key);
           if (g.fi < 0 && !rows.length && b.functions.length) {
