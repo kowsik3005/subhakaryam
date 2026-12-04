@@ -20,6 +20,17 @@ type SheetKind = ActionKind | "plan" | "addTask" | "function";
 type Open = { kind: SheetKind; index?: number; fn?: string } | null;
 type EditPay = { kind: "payment"; payment: Payment } | { kind: "payVendor"; payment: VendorPayment } | null;
 
+const JUMP_LINKS: [string, string][] = [
+  ["programme", "Functions"],
+  ["checklist", "Checklist"],
+  ["dayplan", "Day plan"],
+  ["money", "Money"],
+  ["agreement", "Agreement"],
+  ["tracking", "Tracking link"],
+  ["details", "Details"],
+  ["notes", "Notes"],
+];
+
 export default function EventPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
@@ -113,7 +124,18 @@ export default function EventPage() {
         </ol>
       </nav>
 
-      <div className="grid gap-4 px-4 sm:px-6 lg:grid-cols-[1.25fr_1fr]">
+      {/* Jump straight to a section instead of scrolling past everything */}
+      <div className="sticky top-0 z-20 mx-4 overflow-x-auto bg-page/95 py-2 backdrop-blur sm:mx-6">
+        <div className="flex min-w-max gap-2">
+          {JUMP_LINKS.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-soft shadow-card hover:text-ink">
+              {label}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 px-4 pt-2 sm:px-6 lg:grid-cols-[1.25fr_1fr]">
         <div className="grid grid-cols-1 content-start gap-4">
           {next.button && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#22140f] p-4 text-white shadow-pop sm:p-5">
@@ -127,9 +149,12 @@ export default function EventPage() {
             </div>
           )}
 
-          <ProgrammeCard b={b} onOpen={(o) => setOpen(o.kind === "function" ? { kind: "function", index: o.index } : { kind: "service", index: o.index, fn: o.fn })} />
+          <div id="programme" className="scroll-mt-28">
+            <ProgrammeCard b={b} onOpen={(o) => setOpen(o.kind === "function" ? { kind: "function", index: o.index } : { kind: "service", index: o.index, fn: o.fn })} />
+          </div>
 
           <Card
+            id="checklist"
             title={
               <>
                 <ClipboardList /> Checklist <span className="text-sm font-semibold text-soft">{b.tasks.filter((t) => t.done).length} of {b.tasks.length}</span>
@@ -171,6 +196,7 @@ export default function EventPage() {
           </Card>
 
           <Card
+            id="dayplan"
             title="Day plan"
             action={
               <>
@@ -206,6 +232,7 @@ export default function EventPage() {
 
         <div className="grid grid-cols-1 content-start gap-4">
           <Card
+            id="money"
             title="Money"
             action={
               <Button size="sm" onClick={() => setOpen({ kind: "payment" })}>
@@ -325,7 +352,7 @@ export default function EventPage() {
             </div>
           </Card>
 
-          <Card title="Agreement">
+          <Card id="agreement" title="Agreement">
             <p className="mb-3 text-sm text-soft">{b.agreement?.signedAt ? `Signed on ${fmtDate(b.agreement.signedAt)}` : b.agreement?.sentAt ? `Sent on ${fmtDate(b.agreement.sentAt)} · waiting for signature` : "Not sent yet"}</p>
             {b.agreement?.sentTotal != null && b.agreement.sentTotal !== T && (
               <p className="mb-3 rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">
@@ -338,6 +365,7 @@ export default function EventPage() {
           </Card>
 
           <Card
+            id="tracking"
             title={
               <>
                 <Link2 /> Customer tracking link
@@ -388,6 +416,7 @@ export default function EventPage() {
           </Card>
 
           <Card
+            id="details"
             title="Details"
             action={
               <Button variant="line" size="sm" onClick={() => setOpen({ kind: "details" })}>
@@ -418,7 +447,7 @@ export default function EventPage() {
             </dl>
           </Card>
 
-          <Card title="Notes" action={<span className="text-xs font-semibold text-mute">Your team only · not shown to the customer</span>}>
+          <Card id="notes" title="Notes" action={<span className="text-xs font-semibold text-mute">Your team only · not shown to the customer</span>}>
             <form
               className="flex gap-2"
               onSubmit={async (e) => {

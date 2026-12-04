@@ -1,17 +1,46 @@
 import { Download, FileText } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { activeBookings, bookingVendorDue, bookingVendorLines, list, pending, received } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtShort, rupees, today } from "../../domain/format";
 import { bookingTotal, sumAmounts, vendorCost } from "../../domain/money";
-import type { Payment, VendorPayment } from "../../domain/types";
+import type { Booking, Payment, VendorPayment } from "../../domain/types";
 import { PaySheet, PayVendorSheet } from "../event/sheets";
 import { PageHead } from "../../layout/Shell";
 import { receiptPdf } from "../../pdf/pdf";
-import { Button, Chip, Empty, cx } from "../../ui/kit";
+import { Button, Chip, Empty, Input, Option, Sheet, cx } from "../../ui/kit";
 
 type EditPay = { kind: "payment"; payment: Payment } | { kind: "payVendor"; payment: VendorPayment } | null;
+
+/** Lets you jump straight to recording a payment for an event, without opening it and scrolling
+ * to the Money card first — search by customer name, phone or booking code, pick one, done. */
+function PickEventSheet({ kind, onClose }: { kind: "payment" | "payVendor"; onClose: () => void }) {
+  const { db } = useStore();
+  const nav = useNavigate();
+  const [q, setQ] = useState("");
+  const all = activeBookings(db);
+  const needle = q.trim().toLowerCase();
+  const rows = needle
+    ? all.filter((b: Booking) => [b.customer?.name, b.customer?.phone, b.code].some((x) => (x || "").toLowerCase().includes(needle)))
+    : all;
+  return (
+    <Sheet open onClose={onClose} title={kind === "payment" ? "Record a customer payment" : "Pay a vendor or hall"} sub="Pick the event first.">
+      <div className="grid gap-3">
+        <Input autoFocus placeholder="Search name, phone or booking number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
+        {rows.length ? (
+          <div className="grid gap-2">
+            {rows.map((b) => (
+              <Option key={b.id} selected={false} onClick={() => nav(`/event/${b.id}?do=${kind}`)} title={b.customer?.name || "Booking"} sub={`${b.type || "Event"} · ${b.code}`} />
+            ))}
+          </div>
+        ) : (
+          <Empty>No active events match.</Empty>
+        )}
+      </div>
+    </Sheet>
+  );
+}
 
 /** Last six months of money in and out, for the bar chart. */
 function months(n: number) {
@@ -33,6 +62,7 @@ export default function Money() {
   const { db } = useStore();
   const [tab, setTab] = useState<"in" | "out">("in");
   const [editPay, setEditPay] = useState<EditPay>(null);
+  const [pick, setPick] = useState<"payment" | "payVendor" | null>(null);
   const ps = list(db, "payments").sort((a, b) => b.date.localeCompare(a.date));
   const vp = list(db, "vpayments").sort((a, b) => b.date.localeCompare(a.date));
   const mon = today().slice(0, 7);
@@ -73,7 +103,20 @@ export default function Money() {
 
   return (
     <div className="animate-in">
-      <PageHead title="Money" sub={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })} />
+      <PageHead
+        title="Money"
+        sub={new Date().toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setPick("payment")}>
+              Record payment
+            </Button>
+            <Button size="sm" variant="line" onClick={() => setPick("payVendor")}>
+              Pay vendor / hall
+            </Button>
+          </div>
+        }
+      />
       <div className="mx-4 mt-3 rounded-2xl bg-ok-soft p-4 sm:mx-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm font-semibold text-ok">Profit in hand right now (everything collected − everything paid out, ever)</span>
@@ -234,6 +277,7 @@ export default function Money() {
       </div>
       {editPay?.kind === "payment" && db.bookings[editPay.payment.bookingId] && <PaySheet b={db.bookings[editPay.payment.bookingId]} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
       {editPay?.kind === "payVendor" && db.bookings[editPay.payment.bookingId] && <PayVendorSheet b={db.bookings[editPay.payment.bookingId]} payment={editPay.payment} open onClose={() => setEditPay(null)} />}
+      {pick && <PickEventSheet kind={pick} onClose={() => setPick(null)} />}
     </div>
   );
 }

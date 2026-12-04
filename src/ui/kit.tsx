@@ -47,9 +47,9 @@ export function LinkButton({ variant = "primary", size = "md", wide, className, 
   );
 }
 
-export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, action, children, className, id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cx("card p-4 sm:p-5", className)}>
+    <section id={id} className={cx("card p-4 sm:p-5", id && "scroll-mt-28", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
           {title && <h3 className="flex flex-1 items-center gap-2 text-base font-extrabold [&_svg]:h-4 [&_svg]:w-4">{title}</h3>}
