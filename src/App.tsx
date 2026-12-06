@@ -153,11 +153,11 @@ function SetPasswordPrompt({ onDone }: { onDone: () => void }) {
   return (
     <Center>
       <div className="card w-full max-w-sm animate-in p-7">
-        <div className="mb-5 grid h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">
+        <div className="mb-5 grid grid-cols-1 h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">
           <KeyRound />
         </div>
         <h1 className="text-2xl font-semibold">Set up your password</h1>
-        <form onSubmit={save} className="mt-2 grid gap-3">
+        <form onSubmit={save} className="mt-2 grid grid-cols-1 gap-3">
           <p className="text-soft">You're signed in. Choose a password so you can sign in directly next time, without an email.</p>
           <Input type="password" autoComplete="new-password" placeholder="New password" value={p1} onChange={(e) => setP1(e.target.value)} aria-label="New password" />
           <Input type="password" autoComplete="new-password" placeholder="Confirm password" value={p2} onChange={(e) => setP2(e.target.value)} aria-label="Confirm password" />

@@ -142,7 +142,7 @@ export function Option({ selected, disabled, onClick, title, sub, status, status
       )}
     >
       <span className={cx("mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full border-2", selected ? "border-brand" : "border-line")}>{selected && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}</span>
-      <span className="grid min-w-0 flex-1 gap-0.5">
+      <span className="grid grid-cols-1 min-w-0 flex-1 gap-0.5">
         <b className="text-[15px]">{title}</b>
         {sub && <span className="text-[13px] text-soft">{sub}</span>}
         {status && <span className={cx("text-[13px] font-semibold", statusTone === "bad" ? "text-bad" : statusTone === "warn" ? "text-warn" : "text-ok")}>{status}</span>}
@@ -196,7 +196,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, wide }: { o
             </h2>
             {sub && <p className="mt-0.5 text-sm text-soft">{sub}</p>}
           </div>
-          <button data-x type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-soft hover:bg-raised hover:text-ink">
+          <button data-x type="button" onClick={onClose} aria-label="Close" className="grid grid-cols-1 h-8 w-8 place-items-center rounded-md text-soft hover:bg-raised hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </header>

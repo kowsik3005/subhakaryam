@@ -74,7 +74,7 @@ export function DetailsSheet({ b, open, onClose }: P) {
   }
   return (
     <Sheet open={open} onClose={onClose} title="Event details" wide footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <p className="text-xs font-medium uppercase tracking-wide text-mute">Client</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Client name">
@@ -171,7 +171,7 @@ export function FunctionSheet({ b, index, open, onClose }: P & { index: number }
         />
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {isNew && (
           <div className="flex flex-wrap gap-2">
             {SUGGEST_FUNCS.filter((n) => !b.functions.some((x) => x.name === n)).map((n) => (
@@ -311,7 +311,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
       sub={`${b.customer?.name || ""} · ${date ? fmtShort(date) : "date not set"}${guests ? ` · ${guests} guests` : ""}`}
       footer={<Foot onClose={onClose} label={isNew ? "Add service" : "Save"} onSave={save} extra={!isNew && <ConfirmButton label="Remove" confirmLabel="Tap to remove" onConfirm={removeLine} size="md" />} />}
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {isNew && (
           <div className="flex flex-wrap gap-2">
             <Chip active={isHall} onClick={() => setCategory("Hall")}>
@@ -324,7 +324,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
             ))}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="For function">
             <Select value={i.fn} onChange={(e) => setI({ ...i, fn: e.target.value })}>
               {["Whole event", ...b.functions.map((f) => f.name)].map((f) => (
@@ -451,7 +451,7 @@ export function PlanSheet({ b, open, onClose }: P) {
   }
   return (
     <Sheet open={open} onClose={onClose} wide title="Payment plan" sub={`Services ${rupees(subtotal(b.items))}`} footer={<Foot onClose={onClose} label="Save plan" onSave={save} />}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Discount (₹)">
           <Input type="number" min={0} value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value))} />
         </Field>
@@ -513,7 +513,7 @@ export function PaySheet({ b, payment, refund: asRefund, open, onClose }: P & { 
       sub={`${b.customer?.name} · received ${rupees(got)} · still to receive ${rupees(owed)}`}
       footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : refund ? "Save refund" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Amount (₹)">
           <Input
             type="number"
@@ -616,7 +616,7 @@ export function PayVendorSheet({ b, payment, payeeId, open, onClose }: P & { pay
       title={isEdit ? "Edit vendor/hall payment" : "We paid a vendor or hall"}
       footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Paid to">
           <Select value={f.vendorId} disabled={isEdit} onChange={(e) => {
               const l = lines.find((x) => x.vid === e.target.value);
@@ -701,7 +701,7 @@ export function AgreementSheet({ b, open, onClose }: P) {
   }
   return (
     <Sheet open={open} onClose={onClose} title="Agreement" sub={`${c.name} · ${rupees(T)}`} footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {!b.items.length && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">Add services first.</p>}
         {planSum !== T && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">The payment plan does not match the total. Fix it under Money › Edit plan.</p>}
         <Field label="Special terms for this customer (optional)">
@@ -767,7 +767,7 @@ export function TaskSheet({ b, index = -1, open, onClose }: P & { index?: number
       title={prev ? "Edit task" : "Add task"}
       footer={<Foot onClose={onClose} label={prev ? "Save" : "Add task"} onSave={save} extra={prev && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={remove} size="md" />} />}
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="What needs to be done">
           <Input value={f.title} placeholder="e.g. Book transport for groom's family" onChange={(e) => setF({ ...f, title: e.target.value })} />
         </Field>
@@ -818,12 +818,12 @@ export function RunSheet({ b, open, onClose }: P) {
   }
   return (
     <Sheet open={open} onClose={onClose} wide title="Day plan" sub={`${fmtDate(b.date)} · built from your services. Change anything.`} footer={<Foot onClose={onClose} label="Save day plan" onSave={save} />}>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {rows.map((r, i) => (
           <div key={i} className="grid grid-cols-[96px_1fr_auto] gap-2 sm:grid-cols-[96px_1.6fr_1fr_auto]">
             <Input type="time" value={r.time} onChange={(e) => set(i, "time", e.target.value)} aria-label="Time" />
             <Input value={r.what} onChange={(e) => set(i, "what", e.target.value)} placeholder="What happens" aria-label="What" />
-            <button type="button" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="grid h-11 w-11 place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad sm:order-last">
+            <button type="button" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="grid grid-cols-1 h-11 w-11 place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad sm:order-last">
               <X className="h-4 w-4" />
             </button>
             <Input value={r.who} onChange={(e) => set(i, "who", e.target.value)} placeholder="Who" aria-label="Who" className="col-span-2 sm:col-span-1" />
@@ -845,7 +845,7 @@ export function FinishSheet({ b, open, onClose }: P) {
   const vd = bookingVendorLines(db, b).reduce((s, l) => s + Math.max(0, l.cost - l.paid), 0);
   return (
     <Sheet open={open} onClose={onClose} title="Finish this event?" footer={<Foot onClose={onClose} label="Finish and close link" onSave={() => ops.finish(b).then((ok) => ok && onClose())} />}>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <p>
           This marks {b.customer?.name}'s event as finished and <b>closes the customer's tracking link</b>. They will see a thank-you page.
         </p>

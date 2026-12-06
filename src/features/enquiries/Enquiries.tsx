@@ -35,9 +35,9 @@ export default function Enquiries() {
           All
         </Chip>
       </div>
-      <div className="grid gap-3 px-4 pt-4 sm:px-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 px-4 pt-4 sm:px-6 md:grid-cols-2">
         {rows.map((e) => (
-          <article key={e.id} className="card grid gap-3 p-4">
+          <article key={e.id} className="card grid grid-cols-1 gap-3 p-4">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <b className="block text-[17px]">{e.name}</b>

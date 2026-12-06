@@ -41,7 +41,7 @@ export default function People() {
           Halls
         </Chip>
       </div>
-      <div className="grid gap-4 px-4 pt-4 sm:px-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 md:grid-cols-2">
         {tab === "vendors" ? (
           cats.length ? (
             cats.map((c) => (
@@ -86,7 +86,7 @@ export default function People() {
               const upcoming = holds.filter((x) => x.hallId === h.id && x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
               return (
                 <button key={h.id} onClick={() => setEdit({ kind: "hall", id: h.id })} className="card flex items-start gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-pop">
-                  <span className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-brand-soft text-brand">
+                  <span className="grid grid-cols-1 h-11 w-11 flex-none place-items-center rounded-lg bg-brand-soft text-brand">
                     <Building2 className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -156,7 +156,7 @@ function VendorSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Name">
           <Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
         </Field>
@@ -222,7 +222,7 @@ function HallSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Hall name">
           <Input value={h.name} onChange={(e) => setH({ ...h, name: e.target.value })} />
         </Field>

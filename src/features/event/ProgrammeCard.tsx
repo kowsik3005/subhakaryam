@@ -77,7 +77,7 @@ export function ProgrammeCard({ b, onOpen }: { b: Booking; onOpen: Open }) {
                 <span className="ml-auto flex items-center gap-1">
                   <b className="tabular text-sm">{rupees(sub)}</b>
                   {g.fi >= 0 && (
-                    <button aria-label={`Edit ${g.title}`} onClick={() => onOpen({ kind: "function", index: g.fi })} className="grid h-8 w-8 place-items-center rounded-lg text-soft hover:bg-surface hover:text-ink">
+                    <button aria-label={`Edit ${g.title}`} onClick={() => onOpen({ kind: "function", index: g.fi })} className="grid grid-cols-1 h-8 w-8 place-items-center rounded-lg text-soft hover:bg-surface hover:text-ink">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                   )}

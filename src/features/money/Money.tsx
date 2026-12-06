@@ -26,10 +26,10 @@ function PickEventSheet({ kind, onClose }: { kind: "payment" | "payVendor"; onCl
     : all;
   return (
     <Sheet open onClose={onClose} title={kind === "payment" ? "Record a customer payment" : "Pay a vendor or hall"} sub="Pick the event first.">
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <Input autoFocus placeholder="Search name, phone or booking number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
         {rows.length ? (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {rows.map((b) => (
               <Option key={b.id} selected={false} onClick={() => nav(`/event/${b.id}?do=${kind}`)} title={b.customer?.name || "Booking"} sub={`${b.type || "Event"} · ${b.code}`} />
             ))}

@@ -57,7 +57,7 @@ function QuickMenu({ onPick, onClose }: { onPick: (k: QuickKind) => void; onClos
   const { canMoney } = useStore();
   return (
     <Sheet open onClose={onClose} title="Quick add">
-      <div className="grid gap-1.5 pb-2">
+      <div className="grid grid-cols-1 gap-1.5 pb-2">
         {ACTIONS.filter((a) => a.kind === "event" || canMoney).map((a) => (
           <button
             key={a.kind}
@@ -70,7 +70,7 @@ function QuickMenu({ onPick, onClose }: { onPick: (k: QuickKind) => void; onClos
             }}
             className="flex items-center gap-3 rounded-lg border border-line p-3 text-left transition hover:bg-raised"
           >
-            <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-raised text-ink">
+            <span className="grid grid-cols-1 h-9 w-9 flex-none place-items-center rounded-lg bg-raised text-ink">
               <a.icon className="h-[18px] w-[18px]" />
             </span>
             <span className="min-w-0">
@@ -94,10 +94,10 @@ function PickEvent({ kind, onPick, onClose }: { kind: "payment" | "payVendor"; o
   const rows = all.filter(match).sort((a, b) => (kind === "payment" ? Number(pending(db, b) > 0) - Number(pending(db, a) > 0) : 0));
   return (
     <Sheet open onClose={onClose} title={kind === "payment" ? "Record client payment" : "Pay a vendor"} sub="Which event is it for?">
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <Input autoFocus placeholder="Search client, phone or booking no." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
         {rows.length ? (
-          <div className="grid gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5">
             {rows.map((b) => {
               const due = pending(db, b);
               return (

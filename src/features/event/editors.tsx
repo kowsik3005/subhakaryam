@@ -9,7 +9,7 @@ import { Button, Chip, DataList, Empty, Field, Input, Option, cx } from "../../u
 
 function RowX({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label="Remove" className="grid h-11 w-11 flex-none place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad">
+    <button type="button" onClick={onClick} aria-label="Remove" className="grid grid-cols-1 h-11 w-11 flex-none place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad">
       <X className="h-4 w-4" />
     </button>
   );
@@ -19,7 +19,7 @@ function RowX({ onClick }: { onClick: () => void }) {
 export function FunctionsEditor({ value, onChange, defaultDate }: { value: EventFunction[]; onChange: (v: EventFunction[]) => void; defaultDate: string }) {
   const set = (i: number, k: keyof EventFunction, v: string) => onChange(value.map((f, j) => (j === i ? { ...f, [k]: k === "guests" ? Number(v) || 0 : v } : f)));
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {value.map((f, i) => (
         <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-line p-2.5 sm:grid-cols-[1.3fr_1fr_.8fr_.7fr_auto] sm:border-0 sm:p-0">
           <Input value={f.name} onChange={(e) => set(i, "name", e.target.value)} list="fn-suggest" placeholder="Function name" aria-label="Function name" />
@@ -56,7 +56,7 @@ export function PlanEditor({ total, eventDate, value, onChange }: { total: numbe
   const sum = value.reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const set = (i: number, k: keyof Instalment, v: string) => onChange(value.map((r, j) => (j === i ? { ...r, [k]: k === "amount" ? Number(v) || 0 : v } : r)));
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div className={cx("rounded-lg px-3.5 py-2.5 text-sm font-semibold", sum === total ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>
         {sum === total ? `Plan adds up to the total ${rupees(total)}` : `Plan ${rupees(sum)} · total ${rupees(total)} · ${sum < total ? `short by ${rupees(total - sum)}` : `over by ${rupees(sum - total)}`}`}
       </div>
@@ -89,7 +89,7 @@ export function HallPicker({ date, guests, selected, exceptBooking, onPick }: { 
   const halls = list(db, "halls").sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name));
   if (!halls.length) return <Empty>No halls saved yet. Add them in People › Halls.</Empty>;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {halls.map((h) => {
         const busy = date ? hallBusy(db, h.id, date, exceptBooking) : undefined;
         const small = h.capacity > 0 && guests > h.capacity;
@@ -147,12 +147,12 @@ export function VendorPicker({ b, date, cat, selected, index, onPick }: { b: Boo
   };
   if (!vs.length) return <Empty>No vendors saved yet. Add them in People.</Empty>;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {same.map(one)}
       {other.length > 0 && (
         <details className="group" open={!same.length}>
           <summary className="cursor-pointer py-1.5 text-sm font-semibold text-soft">Other vendors ({other.length})</summary>
-          <div className="mt-2 grid gap-2">{other.map(one)}</div>
+          <div className="mt-2 grid grid-cols-1 gap-2">{other.map(one)}</div>
         </details>
       )}
     </div>

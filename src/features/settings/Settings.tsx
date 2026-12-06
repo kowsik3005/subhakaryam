@@ -23,10 +23,10 @@ export default function SettingsPage() {
   return (
     <div className="animate-in">
       <PageHead title="Settings" sub="Shown on agreements, receipts and tracking pages." />
-      <div className="grid gap-4 px-4 pt-3 sm:px-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-3 sm:px-6 lg:grid-cols-2">
         <div className="grid grid-cols-1 content-start gap-4">
           <Card title="Business">
-            <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <Field label="Business name">
                 <Input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
               </Field>
@@ -47,7 +47,7 @@ export default function SettingsPage() {
             </div>
           </Card>
           <Card title="Agreement terms">
-            <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <Field label="Standard terms">
                 <Textarea className="min-h-48" value={s.terms} onChange={(e) => setS({ ...s, terms: e.target.value })} />
               </Field>
@@ -106,7 +106,7 @@ export default function SettingsPage() {
           <Card title="Account">
             <p className="mb-3 text-sm text-soft">{repo.mode === "live" ? "Connected to the live database. Changes sync to the whole team." : "Demo mode. Add Supabase keys to go live."}</p>
             {repo.mode === "live" ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <Button variant="line" onClick={() => setPwOpen(true)}>
                   <KeyRound /> Change password
                 </Button>
@@ -158,7 +158,7 @@ function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Service name">
           <Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
         </Field>
@@ -204,7 +204,7 @@ function PackageSheet({ index, onClose }: { index: number; onClose: () => void }
         </>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <Field label="Package name">
           <Input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />
         </Field>
@@ -260,7 +260,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="New password">
           <Input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
         </Field>
@@ -307,7 +307,7 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Field label="Email">
           <Input type="email" autoComplete="email" inputMode="email" placeholder="founder@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>

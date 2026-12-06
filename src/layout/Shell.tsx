@@ -119,7 +119,7 @@ function Frame({ children }: { children: ReactNode }) {
           <Plus className="h-4 w-4" />
           {!collapsed && "Quick add"}
         </button>
-        <nav className="grid gap-0.5" aria-label="Main">
+        <nav className="grid grid-cols-1 gap-0.5" aria-label="Main">
           {NAV.map((n) => {
             const active = inSection(n, loc.pathname);
             const count = badge(n.to);
@@ -142,7 +142,7 @@ function Frame({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto grid gap-1">
+        <div className="mt-auto grid grid-cols-1 gap-1">
           {!collapsed && who && (
             <div className="px-2.5 py-2">
               <b className="block truncate text-[13px] font-semibold">{who}</b>
@@ -166,7 +166,7 @@ function Frame({ children }: { children: ReactNode }) {
           <MobileTab n={nav("/")} active={inSection(nav("/"), loc.pathname)} />
           <MobileTab n={nav("/events")} active={inSection(nav("/events"), loc.pathname)} />
           <div className="flex justify-center">
-            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-bg shadow-[0_4px_12px_rgba(0,0,0,.18)]">
+            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid grid-cols-1 h-11 w-11 place-items-center rounded-xl bg-ink text-bg shadow-[0_4px_12px_rgba(0,0,0,.18)]">
               <Plus className="h-6 w-6" />
             </button>
           </div>

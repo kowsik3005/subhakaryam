@@ -65,7 +65,7 @@ export function ExpenseSheet({ expense, bookingId = "", onClose, onPayVendor }: 
         </>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {!canMoney && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Your role can view expenses but not change them.</p>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
           <Field label="What was it for">

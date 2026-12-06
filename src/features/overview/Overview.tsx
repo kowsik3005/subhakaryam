@@ -200,7 +200,7 @@ function UpcomingRow({ b, f }: { b: Booking; f: EventFinance }) {
   const pct = f.contract ? (f.received / f.contract) * 100 : 0;
   return (
     <Link to={`/event/${b.id}`} className="flex items-center gap-3 py-2.5 transition hover:opacity-80">
-      <span className="grid w-11 flex-none place-items-center rounded-lg border border-line py-1 text-center leading-tight">
+      <span className="grid grid-cols-1 w-11 flex-none place-items-center rounded-lg border border-line py-1 text-center leading-tight">
         {b.date ? (
           <>
             <span className="text-[10px] font-medium uppercase text-mute">{new Date(`${b.date}T00:00:00`).toLocaleDateString("en-IN", { month: "short" })}</span>

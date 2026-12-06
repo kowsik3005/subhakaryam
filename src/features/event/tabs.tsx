@@ -973,7 +973,7 @@ export function PnlTab({ b, f }: TabProps) {
           {f.clientBalance < 0 && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">The client has paid {rupees(-f.clientBalance)} more than the contract. Add the service they paid for, or record a refund.</p>}
         </Card>
         <Card title="How these are worked out">
-          <ul className="grid gap-1.5 text-[13px] text-soft">
+          <ul className="grid grid-cols-1 gap-1.5 text-[13px] text-soft">
             <li>
               <b className="font-medium text-ink">Actual</b> costs are real bills: agreed vendor prices and recorded expenses.
             </li>
