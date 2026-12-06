@@ -1,24 +1,17 @@
-import { KeyRound, LogOut, Plus, RotateCcw, UserPlus } from "lucide-react";
+import { KeyRound, LogOut, RotateCcw, UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useToast } from "../../ui/toast";
-import { list } from "../../data/selectors";
 import { useStore } from "../../data/store";
-import { DEF_CATS } from "../../domain/constants";
-import { rupees } from "../../domain/format";
-import { newId } from "../../domain/planning";
-import type { CatalogueItem, Package } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
-import { Button, Card, ConfirmButton, DataList, Field, Input, Sheet, Textarea } from "../../ui/kit";
+import { Button, Card, Field, Input, Sheet, Textarea } from "../../ui/kit";
 
 export default function SettingsPage() {
   const { db, repo, me, setMe, saveSettings } = useStore();
   const [s, setS] = useState(db.settings);
   const [name, setName] = useState(me);
-  const [cat, setCat] = useState<string | null>(null);
-  const [pk, setPk] = useState<number | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const catalogue = list(db, "catalogue").sort((a, b) => a.cat.localeCompare(b.cat));
 
   return (
     <div className="animate-in">
@@ -68,40 +61,11 @@ export default function SettingsPage() {
         </div>
 
         <div className="grid grid-cols-1 content-start gap-4">
-          <Card
-            title="Your services and prices"
-            action={
-              <Button variant="line" size="sm" onClick={() => setCat("")}>
-                <Plus /> Add
-              </Button>
-            }
-          >
-            {catalogue.map((c) => (
-              <button key={c.id} onClick={() => setCat(c.id)} className="flex w-full items-center gap-3 border-b border-line py-2.5 text-left last:border-0 hover:bg-raised/60">
-                <span className="flex-1">
-                  <b className="text-sm">{c.name}</b>
-                  <span className="block text-xs text-soft">{c.cat}</span>
-                </span>
-                <b className="tabular text-sm">{rupees(c.rate)}</b>
-              </button>
-            ))}
-            {!catalogue.length && <p className="text-sm text-soft">None yet.</p>}
-          </Card>
-          <Card
-            title="Packages"
-            action={
-              <Button variant="line" size="sm" onClick={() => setPk(-1)}>
-                <Plus /> Add
-              </Button>
-            }
-          >
-            {db.settings.packages.map((p, i) => (
-              <button key={i} onClick={() => setPk(i)} className="block w-full border-b border-line py-2.5 text-left last:border-0 hover:bg-raised/60">
-                <b className="text-sm">{p.name}</b>
-                <span className="block text-xs text-soft">{p.items.map((id) => db.catalogue[id]?.name).filter(Boolean).join(", ")}</span>
-              </button>
-            ))}
-            {!db.settings.packages.length && <p className="text-sm text-soft">None yet.</p>}
+          <Card title="Services and packages">
+            <p className="mb-3 text-sm text-soft">Your price list and packages now live in their own section.</p>
+            <Link to="/services" className="text-sm font-medium underline">
+              Open Services &amp; Packages
+            </Link>
           </Card>
           <Card title="Account">
             <p className="mb-3 text-sm text-soft">{repo.mode === "live" ? "Connected to the live database. Changes sync to the whole team." : "Demo mode. Add Supabase keys to go live."}</p>
@@ -130,99 +94,9 @@ export default function SettingsPage() {
           )}
         </div>
       </div>
-      {cat !== null && <CatalogueSheet id={cat} onClose={() => setCat(null)} />}
-      {pk !== null && <PackageSheet index={pk} onClose={() => setPk(null)} />}
       {inviteOpen && <InviteSheet onClose={() => setInviteOpen(false)} />}
       {pwOpen && <PasswordSheet onClose={() => setPwOpen(false)} />}
     </div>
-  );
-}
-
-function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, put, remove } = useStore();
-  const [c, setC] = useState<CatalogueItem>(() => db.catalogue[id] || { id: newId(), name: "", cat: "", rate: 0 });
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={id ? "Edit service" : "Add service"}
-      footer={
-        <>
-          {id && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => remove("catalogue", id).then((ok) => ok && onClose())} />}
-          <Button variant="line" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button className="flex-1" onClick={async () => c.name.trim() && (await put("catalogue", { ...c, name: c.name.trim(), cat: c.cat.trim() || "Other" })) && onClose()}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="grid grid-cols-1 gap-4">
-        <Field label="Service name">
-          <Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
-        </Field>
-        <Field label="Category">
-          <Input value={c.cat} list="ccat" onChange={(e) => setC({ ...c, cat: e.target.value })} />
-        </Field>
-        <Field label="Usual customer price (₹)">
-          <Input type="number" min={0} value={c.rate || ""} onChange={(e) => setC({ ...c, rate: Number(e.target.value) })} />
-        </Field>
-        <DataList id="ccat" options={DEF_CATS} />
-      </div>
-    </Sheet>
-  );
-}
-
-function PackageSheet({ index, onClose }: { index: number; onClose: () => void }) {
-  const { db, saveSettings } = useStore();
-  const [p, setP] = useState<Package>(() => (index >= 0 ? structuredClone(db.settings.packages[index]) : { name: "", items: [] }));
-  const save = async (packages: Package[]) => (await saveSettings({ ...db.settings, packages })) && onClose();
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={index >= 0 ? "Edit package" : "Add package"}
-      footer={
-        <>
-          {index >= 0 && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => save(db.settings.packages.filter((_, i) => i !== index))} />}
-          <Button variant="line" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            className="flex-1"
-            onClick={() => {
-              const np = { name: p.name.trim() || "Package", items: p.items };
-              const l = [...db.settings.packages];
-              if (index >= 0) l[index] = np;
-              else l.push(np);
-              save(l);
-            }}
-          >
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className="grid grid-cols-1 gap-3">
-        <Field label="Package name">
-          <Input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />
-        </Field>
-        <b className="text-sm">Services in this package</b>
-        {list(db, "catalogue").map((c) => (
-          <label key={c.id} className="flex items-center gap-3 text-sm font-semibold">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-[rgb(var(--brand))]"
-              checked={p.items.includes(c.id)}
-              onChange={(e) => setP({ ...p, items: e.target.checked ? [...p.items, c.id] : p.items.filter((x) => x !== c.id) })}
-            />
-            <span className="flex-1">{c.name}</span>
-            <span className="text-soft">{rupees(c.rate)}</span>
-          </label>
-        ))}
-      </div>
-    </Sheet>
   );
 }
 

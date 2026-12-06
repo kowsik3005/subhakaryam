@@ -5,8 +5,8 @@ import { activeBookings, list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { businessFinance, financeOf, monthRange, monthly, type EventFinance } from "../../domain/finance";
 import { daysUntil, fmtShort, rupees, today } from "../../domain/format";
-import { KIND_LABEL } from "../../domain/constants";
 import type { Booking, DB } from "../../domain/types";
+import { transactions } from "../../domain/ledger";
 import { PageHead } from "../../layout/Shell";
 import { MonthlyChart } from "../../ui/charts";
 import { Button, Card, Chip, Empty, Progress, cx } from "../../ui/kit";
@@ -268,38 +268,6 @@ function EventProfit({ db, fin }: { db: DB; fin: Map<string, EventFinance> }) {
   );
 }
 
-interface Tx {
-  id: string;
-  date: string;
-  at: string;
-  dir: "in" | "out";
-  amount: number;
-  title: string;
-  sub: string;
-  bookingId: string;
-}
-
-export function transactions(db: DB): Tx[] {
-  const ev = (id: string) => db.bookings[id];
-  const evName = (id: string) => (ev(id) ? `${ev(id).customer.name} · ${ev(id).type}` : "General");
-  const rows: Tx[] = [];
-  for (const p of Object.values(db.payments)) {
-    if (ev(p.bookingId)?.draft) continue;
-    const refund = p.kind === "refund";
-    rows.push({ id: p.id, date: p.date, at: p.at, dir: refund ? "out" : "in", amount: p.amount, title: refund ? `Refund to ${ev(p.bookingId)?.customer.name || "client"}` : `${KIND_LABEL[p.kind] || "Payment"} from ${ev(p.bookingId)?.customer.name || "client"}`, sub: `${p.mode}${p.receiptNo ? ` · ${p.receiptNo}` : ""}`, bookingId: p.bookingId });
-  }
-  for (const p of Object.values(db.vpayments)) {
-    if (ev(p.bookingId)?.draft) continue;
-    const who = (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
-    const back = p.kind === "refund";
-    rows.push({ id: p.id, date: p.date, at: p.at, dir: back ? "in" : "out", amount: p.amount, title: back ? `Refund from ${who}` : `Paid ${who}`, sub: evName(p.bookingId), bookingId: p.bookingId });
-  }
-  for (const e of Object.values(db.expenses)) {
-    if (e.status !== "paid" || (e.bookingId && ev(e.bookingId)?.draft)) continue;
-    rows.push({ id: e.id, date: e.date, at: e.at, dir: "out", amount: e.amount, title: e.title || e.category, sub: `${e.category} · ${evName(e.bookingId)}`, bookingId: e.bookingId });
-  }
-  return rows.sort((a, b) => b.date.localeCompare(a.date) || (b.at || "").localeCompare(a.at || ""));
-}
 
 function Recent({ db }: { db: DB }) {
   const rows = transactions(db).slice(0, 7);

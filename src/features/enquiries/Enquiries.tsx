@@ -5,7 +5,6 @@ import { list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtDate, waLink } from "../../domain/format";
 import type { Enquiry } from "../../domain/types";
-import { PageHead } from "../../layout/Shell";
 import { Button, Chip, Empty, LinkButton, Pill, type PillTone } from "../../ui/kit";
 
 const STATUS: Record<Enquiry["status"], [string, PillTone]> = {
@@ -16,8 +15,8 @@ const STATUS: Record<Enquiry["status"], [string, PillTone]> = {
 };
 
 /** Requests sent from the customer website's "Check a date" form. */
-export default function Enquiries() {
-  const { db, put } = useStore();
+export function EnquiryList() {
+  const { db, put, canEdit } = useStore();
   const nav = useNavigate();
   const [f, setF] = useState<"open" | "all">("open");
   const rows = list(db, "enquiries")
@@ -26,8 +25,7 @@ export default function Enquiries() {
 
   return (
     <div className="animate-in">
-      <PageHead title="Enquiries" sub="Requests from the website. Reply, then turn them into bookings." />
-      <div className="flex gap-2 px-4 pt-3 sm:px-6">
+      <div className="flex gap-2 px-4 pt-4 sm:px-6">
         <Chip active={f === "open"} onClick={() => setF("open")}>
           Open
         </Chip>
@@ -35,7 +33,7 @@ export default function Enquiries() {
           All
         </Chip>
       </div>
-      <div className="grid grid-cols-1 gap-3 px-4 pt-4 sm:px-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 px-4 pb-8 pt-4 sm:px-6 md:grid-cols-2">
         {rows.map((e) => (
           <article key={e.id} className="card grid grid-cols-1 gap-3 p-4">
             <div className="flex items-start gap-2">
@@ -68,12 +66,12 @@ export default function Enquiries() {
               <LinkButton size="sm" variant="line" href={`tel:${e.phone}`}>
                 <Phone /> Call
               </LinkButton>
-              {e.status !== "converted" && (
+              {canEdit && e.status !== "converted" && (
                 <Button size="sm" onClick={() => nav(`/new?from=${e.id}`)}>
                   Make booking
                 </Button>
               )}
-              {(e.status === "new" || e.status === "contacted") && (
+              {canEdit && (e.status === "new" || e.status === "contacted") && (
                 <Button size="sm" variant="ghost" onClick={() => put("enquiries", { ...e, status: "closed" })}>
                   Close
                 </Button>

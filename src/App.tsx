@@ -15,10 +15,15 @@ import { ToastProvider } from "./ui/toast";
 const Events = lazy(() => import("./features/events/Events"));
 const EventPage = lazy(() => import("./features/event/EventPage"));
 const NewBooking = lazy(() => import("./features/newbooking/NewBooking"));
-const Money = lazy(() => import("./features/money/Money"));
-const People = lazy(() => import("./features/people/People"));
+const Finance = lazy(() => import("./features/finance/Finance"));
+const Reports = lazy(() => import("./features/reports/Reports"));
+const Tasks = lazy(() => import("./features/tasks/Tasks"));
+const Vendors = lazy(() => import("./features/vendors/Vendors"));
+const VendorPage = lazy(() => import("./features/vendors/VendorPage"));
+const Clients = lazy(() => import("./features/clients/Clients"));
+const ClientPage = lazy(() => import("./features/clients/ClientPage"));
+const Services = lazy(() => import("./features/services/Services"));
 const SettingsPage = lazy(() => import("./features/settings/Settings"));
-const Enquiries = lazy(() => import("./features/enquiries/Enquiries"));
 
 type Boot = { s: "loading" } | { s: "login" } | { s: "notTeam" } | { s: "error"; msg: string } | { s: "setPassword"; db: DB; member: TeamMember | null } | { s: "ready"; db: DB; member: TeamMember | null };
 
@@ -112,15 +117,17 @@ export default function App() {
                   <Route path="/events" element={<Events />} />
                   <Route path="/event/:id" element={<EventPage />} />
                   <Route path="/new" element={<NewBooking />} />
-                  <Route path="/finance" element={<Money />} />
-                  <Route path="/reports" element={<Money />} />
-                  <Route path="/tasks" element={<Overview />} />
-                  <Route path="/vendors" element={<People />} />
-                  <Route path="/clients" element={<Enquiries />} />
-                  <Route path="/services" element={<SettingsPage />} />
-                  <Route path="/enquiries" element={<Enquiries />} />
+                  <Route path="/finance" element={<Finance />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/tasks" element={<Tasks />} />
+                  <Route path="/vendors" element={<Vendors />} />
+                  <Route path="/vendor/:id" element={<VendorPage />} />
+                  <Route path="/clients" element={<Clients />} />
+                  <Route path="/client/:id" element={<ClientPage />} />
+                  <Route path="/services" element={<Services />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   {/* Old addresses still work. */}
+                  <Route path="/enquiries" element={<Navigate to="/clients?tab=enquiries" replace />} />
                   <Route path="/money" element={<Navigate to="/finance" replace />} />
                   <Route path="/people" element={<Navigate to="/vendors" replace />} />
                   <Route path="*" element={<Overview />} />
