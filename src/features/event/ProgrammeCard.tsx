@@ -37,7 +37,7 @@ export function ProgrammeCard({ b, onOpen }: { b: Booking; onOpen: Open }) {
   return (
     <section className="card p-4 sm:p-5">
       <header className="mb-1 flex items-center gap-2">
-        <h3 className="flex-1 text-base font-extrabold">Functions and services</h3>
+        <h3 className="flex-1 text-base font-semibold">Functions and services</h3>
         <Button variant="line" size="sm" onClick={() => onOpen({ kind: "function", index: -1 })}>
           <Plus /> Function
         </Button>
@@ -49,14 +49,14 @@ export function ProgrammeCard({ b, onOpen }: { b: Booking; onOpen: Open }) {
           const rows = itemsOf(g.key);
           if (g.fi < 0 && !rows.length && b.functions.length) {
             return (
-              <button key={g.key} onClick={() => onOpen({ kind: "service", index: -1, fn: "Whole event" })} className="rounded-xl border-[1.5px] border-dashed border-line px-4 py-3 text-left text-sm text-soft hover:border-soft">
+              <button key={g.key} onClick={() => onOpen({ kind: "service", index: -1, fn: "Whole event" })} className="rounded-lg border border-dashed border-line px-4 py-3 text-left text-sm text-soft hover:border-soft">
                 <Plus className="mr-1 inline h-4 w-4" /> Add a service for the whole event (coordination, transport, printing…)
               </button>
             );
           }
           const sub = rows.reduce((s, { it }) => s + lineTotal(it), 0);
           return (
-            <div key={g.key} className={cx("rounded-2xl border border-line", g.fi >= 0 && "bg-raised/40")}>
+            <div key={g.key} className={cx("rounded-xl border border-line", g.fi >= 0 && "bg-raised/40")}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-3">
                 <b className="text-[15px]">{g.title}</b>
                 {g.fi >= 0 && (

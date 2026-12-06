@@ -46,7 +46,7 @@ export default function People() {
           cats.length ? (
             cats.map((c) => (
               <section key={c} className="card p-4">
-                <h2 className="mb-1 text-xs font-bold uppercase tracking-wider text-soft">{c}</h2>
+                <h2 className="mb-1 text-xs font-semibold uppercase tracking-wider text-soft">{c}</h2>
                 {vs
                   .filter((v) => v.cat === c)
                   .map((v) => {
@@ -86,7 +86,7 @@ export default function People() {
               const upcoming = holds.filter((x) => x.hallId === h.id && x.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
               return (
                 <button key={h.id} onClick={() => setEdit({ kind: "hall", id: h.id })} className="card flex items-start gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-pop">
-                  <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-brand-soft text-brand">
+                  <span className="grid h-11 w-11 flex-none place-items-center rounded-lg bg-brand-soft text-brand">
                     <Building2 className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export default function People() {
                     {upcoming.length > 0 && (
                       <span className="mt-2 flex flex-wrap gap-1">
                         {upcoming.slice(0, 6).map((x) => (
-                          <span key={x.id} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${x.state === "booked" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>
+                          <span key={x.id} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${x.state === "booked" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>
                             {fmtShort(x.date)}
                           </span>
                         ))}

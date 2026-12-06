@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { activeBookings, bookingVendorDue, bookingVendorLines, list, pending, received } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtShort, rupees, today } from "../../domain/format";
-import { bookingTotal, sumAmounts, vendorCost } from "../../domain/money";
+import { bookingTotal, netAmounts as sumAmounts, vendorCost } from "../../domain/money";
 import type { Booking, Payment, VendorPayment } from "../../domain/types";
 import { PaySheet, PayVendorSheet } from "../event/sheets";
 import { PageHead } from "../../layout/Shell";
@@ -117,7 +117,7 @@ export default function Money() {
           </div>
         }
       />
-      <div className="mx-4 mt-3 rounded-2xl bg-ok-soft p-4 sm:mx-6">
+      <div className="mx-4 mt-3 rounded-xl bg-ok-soft p-4 sm:mx-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-sm font-semibold text-ok">Profit in hand right now (everything collected − everything paid out, ever)</span>
           <b className="tabular text-2xl text-ok">{rupees(cashProfit)}</b>
@@ -136,7 +136,7 @@ export default function Money() {
         ].map(([l, v, c]) => (
           <div key={l} className="card p-4">
             <span className="text-xs font-semibold text-soft">{l}</span>
-            <b className={cx("tabular mt-1 block text-xl font-extrabold", c)}>{v}</b>
+            <b className={cx("tabular mt-1 block text-xl font-semibold", c)}>{v}</b>
           </div>
         ))}
       </div>
@@ -165,7 +165,7 @@ export default function Money() {
       </section>
 
       <section className="card mx-4 mt-4 overflow-hidden sm:mx-6" aria-label="By event">
-        <h2 className="p-5 pb-0 text-base font-extrabold">By event</h2>
+        <h2 className="p-5 pb-0 text-base font-semibold">By event</h2>
         {perEvent.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -189,9 +189,9 @@ export default function Money() {
                         {b.code} · {b.date ? fmtShort(b.date) : "no date"}
                       </span>
                     </td>
-                    <td className="tabular p-3 text-right font-bold text-ok">{rupees(customerPaid)}</td>
-                    <td className="tabular p-3 text-right font-bold">{rupees(vendorPaid)}</td>
-                    <td className="tabular p-3 text-right font-bold">{rupees(profitSoFar)}</td>
+                    <td className="tabular p-3 text-right font-semibold text-ok">{rupees(customerPaid)}</td>
+                    <td className="tabular p-3 text-right font-semibold">{rupees(vendorPaid)}</td>
+                    <td className="tabular p-3 text-right font-semibold">{rupees(profitSoFar)}</td>
                     <td className="tabular p-3 text-right text-soft">{rupees(expectedProfit)}</td>
                   </tr>
                 ))}
@@ -235,7 +235,7 @@ export default function Money() {
                           {db.bookings[p.bookingId]?.customer?.name}
                         </Link>
                       </td>
-                      <td className="tabular p-3 text-right font-bold">{rupees(p.amount)}</td>
+                      <td className="tabular p-3 text-right font-semibold">{rupees(p.amount)}</td>
                       <td className="w-12 p-2">
                         <Button
                           variant="ghost"
@@ -264,7 +264,7 @@ export default function Money() {
                           {db.bookings[p.bookingId]?.customer?.name}
                         </Link>
                       </td>
-                      <td className="tabular p-3 text-right font-bold">{rupees(p.amount)}</td>
+                      <td className="tabular p-3 text-right font-semibold">{rupees(p.amount)}</td>
                     </tr>
                   ))}
             </tbody>

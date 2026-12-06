@@ -7,9 +7,9 @@ export { cx };
 
 type Variant = "primary" | "dark" | "line" | "ghost" | "success" | "gold" | "danger";
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:brightness-110 shadow-[0_6px_16px_-6px_rgb(var(--brand)/.6)]",
+  primary: "bg-ink text-bg hover:opacity-90 shadow-[0_1px_2px_rgba(0,0,0,.12)]",
   dark: "bg-ink text-bg hover:opacity-90",
-  line: "border-[1.5px] border-line bg-surface text-ink hover:border-soft",
+  line: "border border-line bg-surface text-ink shadow-[0_1px_1px_rgba(0,0,0,.03)] hover:bg-raised",
   ghost: "text-soft hover:bg-raised hover:text-ink",
   success: "bg-ok text-white hover:brightness-110",
   gold: "bg-gold text-[#22140f] hover:brightness-105",
@@ -22,8 +22,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       ref={ref}
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4",
-        size === "sm" ? "min-h-9 px-3 text-[13px]" : size === "lg" ? "min-h-[52px] px-6 text-base" : "min-h-11 px-4 text-sm",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:h-4 [&_svg]:w-4",
+        size === "sm" ? "min-h-8 px-2.5 text-[13px]" : size === "lg" ? "min-h-12 px-5 text-[15px]" : "min-h-10 px-3.5 text-sm",
         wide && "w-full",
         VARIANT[variant],
         className,
@@ -37,8 +37,8 @@ export function LinkButton({ variant = "primary", size = "md", wide, className, 
     <a
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-bold no-underline transition active:scale-[.98] [&_svg]:h-4 [&_svg]:w-4",
-        size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 px-4 text-sm",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold no-underline transition active:scale-[.98] [&_svg]:h-4 [&_svg]:w-4",
+        size === "sm" ? "min-h-8 px-2.5 text-[13px]" : "min-h-10 px-3.5 text-sm",
         wide && "w-full",
         VARIANT[variant],
         className,
@@ -52,7 +52,7 @@ export function Card({ title, action, children, className, id }: { title?: React
     <section id={id} className={cx("card p-4 sm:p-5", id && "scroll-mt-28", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
-          {title && <h3 className="flex flex-1 items-center gap-2 text-base font-extrabold [&_svg]:h-4 [&_svg]:w-4">{title}</h3>}
+          {title && <h3 className="flex flex-1 items-center gap-2 text-[15px] font-semibold tracking-tight [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-mute">{title}</h3>}
           {action && <div className="flex gap-2">{action}</div>}
         </header>
       )}
@@ -71,7 +71,7 @@ const PILL: Record<PillTone, string> = {
   brand: "bg-brand-soft text-brand-ink",
 };
 export function Pill({ tone = "mute", children, className }: { tone?: PillTone; children: ReactNode; className?: string }) {
-  return <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", PILL[tone], className)}>{children}</span>;
+  return <span className={cx("inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium", PILL[tone], className)}>{children}</span>;
 }
 
 export function Dot({ tone }: { tone: PillTone }) {
@@ -88,7 +88,7 @@ export function Progress({ value, tone = "brand", className }: { value: number; 
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border-[1.5px] border-dashed border-line px-4 py-6 text-center text-sm text-soft">{children}</div>;
+  return <div className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-soft">{children}</div>;
 }
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
@@ -124,7 +124,7 @@ export function Option({ selected, disabled, onClick, title, sub, status, status
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        "flex w-full items-start gap-3 rounded-xl border-[1.5px] p-3 text-left transition",
+        "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition",
         selected ? "border-brand bg-brand-soft/60" : "border-line bg-surface hover:border-soft",
         disabled && "cursor-not-allowed opacity-55",
       )}
@@ -133,7 +133,7 @@ export function Option({ selected, disabled, onClick, title, sub, status, status
       <span className="grid min-w-0 flex-1 gap-0.5">
         <b className="text-[15px]">{title}</b>
         {sub && <span className="text-[13px] text-soft">{sub}</span>}
-        {status && <span className={cx("text-[13px] font-bold", statusTone === "bad" ? "text-bad" : statusTone === "warn" ? "text-warn" : "text-ok")}>{status}</span>}
+        {status && <span className={cx("text-[13px] font-semibold", statusTone === "bad" ? "text-bad" : statusTone === "warn" ? "text-warn" : "text-ok")}>{status}</span>}
       </span>
     </button>
   );
@@ -145,7 +145,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={cx("min-h-9 whitespace-nowrap rounded-full border-[1.5px] px-3.5 text-[13px] font-bold transition", active ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink hover:border-soft")}
+      className={cx("min-h-8 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition", active ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink hover:bg-raised")}
     >
       {children}
     </button>
@@ -175,16 +175,16 @@ export function Sheet({ open, onClose, title, sub, children, footer, wide }: { o
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-[#22140f]/50 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cx("flex max-h-[92vh] w-full animate-sheet flex-col rounded-t-3xl bg-surface shadow-pop sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
+    <div className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-black/40 backdrop-blur-[1px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cx("flex max-h-[92vh] w-full animate-sheet flex-col rounded-t-2xl border border-line bg-surface shadow-pop sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
         <header className="flex items-start gap-3 px-5 pb-2 pt-5">
           <div className="flex-1">
-            <h2 id={titleId} className="text-xl font-extrabold">
+            <h2 id={titleId} className="text-lg font-semibold tracking-tight">
               {title}
             </h2>
             {sub && <p className="mt-0.5 text-sm text-soft">{sub}</p>}
           </div>
-          <button data-x type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-raised text-soft hover:text-ink">
+          <button data-x type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-soft hover:bg-raised hover:text-ink">
             <X className="h-4 w-4" />
           </button>
         </header>

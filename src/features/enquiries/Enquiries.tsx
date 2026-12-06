@@ -48,7 +48,7 @@ export default function Enquiries() {
               <Pill tone={STATUS[e.status][1]}>{STATUS[e.status][0]}</Pill>
             </div>
             {(e.area || e.needs) && (
-              <p className="rounded-xl bg-raised px-3 py-2 text-sm">
+              <p className="rounded-lg bg-raised px-3 py-2 text-sm">
                 {e.area && <span className="block text-xs font-semibold text-soft">{e.area}</span>}
                 {e.needs}
               </p>

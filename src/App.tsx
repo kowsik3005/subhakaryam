@@ -1,12 +1,12 @@
 import { KeyRound } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { repo } from "./data";
 import type { SessionUser } from "./data/repository";
 import { StoreProvider } from "./data/store";
 import type { DB, TeamMember } from "./domain/types";
 import { Center, Login, NotOnTeam } from "./features/auth/Login";
-import { Today } from "./features/today/Today";
+import { Overview } from "./features/overview/Overview";
 import { Shell } from "./layout/Shell";
 import { arrivedViaAuthLink } from "./lib/authArrival";
 import { Button, Input } from "./ui/kit";
@@ -92,7 +92,7 @@ export default function App() {
         return (
           <Center>
             <div className="card max-w-sm p-7">
-              <h1 className="text-xl font-extrabold">Could not load data</h1>
+              <h1 className="text-xl font-semibold">Could not load data</h1>
               <p className="mt-2 break-words text-sm text-soft">{boot.msg}</p>
               <Button className="mt-5" onClick={() => location.reload()}>
                 Try again
@@ -108,15 +108,22 @@ export default function App() {
             <Shell>
               <Suspense fallback={<Spinner />}>
                 <Routes>
-                  <Route path="/" element={<Today />} />
+                  <Route path="/" element={<Overview />} />
                   <Route path="/events" element={<Events />} />
                   <Route path="/event/:id" element={<EventPage />} />
                   <Route path="/new" element={<NewBooking />} />
-                  <Route path="/money" element={<Money />} />
-                  <Route path="/people" element={<People />} />
+                  <Route path="/finance" element={<Money />} />
+                  <Route path="/reports" element={<Money />} />
+                  <Route path="/tasks" element={<Overview />} />
+                  <Route path="/vendors" element={<People />} />
+                  <Route path="/clients" element={<Enquiries />} />
+                  <Route path="/services" element={<SettingsPage />} />
                   <Route path="/enquiries" element={<Enquiries />} />
                   <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<Today />} />
+                  {/* Old addresses still work. */}
+                  <Route path="/money" element={<Navigate to="/finance" replace />} />
+                  <Route path="/people" element={<Navigate to="/vendors" replace />} />
+                  <Route path="*" element={<Overview />} />
                 </Routes>
               </Suspense>
             </Shell>
@@ -146,10 +153,10 @@ function SetPasswordPrompt({ onDone }: { onDone: () => void }) {
   return (
     <Center>
       <div className="card w-full max-w-sm animate-in p-7">
-        <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
+        <div className="mb-5 grid h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">
           <KeyRound />
         </div>
-        <h1 className="text-2xl font-extrabold">Set up your password</h1>
+        <h1 className="text-2xl font-semibold">Set up your password</h1>
         <form onSubmit={save} className="mt-2 grid gap-3">
           <p className="text-soft">You're signed in. Choose a password so you can sign in directly next time, without an email.</p>
           <Input type="password" autoComplete="new-password" placeholder="New password" value={p1} onChange={(e) => setP1(e.target.value)} aria-label="New password" />

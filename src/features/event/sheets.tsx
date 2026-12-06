@@ -144,7 +144,7 @@ export function FunctionSheet({ b, index, open, onClose }: P & { index: number }
           </Field>
         </div>
         {!isNew && orig && orig.date !== f.date && b.items.some((i) => i.fn === orig.name && i.cat === "Hall" && i.hallId) && (
-          <p className="rounded-xl bg-info-soft px-3.5 py-2.5 text-sm font-semibold text-info">The hall for this function moves to the new date if it is free.</p>
+          <p className="rounded-lg bg-info-soft px-3.5 py-2.5 text-sm font-semibold text-info">The hall for this function moves to the new date if it is free.</p>
         )}
       </div>
     </Sheet>
@@ -297,14 +297,14 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
             <Input type="number" min={0} value={i.rate || ""} onChange={(e) => setI({ ...i, rate: Number(e.target.value) })} />
           </Field>
         </div>
-        <div className="rounded-xl bg-ok-soft px-3.5 py-2.5 text-sm font-semibold text-ok">
+        <div className="rounded-lg bg-ok-soft px-3.5 py-2.5 text-sm font-semibold text-ok">
           Customer pays {rupees(lineT)}
           {i.cost > 0 && ` · you pay ${rupees(i.cost)} · margin ${rupees(lineT - i.cost)}`}
         </div>
 
         {isHall ? (
           <>
-            <h3 className="mt-2 text-base font-extrabold">Which hall?</h3>
+            <h3 className="mt-2 text-base font-semibold">Which hall?</h3>
             <p className="-mt-2 text-sm text-soft">
               {date ? `Free halls on ${fmtShort(date)} are marked green. Choosing one books it for ${b.customer?.name || "this customer"}; no other event can take it.` : "Set the date for this function first to see which halls are free."}
             </p>
@@ -331,7 +331,7 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
           </>
         ) : (
           <>
-            <h3 className="mt-2 text-base font-extrabold">Who will do it?</h3>
+            <h3 className="mt-2 text-base font-semibold">Who will do it?</h3>
             <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
             <Option selected={i.vendorId === "self"} onClick={() => setI((p) => ({ ...p, vendorId: "self", vstatus: "self" }))} title="We do it ourselves" sub="No outside vendor" />
             {i.vendorId === "self" && (
@@ -471,7 +471,7 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
               const amount = Number(e.target.value);
               setF({ ...f, amount, kind: kindTouched || f.kind === "refund" ? f.kind : guessKind(amount) });
             }}
-            className="tabular !min-h-14 text-2xl font-extrabold"
+            className="tabular !min-h-14 text-2xl font-semibold"
           />
         </Field>
         <Field label="Payment type">
@@ -570,7 +570,7 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
           </Select>
         </Field>
         <Field label="Amount (₹)">
-          <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular text-lg font-bold" />
+          <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular text-lg font-semibold" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date">
@@ -600,7 +600,7 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
         <Field label="Reference (optional)">
           <Input value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} />
         </Field>
-        {got < cost && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm text-warn">Received from the customer so far: {rupees(got)}. Try not to pay vendors more than you have received.</p>}
+        {got < cost && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm text-warn">Received from the customer so far: {rupees(got)}. Try not to pay vendors more than you have received.</p>}
       </div>
     </Sheet>
   );
@@ -642,8 +642,8 @@ export function AgreementSheet({ b, open, onClose }: P) {
   return (
     <Sheet open={open} onClose={onClose} title="Agreement" sub={`${c.name} · ${rupees(T)}`} footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
       <div className="grid gap-4">
-        {!b.items.length && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">Add services first.</p>}
-        {planSum !== T && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">The payment plan does not match the total. Fix it under Money › Edit plan.</p>}
+        {!b.items.length && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">Add services first.</p>}
+        {planSum !== T && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">The payment plan does not match the total. Fix it under Money › Edit plan.</p>}
         <Field label="Special terms for this customer (optional)">
           <Textarea value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Customer arranges the priest. Decoration as per photo shared on 2 Dec." />
         </Field>
@@ -718,7 +718,7 @@ export function RunSheet({ b, open, onClose }: P) {
           <div key={i} className="grid grid-cols-[96px_1fr_auto] gap-2 sm:grid-cols-[96px_1.6fr_1fr_auto]">
             <Input type="time" value={r.time} onChange={(e) => set(i, "time", e.target.value)} aria-label="Time" />
             <Input value={r.what} onChange={(e) => set(i, "what", e.target.value)} placeholder="What happens" aria-label="What" />
-            <button type="button" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="grid h-11 w-11 place-items-center rounded-xl text-mute hover:bg-bad-soft hover:text-bad sm:order-last">
+            <button type="button" aria-label="Remove" onClick={() => setRows(rows.filter((_, j) => j !== i))} className="grid h-11 w-11 place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad sm:order-last">
               <X className="h-4 w-4" />
             </button>
             <Input value={r.who} onChange={(e) => set(i, "who", e.target.value)} placeholder="Who" aria-label="Who" className="col-span-2 sm:col-span-1" />
@@ -744,8 +744,8 @@ export function FinishSheet({ b, open, onClose }: P) {
         <p>
           This marks {b.customer?.name}'s event as finished and <b>closes the customer's tracking link</b>. They will see a thank-you page.
         </p>
-        <p className={cx("rounded-xl px-3.5 py-2.5 text-sm font-semibold", owe > 0 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>{owe > 0 ? `Customer still owes ${rupees(owe)}.` : "Customer fully paid."}</p>
-        {vd > 0 && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">You still owe vendors {rupees(vd)}.</p>}
+        <p className={cx("rounded-lg px-3.5 py-2.5 text-sm font-semibold", owe > 0 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>{owe > 0 ? `Customer still owes ${rupees(owe)}.` : "Customer fully paid."}</p>
+        {vd > 0 && <p className="rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">You still owe vendors {rupees(vd)}.</p>}
       </div>
     </Sheet>
   );

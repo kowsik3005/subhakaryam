@@ -39,10 +39,10 @@ export function Login({ repo }: { repo: Repository }) {
   return (
     <Center>
       <div className="card w-full max-w-sm animate-in p-7">
-        <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
+        <div className="mb-5 grid h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">
           {mode === "password" ? <KeyRound /> : <Mail />}
         </div>
-        <h1 className="text-2xl font-extrabold">Nandan Events Desk</h1>
+        <h1 className="text-2xl font-semibold">Nandan Events Desk</h1>
 
         {mode === "password" ? (
           <form onSubmit={submitPassword} className="mt-2 grid gap-3">
@@ -101,7 +101,7 @@ export function NotOnTeam({ repo }: { repo: Repository }) {
   return (
     <Center>
       <div className="card max-w-sm p-7">
-        <h1 className="text-xl font-extrabold">This email is not on the team list</h1>
+        <h1 className="text-xl font-semibold">This email is not on the team list</h1>
         <p className="mt-2 text-soft">Ask an owner to add your email to the team_members table in Supabase, then sign in again.</p>
         <Button className="mt-5" variant="line" onClick={() => repo.signOut().then(() => location.reload())}>
           Sign out

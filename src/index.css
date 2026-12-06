@@ -4,46 +4,47 @@
 
 @layer base {
   :root {
-    --bg: 247 242 236; --surface: 255 255 255; --raised: 251 247 243;
-    --ink: 34 20 15; --soft: 118 100 92; --mute: 154 135 126; --line: 234 223 215;
-    --brand: 179 18 46; --brand-soft: 251 233 236; --brand-ink: 150 14 38;
-    --ok: 31 122 58; --ok-soft: 229 244 233;
-    --warn: 138 90 0; --warn-soft: 253 243 220;
-    --bad: 179 18 46; --bad-soft: 251 233 236;
-    --info: 31 95 168; --info-soft: 230 239 250;
+    --bg: 248 248 247; --surface: 255 255 255; --raised: 243 243 241;
+    --ink: 24 24 27; --soft: 82 82 91; --mute: 139 139 147; --line: 228 228 225;
+    --brand: 163 24 50; --brand-soft: 252 239 241; --brand-ink: 138 18 40;
+    --ok: 21 128 61; --ok-soft: 236 248 240;
+    --warn: 161 98 7; --warn-soft: 254 246 226;
+    --bad: 196 30 42; --bad-soft: 254 241 241;
+    --info: 37 99 235; --info-soft: 238 244 255;
+    --series-1: 37 125 224; --series-2: 244 114 48;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: 20 14 13; --surface: 31 23 21; --raised: 39 30 27;
-      --ink: 245 235 228; --soft: 190 170 160; --mute: 140 122 114; --line: 58 45 41;
-      --brand: 236 92 114; --brand-soft: 64 24 31; --brand-ink: 255 170 182;
-      --ok: 104 205 132; --ok-soft: 24 52 33;
-      --warn: 240 190 90; --warn-soft: 58 44 16;
-      --bad: 255 120 140; --bad-soft: 70 24 32;
-      --info: 120 170 240; --info-soft: 22 38 62;
+      --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35;
+      --ink: 237 237 239; --soft: 168 168 176; --mute: 118 118 126; --line: 46 46 51;
+      --brand: 244 104 126; --brand-soft: 58 22 30; --brand-ink: 255 178 190;
+      --ok: 74 210 128; --ok-soft: 18 46 30;
+      --warn: 245 189 70; --warn-soft: 52 39 12;
+      --bad: 248 113 113; --bad-soft: 60 22 24;
+      --info: 110 168 250; --info-soft: 22 34 60; --series-1: 51 140 237; --series-2: 231 102 36;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: 20 14 13; --surface: 31 23 21; --raised: 39 30 27;
-    --ink: 245 235 228; --soft: 190 170 160; --mute: 140 122 114; --line: 58 45 41;
-    --brand: 236 92 114; --brand-soft: 64 24 31; --brand-ink: 255 170 182;
-    --ok: 104 205 132; --ok-soft: 24 52 33;
-    --warn: 240 190 90; --warn-soft: 58 44 16;
-    --bad: 255 120 140; --bad-soft: 70 24 32;
-    --info: 120 170 240; --info-soft: 22 38 62;
+    --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35;
+    --ink: 237 237 239; --soft: 168 168 176; --mute: 118 118 126; --line: 46 46 51;
+    --brand: 244 104 126; --brand-soft: 58 22 30; --brand-ink: 255 178 190;
+    --ok: 74 210 128; --ok-soft: 18 46 30;
+    --warn: 245 189 70; --warn-soft: 52 39 12;
+    --bad: 248 113 113; --bad-soft: 60 22 24;
+    --info: 110 168 250; --info-soft: 22 34 60; --series-1: 51 140 237; --series-2: 231 102 36;
     color-scheme: dark;
   }
-  html, body { @apply bg-bg text-ink font-sans antialiased; -webkit-tap-highlight-color: transparent; }
+  html, body { @apply bg-bg text-ink font-sans antialiased; font-feature-settings: 'cv11', 'ss01'; letter-spacing: -0.006em; -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2.5px solid rgb(var(--info)); outline-offset: 2px; border-radius: 8px; }
   input[type="number"]::-webkit-inner-spin-button { opacity: .4; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line/70 bg-surface shadow-card; }
-  .input { @apply min-h-11 w-full rounded-xl border-[1.5px] border-line bg-surface px-3.5 text-[15px] text-ink transition placeholder:text-mute focus:border-brand focus:outline-none disabled:opacity-60; }
-  .label { @apply grid gap-1.5 text-[13px] font-semibold text-soft; }
+  .card { @apply rounded-xl border border-line bg-surface shadow-card; }
+  .input { @apply min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-ink shadow-[0_1px_1px_rgba(0,0,0,.03)] transition placeholder:text-mute focus:border-ink/40 focus:outline-none focus:ring-4 focus:ring-ink/5 disabled:opacity-60 sm:text-sm; }
+  .label { @apply grid gap-1.5 text-[13px] font-medium text-soft; }
   .tabular { font-variant-numeric: tabular-nums; }
 }

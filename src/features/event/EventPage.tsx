@@ -58,7 +58,7 @@ export default function EventPage() {
     return (
       <div className="p-6">
         <Empty>
-          Event not found. <Link to="/events" className="font-bold text-brand-ink">All events</Link>
+          Event not found. <Link to="/events" className="font-semibold text-brand-ink">All events</Link>
         </Empty>
       </div>
     );
@@ -93,8 +93,8 @@ export default function EventPage() {
           {b.type || "Event"} · {b.date ? fmtShort(b.date) : "Date not set"}
           {venueName(db, b) && ` · ${venueName(db, b)}`}
         </p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{b.customer?.name || "New booking"}</h1>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{b.customer?.name || "New booking"}</h1>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
           {b.status !== "active" ? (
             <span className="rounded-full bg-gold px-3 py-1 text-[#22140f]">{b.status === "finished" ? "Finished" : "Cancelled"}</span>
           ) : (
@@ -113,8 +113,8 @@ export default function EventPage() {
             const cur = i === j.current;
             return (
               <li key={s} className="flex flex-1 flex-col items-center gap-1.5 px-1 text-center">
-                <span className={cx("grid h-7 w-7 place-items-center rounded-full text-xs font-bold", done ? "bg-ok text-white" : cur ? "border-[2.5px] border-brand bg-surface" : "bg-line")}>{done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
-                <span className={cx("text-[11px] font-bold", cur ? "text-brand" : done ? "text-ink" : "text-mute")}>
+                <span className={cx("grid h-7 w-7 place-items-center rounded-full text-xs font-semibold", done ? "bg-ok text-white" : cur ? "border-[2.5px] border-brand bg-surface" : "bg-line")}>{done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
+                <span className={cx("text-[11px] font-semibold", cur ? "text-brand" : done ? "text-ink" : "text-mute")}>
                   <span className="lg:hidden">{STEPS_SHORT[i]}</span>
                   <span className="hidden lg:inline">{s}</span>
                 </span>
@@ -128,7 +128,7 @@ export default function EventPage() {
       <div className="sticky top-0 z-20 mx-4 overflow-x-auto bg-page/95 py-2 backdrop-blur sm:mx-6">
         <div className="flex min-w-max gap-2">
           {JUMP_LINKS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-bold text-soft shadow-card hover:text-ink">
+            <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-soft shadow-card hover:text-ink">
               {label}
             </a>
           ))}
@@ -138,9 +138,9 @@ export default function EventPage() {
       <div className="grid gap-4 px-4 pt-2 sm:px-6 lg:grid-cols-[1.25fr_1fr]">
         <div className="grid grid-cols-1 content-start gap-4">
           {next.button && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#22140f] p-4 text-white shadow-pop sm:p-5">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#22140f] p-4 text-white shadow-pop sm:p-5">
               <div className="min-w-0 flex-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-gold">Your next step</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-gold">Your next step</span>
                 <b className="mt-0.5 block text-lg">{next.title}</b>
               </div>
               <Button variant="gold" onClick={() => run(b, next, openFor)}>
@@ -273,7 +273,7 @@ export default function EventPage() {
                     </Pill>
                   </div>
                 ))}
-                {planSum !== T && <p className="mt-2 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">Plan adds up to {rupees(planSum)}, total is {rupees(T)}. Edit the plan.</p>}
+                {planSum !== T && <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Plan adds up to {rupees(planSum)}, total is {rupees(T)}. Edit the plan.</p>}
               </>
             ) : (
               <Button variant="line" wide onClick={() => setOpen({ kind: "plan" })}>
@@ -340,7 +340,7 @@ export default function EventPage() {
                 </div>
               )}
             </div>
-            <div className="mt-4 rounded-xl bg-ok-soft px-3.5 py-3">
+            <div className="mt-4 rounded-lg bg-ok-soft px-3.5 py-3">
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-semibold text-ok">Profit so far (collected − paid out)</span>
                 <b className="tabular text-xl text-ok">{rupees(got - (vendorCost(b) - vdue))}</b>
@@ -355,7 +355,7 @@ export default function EventPage() {
           <Card id="agreement" title="Agreement">
             <p className="mb-3 text-sm text-soft">{b.agreement?.signedAt ? `Signed on ${fmtDate(b.agreement.signedAt)}` : b.agreement?.sentAt ? `Sent on ${fmtDate(b.agreement.sentAt)} · waiting for signature` : "Not sent yet"}</p>
             {b.agreement?.sentTotal != null && b.agreement.sentTotal !== T && (
-              <p className="mb-3 rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">
+              <p className="mb-3 rounded-lg bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn">
                 Price changed since sent: {rupees(b.agreement.sentTotal)} → {rupees(T)}. The customer sees this same comparison on their tracking page — resend the agreement so the paperwork matches too.
               </p>
             )}

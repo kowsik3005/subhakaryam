@@ -30,7 +30,7 @@ const STEPS = ["Customer", "Event", "Functions", "Services", "Payment plan", "Re
 const WHOLE = "Whole event";
 const H = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) => (
   <div className="mb-5">
-    <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{children}</h1>
+    <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{children}</h1>
     {sub && <p className="mt-1 text-soft">{sub}</p>}
   </div>
 );
@@ -149,7 +149,7 @@ export default function NewBooking() {
             <span key={s} title={s} className={cx("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-brand" : "bg-line")} />
           ))}
         </div>
-        <span className="text-sm font-bold text-soft">
+        <span className="text-sm font-semibold text-soft">
           {step + 1} of {STEPS.length}
         </span>
       </div>
@@ -161,7 +161,7 @@ export default function NewBooking() {
           {fnNames.length > 0 && ` · ${fnNames.join(", ")}`}
         </p>
       )}
-      {enquiry && step === 0 && <p className="mb-4 rounded-xl bg-info-soft px-3.5 py-2.5 text-sm font-semibold text-info">Starting from a website enquiry. Details are filled in for you.</p>}
+      {enquiry && step === 0 && <p className="mb-4 rounded-lg bg-info-soft px-3.5 py-2.5 text-sm font-semibold text-info">Starting from a website enquiry. Details are filled in for you.</p>}
 
       <div key={step} className="animate-in">
         {step === 0 && (
@@ -253,7 +253,7 @@ export default function NewBooking() {
                       {rows.map(({ it, k }) => (
                         <div key={k} className="grid grid-cols-[1fr_60px_120px_auto] items-center gap-2">
                           {it.hallId ? (
-                            <span className="flex min-h-11 items-center gap-2 rounded-xl bg-info-soft px-3 text-sm font-semibold text-info">
+                            <span className="flex min-h-11 items-center gap-2 rounded-lg bg-info-soft px-3 text-sm font-semibold text-info">
                               <Building2 className="h-4 w-4 flex-none" /> <span className="truncate">{db.halls[it.hallId]?.name}</span>
                             </span>
                           ) : (
@@ -261,7 +261,7 @@ export default function NewBooking() {
                           )}
                           <Input type="number" min={0} step="any" value={it.qty} aria-label="Quantity" onChange={(e) => setLine(k, { qty: Number(e.target.value) })} />
                           <Input type="number" min={0} value={it.rate || ""} placeholder="₹ each" aria-label="Price each" onChange={(e) => setLine(k, { rate: Number(e.target.value) })} />
-                          <button type="button" aria-label="Remove" onClick={() => set({ items: d.items.filter((_, j) => j !== k) })} className="grid h-11 w-11 place-items-center rounded-xl text-mute hover:bg-bad-soft hover:text-bad">
+                          <button type="button" aria-label="Remove" onClick={() => set({ items: d.items.filter((_, j) => j !== k) })} className="grid h-11 w-11 place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad">
                             <X className="h-4 w-4" />
                           </button>
                         </div>
@@ -307,7 +307,7 @@ export default function NewBooking() {
                 );
               })}
               <DataList id="svc-list" options={catalogue.map((c) => c.name)} />
-              <div className="rounded-xl bg-ok-soft px-3.5 py-2.5 font-bold text-ok">Total {rupees(sub)}</div>
+              <div className="rounded-lg bg-ok-soft px-3.5 py-2.5 font-semibold text-ok">Total {rupees(sub)}</div>
             </div>
           </>
         )}
@@ -345,7 +345,7 @@ export default function NewBooking() {
                 if (!rows.length && g === WHOLE) return null;
                 return (
                   <div key={g} className="px-3 py-2.5">
-                    <div className="flex justify-between font-bold">
+                    <div className="flex justify-between font-semibold">
                       <span>
                         {g === WHOLE ? (fnNames.length ? "Whole event" : "Services") : g}
                         {g !== WHOLE && <span className="ml-2 text-xs font-semibold text-soft">{fmtShort(dateOf(g))} · {fnOf(g)?.time || "time not set"} · {guestsOf(g) || "?"} guests</span>}
@@ -371,7 +371,7 @@ export default function NewBooking() {
                   <span>- {rupees(d.discount)}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-4 px-3 py-3 text-base font-extrabold">
+              <div className="flex justify-between gap-4 px-3 py-3 text-base font-semibold">
                 <span>Total</span>
                 <span className="tabular">{rupees(total)}</span>
               </div>

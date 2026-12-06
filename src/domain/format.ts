@@ -3,9 +3,15 @@ import type { ISODate } from "./types";
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 /** ₹1,23,456 */
-export const rupees = (n: number | string | undefined | null): string => "₹" + inr.format(Math.round(Number(n) || 0));
+export const rupees = (n: number | string | undefined | null): string => {
+  const v = Math.round(Number(n) || 0);
+  return (v < 0 ? "−₹" : "₹") + inr.format(Math.abs(v));
+};
 /** "Rs. 1,23,456" for PDFs, whose base fonts lack the ₹ glyph. */
-export const rupeesPlain = (n: number | string | undefined | null): string => "Rs. " + inr.format(Math.round(Number(n) || 0));
+export const rupeesPlain = (n: number | string | undefined | null): string => {
+  const v = Math.round(Number(n) || 0);
+  return (v < 0 ? "- Rs. " : "Rs. ") + inr.format(Math.abs(v));
+};
 
 /** Today's local calendar date as YYYY-MM-DD. */
 export function today(now: Date = new Date()): ISODate {

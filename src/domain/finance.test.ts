@@ -18,18 +18,26 @@ const exp = (amount: number, status: Expense["status"] = "paid", bookingId = "b"
 describe("eventFinance", () => {
   it("matches the brief's worked example: ₹1,00,000 event, ₹60,000 costs, ₹40,000 expected profit", () => {
     const b = booking([item("Decoration", 40000, 20000, "v1"), item("Catering", 40000, 25000, "v2"), item("Photography", 20000, 10000, "v3")]);
-    const f = eventFinance(b, [pay(30000, "advance")], [], [exp(3000), exp(2000, "unpaid")]);
+    const f = eventFinance(b, [pay(30000, "advance")], [], [exp(3000), exp(2000, "unpaid")], "2026-12-06");
     expect(f.contract).toBe(100000);
     expect(f.received).toBe(30000);
     expect(f.clientBalance).toBe(70000);
     expect(f.vendorAgreed).toBe(55000);
     expect(f.expectedCost).toBe(60000);
     expect(f.expectedProfit).toBe(40000);
-    expect(f.actualProfit).toBe(40000);
+    // Upcoming: nothing earned yet, even though the expected profit is ₹40,000.
+    expect(f.realized).toBe(false);
+    expect(f.actualProfit).toBe(0);
     expect(f.margin).toBe(40);
     expect(f.vendorBalance).toBe(55000);
     expect(f.payable).toBe(57000);
     expect(f.cashPosition).toBe(27000);
+
+    // Once the event has taken place the same figures become earned profit.
+    const after = eventFinance(b, [pay(30000, "advance")], [], [exp(3000), exp(2000, "unpaid")], "2026-12-21");
+    expect(after.realized).toBe(true);
+    expect(after.actualProfit).toBe(40000);
+    expect(after.actualMargin).toBe(40);
   });
 
   it("reproduces the live Ajay brothers event, including overpaid vendors", () => {
@@ -54,7 +62,7 @@ describe("eventFinance", () => {
   });
 
   it("keeps estimates out of actual profit but in expected profit", () => {
-    const f = eventFinance(booking([item("Hall", 50000, 30000, "v1")]), [], [], [exp(5000, "estimate"), exp(1000, "paid")]);
+    const f = eventFinance(booking([item("Hall", 50000, 30000, "v1")], { eventDone: true }), [], [], [exp(5000, "estimate"), exp(1000, "paid")]);
     expect(f.expectedProfit).toBe(14000);
     expect(f.actualProfit).toBe(19000);
   });
@@ -125,6 +133,9 @@ describe("businessFinance and monthly", () => {
     expect(t.overhead).toBe(200);
     expect(t.expectedCost).toBe(6700);
     expect(t.expectedProfit).toBe(3300);
+    // The event (20 Dec) hasn't happened on 6 Dec: only general expenses are realised.
+    expect(businessFinance(db(), undefined, "2026-12-06").actualProfit).toBe(-200);
+    expect(businessFinance(db(), undefined, "2026-12-21").actualProfit).toBe(3300);
     expect(t.cashOut).toBe(1700);
     expect(t.cashPosition).toBe(2300);
   });

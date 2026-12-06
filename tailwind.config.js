@@ -18,11 +18,13 @@ export default {
         bad: { DEFAULT: v("bad"), soft: v("bad-soft") },
         info: { DEFAULT: v("info"), soft: v("info-soft") },
         gold: "#f4b400",
+        s1: v("series-1"),
+        s2: v("series-2"),
       },
-      fontFamily: { sans: ["Manrope", "system-ui", "sans-serif"], display: ["Fraunces", "Georgia", "serif"] },
+      fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"], display: ["Inter", "system-ui", "sans-serif"] },
       boxShadow: {
-        card: "0 1px 2px rgba(40,20,10,.05), 0 4px 16px -4px rgba(40,20,10,.08)",
-        pop: "0 8px 40px -8px rgba(40,20,10,.35)",
+        card: "0 1px 2px rgba(16,16,20,.04)",
+        pop: "0 16px 48px -12px rgba(16,16,20,.28), 0 2px 6px rgba(16,16,20,.06)",
       },
       keyframes: {
         in: { from: { opacity: "0", transform: "translateY(6px)" }, to: { opacity: "1", transform: "none" } },

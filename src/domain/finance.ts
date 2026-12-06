@@ -4,14 +4,17 @@
  *
  * The three profit figures, in plain words:
  *  - Expected profit = contract value − everything we expect to spend, estimates included.
- *  - Actual profit   = contract value − costs that are real (agreed vendor bills and recorded
- *                      expenses), with estimates left out.
+ *  - Actual profit   = recognised revenue − costs actually incurred (agreed vendor bills and
+ *                      recorded expenses, estimates left out). Revenue is recognised once the
+ *                      event has taken place (or closed); until then actual profit is 0 and
+ *                      `realized` is false, so an upcoming event never shows "profit earned".
  *  - Cash position   = money received − money paid out. This is cash in hand, not profit.
  *
  * Vendor and hall bills come only from the event's services (what we agreed to pay) and
  * vendor payments (what we paid). Other spending (transport, fuel, food…) comes only from
  * expenses. Nothing is counted in both places.
  */
+import { today } from "./format";
 import { lineTotal } from "./money";
 import type { Booking, DB, Expense, LineItem, Payment, VendorPayment } from "./types";
 
@@ -69,9 +72,14 @@ export interface EventFinance {
   expectedCost: number;
   actualCost: number;
   expectedProfit: number;
+  /** Profit earned so far: 0 until the event has taken place. */
   actualProfit: number;
+  /** The event has happened or closed, so its revenue counts as earned. */
+  realized: boolean;
   /** Expected profit as a % of contract value; 0 when there is no contract value. */
   margin: number;
+  /** Actual profit as a % of contract value, once realized. */
+  actualMargin: number;
 
   cashIn: number;
   cashOut: number;
@@ -87,7 +95,7 @@ function vendorKey(i: LineItem): { id: string; kind: "vendor" | "hall" } | null 
   return i.vendorId && i.vendorId !== "self" ? { id: i.vendorId, kind: "vendor" } : null;
 }
 
-export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorPayment[], expenses: Expense[]): EventFinance {
+export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorPayment[], expenses: Expense[], on: string = today()): EventFinance {
   const pays = payments.filter((p) => p.bookingId === b.id);
   const vpays = vpayments.filter((p) => p.bookingId === b.id);
   const exps = expenses.filter((e) => e.bookingId === b.id);
@@ -137,6 +145,9 @@ export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorP
   const actualCostP = vendorCostP + inHouseP + unpaidP + paidExpP;
   const expectedCostP = actualCostP + unassignedP + estP;
   const cashOutP = paidSum + paidExpP;
+  const final = cancelled || b.status === "finished" || !!b.eventDone;
+  const realized = final || (!!b.date && b.date < on);
+  const actualProfitP = realized ? contractP - actualCostP : 0;
 
   return {
     services: toR(servicesP),
@@ -160,18 +171,20 @@ export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorP
     expectedCost: toR(expectedCostP),
     actualCost: toR(actualCostP),
     expectedProfit: toR(contractP - expectedCostP),
-    actualProfit: toR(contractP - actualCostP),
+    actualProfit: toR(actualProfitP),
+    realized,
     margin: contractP > 0 ? Math.round(((contractP - expectedCostP) / contractP) * 1000) / 10 : 0,
+    actualMargin: realized && contractP > 0 ? Math.round((actualProfitP / contractP) * 1000) / 10 : 0,
     cashIn: toR(receivedP),
     cashOut: toR(cashOutP),
     cashPosition: toR(receivedP - cashOutP),
     payable: toR(vendors.reduce((s, v) => s + toP(v.balance), 0) + unpaidP),
-    final: cancelled || b.status === "finished" || !!b.eventDone,
+    final,
   };
 }
 
 /** Finance for one booking straight from the in-memory database. */
-export const financeOf = (db: DB, b: Booking): EventFinance => eventFinance(b, Object.values(db.payments), Object.values(db.vpayments), Object.values(db.expenses));
+export const financeOf = (db: DB, b: Booking, on?: string): EventFinance => eventFinance(b, Object.values(db.payments), Object.values(db.vpayments), Object.values(db.expenses), on);
 
 export type PaymentStatus = "paid" | "partial" | "unpaid" | "overpaid" | "none";
 export function paymentStatus(f: Pick<EventFinance, "contract" | "received">): PaymentStatus {
@@ -197,7 +210,12 @@ export interface BusinessFinance {
   expectedCost: number;
   actualCost: number;
   expectedProfit: number;
+  /** Profit earned on events that have taken place, minus general expenses. */
   actualProfit: number;
+  /** Events counted in actualProfit. */
+  realizedEvents: number;
+  /** Contract value of events that have taken place. */
+  realizedRevenue: number;
   cashIn: number;
   cashOut: number;
   cashPosition: number;
@@ -205,10 +223,10 @@ export interface BusinessFinance {
 }
 
 /** Totals across every confirmed (non-draft) event, plus general business expenses. */
-export function businessFinance(db: DB, keep: (b: Booking) => boolean = () => true): BusinessFinance {
+export function businessFinance(db: DB, keep: (b: Booking) => boolean = () => true, on?: string): BusinessFinance {
   const rows = Object.values(db.bookings)
     .filter((b) => !b.draft && keep(b))
-    .map((b) => financeOf(db, b));
+    .map((b) => financeOf(db, b, on));
   const general = Object.values(db.expenses).filter((e) => !e.bookingId && e.status !== "estimate");
   const overheadP = sumP(general, (e) => e.amount);
   const overheadPaidP = sumP(general.filter((e) => e.status === "paid"), (e) => e.amount);
@@ -232,7 +250,9 @@ export function businessFinance(db: DB, keep: (b: Booking) => boolean = () => tr
     expectedCost: toR(expectedCost),
     actualCost: toR(actualCost),
     expectedProfit: toR(contract - expectedCost),
-    actualProfit: toR(contract - actualCost),
+    actualProfit: toR(t((r) => r.actualProfit) - overheadP),
+    realizedEvents: rows.filter((r) => r.realized).length,
+    realizedRevenue: toR(t((r) => (r.realized ? r.contract : 0))),
     cashIn: toR(cashIn),
     cashOut: toR(cashOut),
     cashPosition: toR(cashIn - cashOut),
@@ -280,11 +300,18 @@ export function monthly(db: DB, months: string[]): MonthRow[] {
 
 /** The last n calendar months ending with the given month, oldest first. */
 export function lastMonths(n: number, end: string): string[] {
-  const [y, mo] = end.split("-").map(Number);
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(y, mo - 1 - (n - 1 - i), 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
+  return monthRange(end, -(n - 1), 0);
+}
+
+/** Months from `from` to `to` offsets around a YYYY-MM month, oldest first. */
+export function monthRange(around: string, from: number, to: number): string[] {
+  const [y, mo] = around.split("-").map(Number);
+  const out: string[] = [];
+  for (let i = from; i <= to; i++) {
+    const d = new Date(y, mo - 1 + i, 1);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
 }
 
 export const signedAmount = signed;

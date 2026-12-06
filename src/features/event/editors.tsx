@@ -9,7 +9,7 @@ import { Button, Chip, DataList, Empty, Field, Input, Option, cx } from "../../u
 
 function RowX({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label="Remove" className="grid h-11 w-11 flex-none place-items-center rounded-xl text-mute hover:bg-bad-soft hover:text-bad">
+    <button type="button" onClick={onClick} aria-label="Remove" className="grid h-11 w-11 flex-none place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad">
       <X className="h-4 w-4" />
     </button>
   );
@@ -21,7 +21,7 @@ export function FunctionsEditor({ value, onChange, defaultDate }: { value: Event
   return (
     <div className="grid gap-3">
       {value.map((f, i) => (
-        <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-line p-2.5 sm:grid-cols-[1.3fr_1fr_.8fr_.7fr_auto] sm:border-0 sm:p-0">
+        <div key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-line p-2.5 sm:grid-cols-[1.3fr_1fr_.8fr_.7fr_auto] sm:border-0 sm:p-0">
           <Input value={f.name} onChange={(e) => set(i, "name", e.target.value)} list="fn-suggest" placeholder="Function name" aria-label="Function name" />
           <RowX onClick={() => onChange(value.filter((_, j) => j !== i))} />
           <Input type="date" value={f.date} onChange={(e) => set(i, "date", e.target.value)} aria-label="Date" className="sm:order-none" />
@@ -57,7 +57,7 @@ export function PlanEditor({ total, eventDate, value, onChange }: { total: numbe
   const set = (i: number, k: keyof Instalment, v: string) => onChange(value.map((r, j) => (j === i ? { ...r, [k]: k === "amount" ? Number(v) || 0 : v } : r)));
   return (
     <div className="grid gap-3">
-      <div className={cx("rounded-xl px-3.5 py-2.5 text-sm font-semibold", sum === total ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>
+      <div className={cx("rounded-lg px-3.5 py-2.5 text-sm font-semibold", sum === total ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn")}>
         {sum === total ? `Plan adds up to the total ${rupees(total)}` : `Plan ${rupees(sum)} · total ${rupees(total)} · ${sum < total ? `short by ${rupees(total - sum)}` : `over by ${rupees(sum - total)}`}`}
       </div>
       <div className="flex flex-wrap gap-2">

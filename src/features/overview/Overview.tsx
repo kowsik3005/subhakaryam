@@ -1,0 +1,386 @@
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, HandCoins, Lightbulb, Receipt } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { activeBookings, list } from "../../data/selectors";
+import { useStore } from "../../data/store";
+import { businessFinance, financeOf, monthRange, monthly, type EventFinance } from "../../domain/finance";
+import { daysUntil, fmtShort, rupees, today } from "../../domain/format";
+import { KIND_LABEL } from "../../domain/constants";
+import type { Booking, DB } from "../../domain/types";
+import { PageHead } from "../../layout/Shell";
+import { MonthlyChart } from "../../ui/charts";
+import { Button, Card, Chip, Empty, Progress, cx } from "../../ui/kit";
+import { useQuick } from "../quick/QuickActions";
+import { bookingInfo, useRunAction } from "../shared";
+
+const TONE_DOT = { brand: "bg-brand", info: "bg-info", success: "bg-ok", danger: "bg-bad", warn: "bg-warn" } as const;
+
+type Period = "all" | "year" | "month";
+const PERIODS: { id: Period; label: string }[] = [
+  { id: "all", label: "All events" },
+  { id: "year", label: "This year" },
+  { id: "month", label: "This month" },
+];
+
+export function Overview() {
+  const { db, me, member, canMoney } = useStore();
+  const quick = useQuick();
+  const nav = useNavigate();
+  const run = useRunAction();
+  const [period, setPeriod] = useState<Period>("all");
+  const now = today();
+  const keep = (b: Booking) => (period === "all" ? true : period === "year" ? b.date.startsWith(now.slice(0, 4)) : b.date.startsWith(now.slice(0, 7)));
+  const bf = useMemo(() => businessFinance(db, keep), [db, period]); // eslint-disable-line react-hooks/exhaustive-deps
+  const months = useMemo(() => monthly(db, monthRange(now.slice(0, 7), -3, 3)), [db, now]);
+  const live = useMemo(() => list(db, "bookings").filter((b) => !b.draft), [db]);
+  const fin = useMemo(() => new Map(live.map((b) => [b.id, financeOf(db, b)])), [db, live]);
+
+  const h = new Date().getHours();
+  const name = (member?.name || me || "").split(" ")[0];
+  const act = activeBookings(db).filter((b) => !b.draft);
+  const upcoming = act.filter((b) => !b.date || b.date >= now).slice(0, 6);
+  const actions = act.map((b) => ({ b, ...bookingInfo(db, b) })).filter((x) => x.next.button);
+  const drafts = list(db, "bookings").filter((b) => b.draft && b.status !== "cancelled");
+
+  return (
+    <div className="animate-in">
+      <PageHead
+        kicker={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        title={`Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"}${name ? `, ${name}` : ""}`}
+        sub={actions.length ? `${actions.length} event${actions.length > 1 ? "s" : ""} need${actions.length > 1 ? "" : "s"} attention.` : "Everything is on track."}
+        action={
+          <div className={cx("grid w-full gap-2 sm:flex sm:w-auto", canMoney ? "grid-cols-3" : "grid-cols-1")}>
+            <Button variant="line" className="px-2" onClick={() => nav("/new")}>
+              <CalendarPlus /> <span className="sm:hidden">Event</span>
+              <span className="hidden sm:inline">New event</span>
+            </Button>
+            {canMoney && (
+              <>
+                <Button variant="line" className="px-2" onClick={() => quick.open("expense")}>
+                  <Receipt /> <span className="sm:hidden">Expense</span>
+                  <span className="hidden sm:inline">Add expense</span>
+                </Button>
+                <Button className="px-2" onClick={() => quick.open("payment")}>
+                  <HandCoins /> <span className="sm:hidden">Payment</span>
+                  <span className="hidden sm:inline">Record payment</span>
+                </Button>
+              </>
+            )}
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-6">
+        {PERIODS.map((p) => (
+          <Chip key={p.id} active={period === p.id} onClick={() => setPeriod(p.id)}>
+            {p.label}
+          </Chip>
+        ))}
+        <span className="text-[13px] text-mute">
+          {bf.events} event{bf.events === 1 ? "" : "s"}
+          {drafts.length > 0 && ` · ${drafts.length} draft${drafts.length > 1 ? "s" : ""} not counted`}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-3">
+        <StatGroup title="Client money">
+          <Stat label="Total revenue" value={bf.contract} hint="Agreed value of all events" />
+          <Stat label="Amount received" value={bf.received} hint={bf.contract ? `${Math.round((bf.received / bf.contract) * 100)}% collected` : "From clients"} tone="ok" />
+          <Stat label="Outstanding from clients" value={bf.clientBalance} hint="Still to collect" tone={bf.clientBalance > 0 ? "warn" : undefined} to="/finance?tab=receivables" />
+        </StatGroup>
+        <StatGroup title="Costs">
+          <Stat label="Vendor commitments" value={bf.vendorAgreed} hint={`${rupees(bf.vendorBalance)} still to pay`} to="/finance?tab=payables" />
+          <Stat label="Actual expenses" value={bf.cashOut} hint="Paid out: vendors + expenses" />
+          <Stat label="Overhead" value={bf.overhead} hint="General costs, not tied to an event" />
+        </StatGroup>
+        <StatGroup title="Profit">
+          <Stat label="Expected profit" value={bf.expectedProfit} hint={bf.contract ? `${Math.round((bf.expectedProfit / bf.contract) * 1000) / 10}% margin · revenue − all planned costs` : "Revenue − all planned costs"} strong />
+          <Stat label="Realized profit" value={bf.actualProfit} hint={`From ${bf.realizedEvents} event${bf.realizedEvents === 1 ? "" : "s"} already held, after overhead`} strong />
+          <Stat label="Cash in hand from events" value={bf.cashPosition} hint="Received − paid out. Not profit." />
+        </StatGroup>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="Pending actions" action={actions.length > 6 && <Link to="/tasks" className="text-[13px] font-medium text-soft hover:text-ink">See all</Link>}>
+          {actions.length ? (
+            <div className="-my-1 divide-y divide-line">
+              {actions.slice(0, 6).map(({ b, next }) => (
+                <div key={b.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                  <span className={cx("h-2 w-2 flex-none rounded-full", TONE_DOT[next.tone])} />
+                  <div className="min-w-0 flex-1">
+                    <b className="block text-sm font-medium">{next.title}</b>
+                    <Link to={`/event/${b.id}`} className="block truncate text-[13px] text-soft hover:text-ink">
+                      {b.customer?.name} · {b.type}
+                      {b.date ? ` · ${fmtShort(b.date)}` : ""}
+                    </Link>
+                  </div>
+                  <Button variant="line" size="sm" onClick={() => run(b, next)}>
+                    {next.button}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty>Nothing waiting on you.</Empty>
+          )}
+        </Card>
+
+        <Card title="Upcoming events" action={<Link to="/events" className="text-[13px] font-medium text-soft hover:text-ink">All events</Link>}>
+          {upcoming.length ? (
+            <div className="-my-1 divide-y divide-line">
+              {upcoming.map((b) => (
+                <UpcomingRow key={b.id} b={b} f={fin.get(b.id)!} />
+              ))}
+            </div>
+          ) : (
+            <Empty>
+              No upcoming events.{" "}
+              <Link to="/new" className="font-medium text-ink underline">
+                Create one
+              </Link>
+            </Empty>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="Business performance">
+          <p className="-mt-2 mb-3 text-[13px] text-mute">Revenue and costs by the month the event is held, 3 months back and 3 ahead.</p>
+          <MonthlyChart rows={months} />
+        </Card>
+        <Card title="Quick insights">
+          <Insights db={db} fin={fin} />
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="Event profitability" action={<Link to="/reports" className="text-[13px] font-medium text-soft hover:text-ink">Reports</Link>}>
+          <EventProfit db={db} fin={fin} />
+        </Card>
+        <Card title="Recent transactions" action={<Link to="/finance?tab=transactions" className="text-[13px] font-medium text-soft hover:text-ink">Ledger</Link>}>
+          <Recent db={db} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function StatGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="card overflow-hidden">
+      <h2 className="border-b border-line px-4 py-2.5 text-[12px] font-medium uppercase tracking-wide text-mute">{title}</h2>
+      <div className="divide-y divide-line">{children}</div>
+    </section>
+  );
+}
+
+function Stat({ label, value, hint, tone, strong, to }: { label: string; value: number; hint?: string; tone?: "ok" | "warn"; strong?: boolean; to?: string }) {
+  const body = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] text-soft">{label}</span>
+        {hint && <span className="block truncate text-xs text-mute">{hint}</span>}
+      </span>
+      <b className={cx("tabular whitespace-nowrap font-semibold tracking-tight", strong ? "text-xl" : "text-lg", value < 0 ? "text-bad" : tone === "ok" ? "text-ok" : tone === "warn" ? "text-warn" : "text-ink")}>{rupees(value)}</b>
+      {to && <ChevronRight className="h-4 w-4 flex-none text-mute" />}
+    </>
+  );
+  const cls = "flex items-center gap-3 px-4 py-3";
+  return to ? (
+    <Link to={to} className={cx(cls, "transition hover:bg-raised/60")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function UpcomingRow({ b, f }: { b: Booking; f: EventFinance }) {
+  const n = daysUntil(b.date);
+  const pct = f.contract ? (f.received / f.contract) * 100 : 0;
+  return (
+    <Link to={`/event/${b.id}`} className="flex items-center gap-3 py-2.5 transition hover:opacity-80">
+      <span className="grid w-11 flex-none place-items-center rounded-lg border border-line py-1 text-center leading-tight">
+        {b.date ? (
+          <>
+            <span className="text-[10px] font-medium uppercase text-mute">{new Date(`${b.date}T00:00:00`).toLocaleDateString("en-IN", { month: "short" })}</span>
+            <span className="text-[15px] font-semibold">{b.date.slice(8)}</span>
+          </>
+        ) : (
+          <span className="py-1 text-[10px] text-mute">No date</span>
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-sm font-medium">{b.title || b.customer?.name}</b>
+        <span className="block truncate text-xs text-soft">
+          {b.type}
+          {n != null && n >= 0 ? ` · ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`}` : ""}
+        </span>
+        <Progress value={pct} tone="ok" className="mt-1.5" />
+      </span>
+      <span className="text-right">
+        <b className="tabular block text-sm font-semibold">{rupees(f.received)}</b>
+        <span className="tabular block text-xs text-mute">of {rupees(f.contract)}</span>
+      </span>
+    </Link>
+  );
+}
+
+function EventProfit({ db, fin }: { db: DB; fin: Map<string, EventFinance> }) {
+  const rows = [...fin.entries()]
+    .map(([id, f]) => ({ b: db.bookings[id], f }))
+    .filter((r) => r.b && r.b.status !== "cancelled" && r.f.contract > 0)
+    .sort((a, b) => (b.b.date || "").localeCompare(a.b.date || ""))
+    .slice(0, 8);
+  if (!rows.length) return <Empty>Profit per event shows here once events have prices.</Empty>;
+  return (
+    <div className="-mx-4 overflow-x-auto sm:-mx-5">
+      <table className="w-full min-w-[480px] text-sm">
+        <thead className="text-left text-xs text-mute">
+          <tr>
+            <th className="px-4 py-1.5 font-medium sm:px-5">Event</th>
+            <th className="py-1.5 text-right font-medium">Revenue</th>
+            <th className="py-1.5 text-right font-medium">Costs</th>
+            <th className="py-1.5 text-right font-medium">Profit</th>
+            <th className="px-4 py-1.5 text-right font-medium sm:px-5">Margin</th>
+          </tr>
+        </thead>
+        <tbody className="tabular">
+          {rows.map(({ b, f }) => (
+            <tr key={b.id} className="border-t border-line">
+              <td className="max-w-[180px] px-4 py-2 sm:px-5">
+                <Link to={`/event/${b.id}`} className="block truncate font-medium hover:underline">
+                  {b.title || b.customer.name}
+                </Link>
+                <span className="block text-xs text-mute">
+                  {b.date ? fmtShort(b.date) : "No date"} · {f.realized ? "actual" : "expected"}
+                </span>
+              </td>
+              <td className="py-2 text-right">{rupees(f.contract)}</td>
+              <td className="py-2 text-right">{rupees(f.realized ? f.actualCost : f.expectedCost)}</td>
+              <td className={cx("py-2 text-right font-semibold", (f.realized ? f.actualProfit : f.expectedProfit) < 0 && "text-bad")}>{rupees(f.realized ? f.actualProfit : f.expectedProfit)}</td>
+              <td className="px-4 py-2 text-right text-soft sm:px-5">{f.realized ? f.actualMargin : f.margin}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface Tx {
+  id: string;
+  date: string;
+  at: string;
+  dir: "in" | "out";
+  amount: number;
+  title: string;
+  sub: string;
+  bookingId: string;
+}
+
+export function transactions(db: DB): Tx[] {
+  const ev = (id: string) => db.bookings[id];
+  const evName = (id: string) => (ev(id) ? `${ev(id).customer.name} · ${ev(id).type}` : "General");
+  const rows: Tx[] = [];
+  for (const p of Object.values(db.payments)) {
+    if (ev(p.bookingId)?.draft) continue;
+    const refund = p.kind === "refund";
+    rows.push({ id: p.id, date: p.date, at: p.at, dir: refund ? "out" : "in", amount: p.amount, title: refund ? `Refund to ${ev(p.bookingId)?.customer.name || "client"}` : `${KIND_LABEL[p.kind] || "Payment"} from ${ev(p.bookingId)?.customer.name || "client"}`, sub: `${p.mode}${p.receiptNo ? ` · ${p.receiptNo}` : ""}`, bookingId: p.bookingId });
+  }
+  for (const p of Object.values(db.vpayments)) {
+    if (ev(p.bookingId)?.draft) continue;
+    const who = (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
+    const back = p.kind === "refund";
+    rows.push({ id: p.id, date: p.date, at: p.at, dir: back ? "in" : "out", amount: p.amount, title: back ? `Refund from ${who}` : `Paid ${who}`, sub: evName(p.bookingId), bookingId: p.bookingId });
+  }
+  for (const e of Object.values(db.expenses)) {
+    if (e.status !== "paid" || (e.bookingId && ev(e.bookingId)?.draft)) continue;
+    rows.push({ id: e.id, date: e.date, at: e.at, dir: "out", amount: e.amount, title: e.title || e.category, sub: `${e.category} · ${evName(e.bookingId)}`, bookingId: e.bookingId });
+  }
+  return rows.sort((a, b) => b.date.localeCompare(a.date) || (b.at || "").localeCompare(a.at || ""));
+}
+
+function Recent({ db }: { db: DB }) {
+  const rows = transactions(db).slice(0, 7);
+  if (!rows.length) return <Empty>Payments and expenses appear here as you record them.</Empty>;
+  return (
+    <div className="-my-1 divide-y divide-line">
+      {rows.map((t) => {
+        const inner = (
+          <>
+            <span className={cx("grid h-7 w-7 flex-none place-items-center rounded-md", t.dir === "in" ? "bg-ok-soft text-ok" : "bg-raised text-soft")}>
+              {t.dir === "in" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-sm font-medium">{t.title}</b>
+              <span className="block truncate text-xs text-mute">
+                {fmtShort(t.date)} · {t.sub}
+              </span>
+            </span>
+            <b className={cx("tabular whitespace-nowrap text-sm font-semibold", t.dir === "in" ? "text-ok" : "text-ink")}>
+              {t.dir === "in" ? "+" : "−"}
+              {rupees(t.amount)}
+            </b>
+          </>
+        );
+        return t.bookingId ? (
+          <Link key={t.id} to={`/event/${t.bookingId}`} className="flex items-center gap-3 py-2 hover:opacity-80">
+            {inner}
+          </Link>
+        ) : (
+          <div key={t.id} className="flex items-center gap-3 py-2">
+            {inner}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Plain-language observations computed from the records. Each links to where you'd act on it. */
+function Insights({ db, fin }: { db: DB; fin: Map<string, EventFinance> }) {
+  const now = today();
+  const out: { text: string; to: string; warn?: boolean }[] = [];
+  const evs = [...fin.entries()].map(([id, f]) => ({ b: db.bookings[id], f })).filter((r) => r.b && r.b.status !== "cancelled");
+
+  const soonNoAdvance = evs.filter(({ b, f }) => b.status === "active" && b.date >= now && (daysUntil(b.date) ?? 99) <= 21 && f.contract > 0 && f.received <= 0);
+  for (const { b } of soonNoAdvance.slice(0, 2)) out.push({ text: `${b.customer.name}'s ${b.type} is in ${daysUntil(b.date)} days and no advance has been received.`, to: `/event/${b.id}`, warn: true });
+
+  const losing = evs.filter(({ f }) => f.contract > 0 && f.expectedProfit < 0);
+  for (const { b, f } of losing.slice(0, 2)) out.push({ text: `${b.customer.name} · ${b.type} is expected to lose ${rupees(-f.expectedProfit)}. Check vendor prices.`, to: `/event/${b.id}`, warn: true });
+
+  const over = evs.filter(({ f }) => f.vendorOverpaid > 0);
+  if (over.length) out.push({ text: `${over.length} event${over.length > 1 ? "s have" : " has"} vendors paid more than agreed (${rupees(over.reduce((s, r) => s + r.f.vendorOverpaid, 0))} extra). Update the agreed price if the extra was expected.`, to: `/event/${over[0].b.id}?tab=vendors`, warn: true });
+
+  const unpaidBills = Object.values(db.expenses).filter((e) => e.status === "unpaid");
+  if (unpaidBills.length) out.push({ text: `${unpaidBills.length} expense bill${unpaidBills.length > 1 ? "s" : ""} still to pay, ${rupees(unpaidBills.reduce((s, e) => s + e.amount, 0))} in total.`, to: "/finance?tab=payables" });
+
+  const withMargin = evs.filter(({ f }) => f.contract > 0);
+  if (withMargin.length >= 2) {
+    const best = withMargin.reduce((a, b) => (b.f.margin > a.f.margin ? b : a));
+    out.push({ text: `Best margin: ${best.b.customer.name} · ${best.b.type} at ${best.f.margin}%.`, to: `/event/${best.b.id}` });
+  }
+
+  const cat = new Map<string, number>();
+  for (const { b } of evs) for (const i of b.items) if (i.cost > 0) cat.set(i.cat, (cat.get(i.cat) || 0) + i.cost);
+  const top = [...cat.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (top) out.push({ text: `Biggest cost area: ${top[0]} at ${rupees(top[1])} across events.`, to: "/reports" });
+
+  const drafts = Object.values(db.bookings).filter((b) => b.draft && b.status !== "cancelled");
+  if (drafts.length) out.push({ text: `${drafts.length} draft event${drafts.length > 1 ? "s" : ""} waiting to be confirmed.`, to: "/events?status=draft" });
+
+  if (!out.length) return <Empty>Insights appear as you add events, payments and expenses.</Empty>;
+  return (
+    <ul className="-my-1 divide-y divide-line">
+      {out.slice(0, 6).map((x) => (
+        <li key={x.text}>
+          <Link to={x.to} className="flex items-start gap-2.5 py-2.5 text-sm hover:opacity-80">
+            {x.warn ? <AlertTriangle className="mt-0.5 h-4 w-4 flex-none text-warn" /> : <Lightbulb className="mt-0.5 h-4 w-4 flex-none text-mute" />}
+            <span className="flex-1">{x.text}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
