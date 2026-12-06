@@ -4,7 +4,7 @@ import { useStore } from "../../data/store";
 import { DEF_CATS, UNITS, VENDOR_CATEGORIES } from "../../domain/constants";
 import { newId } from "../../domain/planning";
 import type { Hall, Vendor } from "../../domain/types";
-import { Button, ConfirmButton, DataList, Field, Input, Select, Sheet, Textarea } from "../../ui/kit";
+import { Button, CategoryPicker, ConfirmButton, DataList, Field, Input, Select, Sheet, Textarea } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 
 const blankVendor = (): Vendor => ({ id: newId(), name: "", cat: "", phone: "", area: "", rate: 0, unit: "event", score: 0, backup: false, notes: "", contact: "", address: "", payDetails: "" });
@@ -56,7 +56,7 @@ export function VendorSheet({ id, onClose, onSaved }: { id: string; onClose: () 
             <Input autoFocus={!id} value={v.name} onChange={(e) => set({ name: e.target.value })} />
           </Field>
           <Field label="Category">
-            <Input value={v.cat} list="vendor-cats" placeholder="e.g. Decoration" onChange={(e) => set({ cat: e.target.value })} />
+            <CategoryPicker value={v.cat} options={cats} onChange={(cat) => set({ cat })} />
           </Field>
           <Field label="Contact person">
             <Input value={v.contact} onChange={(e) => set({ contact: e.target.value })} />
@@ -100,7 +100,6 @@ export function VendorSheet({ id, onClose, onSaved }: { id: string; onClose: () 
           <Textarea className="min-h-16" value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
         {inUse && <p className="text-xs text-mute">Used on events or payments, so it can't be deleted.</p>}
-        <DataList id="vendor-cats" options={cats} />
         <DataList id="vendor-units" options={UNITS} />
       </div>
     </Sheet>

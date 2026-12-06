@@ -8,7 +8,7 @@ import { lineTotal } from "../../domain/money";
 import { newId } from "../../domain/planning";
 import type { CatalogueItem, Package } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
-import { Button, ConfirmButton, DataList, Empty, Field, Input, Sheet } from "../../ui/kit";
+import { Button, CategoryPicker, ConfirmButton, Empty, Field, Input, Sheet } from "../../ui/kit";
 import { SearchBox, Tabs, useTab } from "../../ui/page";
 import { useToast } from "../../ui/toast";
 
@@ -159,16 +159,15 @@ function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <Input autoFocus={!id} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
         </Field>
         {dup && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">"{dup.name}" is already in your list.</p>}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Category">
-            <Input value={c.cat} list="svc-cats" onChange={(e) => setC({ ...c, cat: e.target.value })} />
+            <CategoryPicker value={c.cat} options={[...DEF_CATS, ...list(db, "catalogue").map((x) => x.cat)]} onChange={(cat) => setC({ ...c, cat })} />
           </Field>
           <Field label="Usual price (₹)">
             <Input type="number" min={0} inputMode="decimal" value={c.rate || ""} onChange={(e) => setC({ ...c, rate: Number(e.target.value) })} />
           </Field>
         </div>
         {inPkg && <p className="text-xs text-mute">Part of a package. Remove it from the package before deleting.</p>}
-        <DataList id="svc-cats" options={[...new Set([...DEF_CATS, ...list(db, "catalogue").map((x) => x.cat)])]} />
       </div>
     </Sheet>
   );

@@ -117,6 +117,42 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx("input pr-8", className)} />;
 export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cx("input min-h-24 py-2.5", className)} />;
 
+const NEW_CAT = "__new__";
+/** A real dropdown of categories (works on every phone), plus "Type a new category…" for anything else. */
+export function CategoryPicker({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+  const opts = [...new Set(options.map((o) => o.trim()).filter(Boolean))];
+  const [typing, setTyping] = useState(false);
+  const custom = typing || (!!value && !opts.includes(value));
+  return (
+    <span className="grid grid-cols-1 gap-2">
+      <Select
+        aria-label="Category"
+        value={custom ? NEW_CAT : value}
+        onChange={(e) => {
+          if (e.target.value === NEW_CAT) {
+            setTyping(true);
+            onChange("");
+          } else {
+            setTyping(false);
+            onChange(e.target.value);
+          }
+        }}
+      >
+        <option value="" disabled>
+          Choose a category
+        </option>
+        {opts.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={NEW_CAT}>+ Type a new category…</option>
+      </Select>
+      {custom && <Input autoFocus={typing} value={value} placeholder="New category name" aria-label="New category name" onChange={(e) => onChange(e.target.value)} />}
+    </span>
+  );
+}
+
 export function DataList({ id, options }: { id: string; options: string[] }) {
   return (
     <datalist id={id}>

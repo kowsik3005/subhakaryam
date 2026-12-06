@@ -10,7 +10,7 @@ import { itemDate, itemGuests, newId, rentNumber, standardRunsheet } from "../..
 import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, Task, TaskPriority, VendorPayment, VendorStatus } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
-import { Button, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
+import { Button, CategoryPicker, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 import { HallPicker, PlanEditor, VendorPicker } from "./editors";
 
@@ -347,7 +347,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
             </Select>
           </Field>
           <Field label="Category">
-            <Input value={i.cat} list="cat-suggest" onChange={(e) => setCategory(e.target.value)} />
+            <CategoryPicker value={i.cat} options={cats} onChange={setCategory} />
           </Field>
         </div>
         <Field label="Service name (type anything)">
@@ -445,7 +445,6 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
           </LinkButton>
         )}
         <DataList id="svc-suggest" options={list(db, "catalogue").map((c) => c.name)} />
-        <DataList id="cat-suggest" options={cats} />
       </div>
     </Sheet>
   );
