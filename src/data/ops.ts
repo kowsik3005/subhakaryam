@@ -170,8 +170,11 @@ export function useOps() {
         // tracking page show the current name and phone.
         for (const b of Object.values(db.bookings)) {
           if (b.clientId !== c.id || b.id === skip) continue;
-          if (b.customer.name === c.name && b.customer.phone === c.phone && (b.customer.address || "") === c.address) continue;
-          await put("bookings", { ...structuredClone(b), customer: { name: c.name, phone: c.phone, address: c.address } }, { quiet: true });
+          // Merge, never replace: keep anything else on the event's snapshot, and keep an address
+          // typed on the event when the client record has none.
+          const customer = { ...b.customer, name: c.name, phone: c.phone, address: c.address || b.customer.address || "" };
+          if (b.customer.name === customer.name && b.customer.phone === customer.phone && (b.customer.address || "") === customer.address) continue;
+          await put("bookings", { ...structuredClone(b), customer }, { quiet: true });
         }
         toast("Client saved");
         return true;
