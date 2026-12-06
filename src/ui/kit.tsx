@@ -91,7 +91,19 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-soft">{children}</div>;
 }
 
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
+/**
+ * A labelled form control. Use `group` when the children are several buttons (chips): a
+ * <label> would swallow their names, so it renders a labelled group instead.
+ */
+export function Field({ label, hint, children, className, group }: { label: string; hint?: string; children: ReactNode; className?: string; group?: boolean }) {
+  if (group)
+    return (
+      <div role="group" aria-label={label} className={cx("label", className)}>
+        <span>{label}</span>
+        {children}
+        {hint && <span className="text-xs font-normal text-mute">{hint}</span>}
+      </div>
+    );
   return (
     <label className={cx("label", className)}>
       {label}

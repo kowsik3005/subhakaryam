@@ -3,11 +3,11 @@ import { useState } from "react";
 import { useOps } from "../../data/ops";
 import { bookingVendorLines, list, pending, received, vendorBusy, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
-import { DEF_CATS, MODES, PAYMENT_KINDS, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
+import { DEF_CATS, MODES, PAYMENT_KINDS, PRIORITY_LABEL, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
 import { fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
 import { itemDate, itemGuests, newId, rentNumber, standardRunsheet } from "../../domain/planning";
-import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, VendorPayment, VendorStatus } from "../../domain/types";
+import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, Task, TaskPriority, VendorPayment, VendorStatus } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
@@ -30,45 +30,97 @@ const Foot = ({ onClose, label, onSave, busy, extra }: { onClose: () => void; la
 
 /* ---------------- Details ---------------- */
 export function DetailsSheet({ b, open, onClose }: P) {
+  const { db } = useStore();
   const ops = useOps();
-  const [f, setF] = useState(() => ({ ...b.customer, type: b.type, guests: b.guests, date: b.date, venue: b.venue }));
+  const toast = useToast();
+  const [f, setF] = useState(() => ({
+    ...b.customer,
+    title: b.title,
+    type: b.type,
+    guests: b.guests,
+    date: b.date,
+    startTime: b.startTime,
+    endTime: b.endTime,
+    venue: b.venue,
+    address: b.address,
+    customerAddress: b.customer.address || "",
+    internalNotes: b.internalNotes,
+  }));
+  const client = b.clientId ? db.clients[b.clientId] : undefined;
+  const others = client ? Object.values(db.bookings).filter((x) => x.clientId === client.id && x.id !== b.id).length : 0;
   async function save() {
+    if (!f.name.trim()) return toast("Type the client's name.", true);
     const x = ops.fresh(b);
-    x.customer = { name: f.name.trim(), phone: f.phone.trim(), address: (f.address || "").trim() };
+    x.customer = { name: f.name.trim(), phone: f.phone.trim(), address: f.customerAddress.trim() };
+    x.title = f.title.trim();
     x.type = f.type.trim();
     x.guests = Number(f.guests) || 0;
     x.venue = f.venue.trim();
+    x.address = f.address.trim();
+    x.startTime = f.startTime;
+    x.endTime = f.endTime;
+    x.internalNotes = f.internalNotes.trim();
     // Functions without their own date, and their halls, follow the main date; save() moves the holds.
     x.date = f.date;
-    if (await ops.save(x)) onClose();
+    if (!x.clientId) {
+      const c = await ops.ensureClient(x.customer.name, x.customer.phone, { address: x.customer.address || "" });
+      if (c) x.clientId = c.id;
+    }
+    if (!(await ops.save(x))) return;
+    // The client record is the source of truth for name and phone; keep it (and their other events) in step.
+    const c = x.clientId ? db.clients[x.clientId] : undefined;
+    if (c && (c.name !== x.customer.name || c.phone !== x.customer.phone || c.address !== (x.customer.address || ""))) await ops.saveClient({ ...c, name: x.customer.name, phone: x.customer.phone, address: x.customer.address || "" }, x.id);
+    onClose();
   }
   return (
     <Sheet open={open} onClose={onClose} title="Event details" wide footer={<Foot onClose={onClose} label="Save" onSave={save} />}>
       <div className="grid gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Customer name">
+        <p className="text-xs font-medium uppercase tracking-wide text-mute">Client</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Client name">
             <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </Field>
           <Field label="Phone (WhatsApp)">
             <Input inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
           </Field>
         </div>
-        <Field label="Customer address">
-          <Input value={f.address || ""} onChange={(e) => setF({ ...f, address: e.target.value })} />
+        <Field label="Client address">
+          <Input value={f.customerAddress} onChange={(e) => setF({ ...f, customerAddress: e.target.value })} />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Event name (any)" hint="e.g. Wedding, or Priya's pre-wedding">
+        {others > 0 && <p className="-mt-2 text-xs text-mute">Changes to the client also update their {others} other event{others > 1 ? "s" : ""}.</p>}
+        <p className="pt-2 text-xs font-medium uppercase tracking-wide text-mute">Event</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Event type" hint="e.g. Wedding, Birthday party">
             <Input list="ev-suggest" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} />
           </Field>
-          <Field label="Main date" hint="Functions without their own date use this">
+          <Field label="Event name (optional)" hint="e.g. Rahul's 5th birthday">
+            <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field label="Main date" className="col-span-2 sm:col-span-1">
             <Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
           </Field>
-          <Field label="Guests (overall)">
+          <Field label="Starts">
+            <Input type="time" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} />
+          </Field>
+          <Field label="Ends">
+            <Input type="time" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} />
+          </Field>
+          <Field label="Guests">
             <Input type="number" min={0} value={f.guests || ""} onChange={(e) => setF({ ...f, guests: Number(e.target.value) })} />
           </Field>
         </div>
-        <Field label="Customer's own place" hint="Where functions without a hall happen: home, temple, garden…">
-          <Input value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} placeholder="e.g. Customer's home, Gandhi Nagar" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Venue name" hint="If not one of our halls: home, temple, garden…">
+            <Input value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} placeholder="e.g. Client's home" />
+          </Field>
+          <Field label="Venue address">
+            <Input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />
+          </Field>
+        </div>
+        <Field label="Internal notes" hint="Only your team sees this">
+          <Textarea className="min-h-16" value={f.internalNotes} onChange={(e) => setF({ ...f, internalNotes: e.target.value })} />
         </Field>
         <DataList id="ev-suggest" options={SUGGEST_EVENTS} />
       </div>
@@ -160,12 +212,12 @@ const HALL_STATUS: [VendorStatus, string][] = [
   ["done", "Event done"],
 ];
 
-export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: number; fn?: string }) {
+export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }: P & { index: number; fn?: string; template?: Partial<LineItem>; insertAt?: number }) {
   const { db } = useStore();
   const ops = useOps();
   const toast = useToast();
   const isNew = index < 0 || !b.items[index];
-  const [i, setI] = useState<LineItem>(() => (isNew ? { ...BLANK, fn: fn || "Whole event" } : structuredClone(b.items[index])));
+  const [i, setI] = useState<LineItem>(() => (isNew ? { ...BLANK, fn: fn || "Whole event", ...template } : structuredClone(b.items[index])));
   const [warned, setWarned] = useState("");
   const cats = [...new Set([...DEF_CATS, ...list(db, "vendors").map((v) => v.cat), ...list(db, "catalogue").map((c) => c.cat)])].filter(Boolean);
   const isHall = i.cat === "Hall";
@@ -220,7 +272,8 @@ export function ServiceSheet({ b, index, fn, open, onClose }: P & { index: numbe
       if (it.vendorId === "self") it.vstatus = "self";
       else if (!it.vendorId) it.vstatus = "unassigned";
     }
-    if (isNew) x.items.push(it);
+    if (isNew && insertAt != null) x.items.splice(insertAt, 0, it);
+    else if (isNew) x.items.push(it);
     else x.items[index] = it;
     return x;
   }
@@ -409,7 +462,7 @@ export function PlanSheet({ b, open, onClose }: P) {
 }
 
 /* ---------------- Customer payment ---------------- */
-export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment }) {
+export function PaySheet({ b, payment, refund: asRefund, open, onClose }: P & { payment?: Payment; refund?: boolean }) {
   const { db } = useStore();
   const ops = useOps();
   const toast = useToast();
@@ -422,6 +475,7 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
   const guessKind = (amount: number): PaymentKind => (got <= 0 ? (amount >= owed && owed > 0 ? "final" : "advance") : amount >= owed ? "final" : "part");
   const [f, setF] = useState(() => {
     if (payment) return { amount: payment.amount, date: payment.date, mode: payment.mode, kind: payment.kind || "part", ref: payment.ref, note: payment.note };
+    if (asRefund) return { amount: 0, date: today(), mode: "UPI" as PaymentMode, kind: "refund" as PaymentKind, ref: "", note: "" };
     const amount = next ? next.amt - next.got : owed;
     return { amount, date: today(), mode: "UPI" as PaymentMode, kind: guessKind(amount), ref: "", note: next?.label || "" };
   });
@@ -474,7 +528,7 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
             className="tabular !min-h-14 text-2xl font-semibold"
           />
         </Field>
-        <Field label="Payment type">
+        <Field group label="Payment type">
           <div className="flex flex-wrap gap-2">
             {PAYMENT_KINDS.map((k) => (
               <Chip
@@ -517,7 +571,7 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
 /* ---------------- Vendor payment ---------------- */
 const VENDOR_PAY_LABELS = ["Advance", "Second instalment", "Final", "Full payment"];
 
-export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: VendorPayment }) {
+export function PayVendorSheet({ b, payment, payeeId, open, onClose }: P & { payment?: VendorPayment; payeeId?: string }) {
   const { db } = useStore();
   const ops = useOps();
   const isEdit = !!payment;
@@ -529,7 +583,7 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
   const payeeName = (l: (typeof lines)[number]) => (l.kind === "hall" ? `${db.halls[l.vid]?.name || "Hall"} (hall)` : db.vendors[l.vid]?.name || "Vendor");
   const [f, setF] = useState(() => {
     if (payment) return { vendorId: payment.hallId || payment.vendorId, amount: payment.amount, date: payment.date, mode: payment.mode, kind: payment.kind || "part", ref: payment.ref, note: payment.note };
-    const first = lines[0];
+    const first = lines.find((l) => l.vid === payeeId) || lines.find((l) => l.cost - l.paid > 0) || lines[0];
     return { vendorId: first?.vid || "", amount: first ? due(first.vid) : 0, date: today(), mode: "UPI" as PaymentMode, kind: (first && first.paid > 0 ? "final" : "advance") as PaymentKind, ref: "", note: "" };
   });
   const [id] = useState(newId);
@@ -549,6 +603,12 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
     if (!payment) return;
     if (await ops.deleteVendorPayment(payment)) onClose();
   }
+  if (!isEdit && !lines.length)
+    return (
+      <Sheet open={open} onClose={onClose} title="Pay a vendor">
+        <p className="pb-4 text-sm text-soft">No vendor or hall is assigned on this event yet. Assign one to a service first (Services tab), then record what you pay them. For costs like transport or fuel, add an expense instead.</p>
+      </Sheet>
+    );
   return (
     <Sheet
       open={open}
@@ -584,7 +644,7 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
             </Select>
           </Field>
         </div>
-        <Field label="Payment type">
+        <Field group label="Payment type">
           <div className="flex flex-wrap gap-2">
             {PAYMENT_KINDS.map((k) => (
               <Chip key={k.value} active={f.kind === k.value} onClick={() => setF({ ...f, kind: k.value })}>
@@ -675,24 +735,69 @@ export function AgreementSheet({ b, open, onClose }: P) {
 }
 
 /* ---------------- Checklist item ---------------- */
-export function TaskSheet({ b, open, onClose }: P) {
+export function TaskSheet({ b, index = -1, open, onClose }: P & { index?: number }) {
+  const { db, me } = useStore();
   const ops = useOps();
-  const [f, setF] = useState({ title: "", due: today(), customer: true });
+  const toast = useToast();
+  const prev = index >= 0 ? b.tasks[index] : undefined;
+  const [f, setF] = useState<Task>(() => (prev ? { priority: "normal", assignee: "", notes: "", ...prev } : { title: "", due: today(), done: false, customer: false, assignee: "", priority: "normal", notes: "" }));
+  const people = [...new Set([me, ...Object.values(db.bookings).flatMap((x) => x.tasks.map((t) => t.assignee || "")), ...Object.values(db.vendors).map((v) => v.name)].filter(Boolean))];
   async function save() {
-    if (!f.title.trim()) return;
-    if (await ops.update(b, (x) => x.tasks.push({ title: f.title.trim(), due: f.due, done: false, customer: f.customer }))) onClose();
+    if (!f.title.trim()) return toast("Write what needs to be done.", true);
+    const t: Task = { ...f, title: f.title.trim(), assignee: (f.assignee || "").trim(), notes: (f.notes || "").trim() };
+    const ok = await ops.update(b, (x) => {
+      if (index >= 0 && x.tasks[index]) x.tasks[index] = t;
+      else x.tasks.push(t);
+    }, true);
+    if (ok) {
+      toast(index >= 0 ? "Task updated" : "Task added");
+      onClose();
+    }
+  }
+  async function remove() {
+    if (await ops.update(b, (x) => void x.tasks.splice(index, 1), true)) {
+      toast("Task removed");
+      onClose();
+    }
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Add to checklist" footer={<Foot onClose={onClose} label="Add" onSave={save} />}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={prev ? "Edit task" : "Add task"}
+      footer={<Foot onClose={onClose} label={prev ? "Save" : "Add task"} onSave={save} extra={prev && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={remove} size="md" />} />}
+    >
       <div className="grid gap-4">
         <Field label="What needs to be done">
           <Input value={f.title} placeholder="e.g. Book transport for groom's family" onChange={(e) => setF({ ...f, title: e.target.value })} />
         </Field>
-        <Field label="By when">
-          <Input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Due date">
+            <Input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+          </Field>
+          <Field label="Assigned to">
+            <Input value={f.assignee} list="task-people" placeholder="Name" onChange={(e) => setF({ ...f, assignee: e.target.value })} />
+            <DataList id="task-people" options={people} />
+          </Field>
+        </div>
+        <Field group label="Priority">
+          <div className="flex gap-2">
+            {(["high", "normal", "low"] as TaskPriority[]).map((p) => (
+              <Chip key={p} active={(f.priority || "normal") === p} onClick={() => setF({ ...f, priority: p })}>
+                {PRIORITY_LABEL[p]}
+              </Chip>
+            ))}
+          </div>
         </Field>
-        <label className="flex items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={f.customer} onChange={(e) => setF({ ...f, customer: e.target.checked })} />
+        <Field label="Notes (optional)">
+          <Textarea className="min-h-16" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
+        </Field>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--ok))]" checked={f.done} onChange={(e) => setF({ ...f, done: e.target.checked, doneBy: e.target.checked ? me : undefined })} />
+          Done
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--ink))]" checked={f.customer} onChange={(e) => setF({ ...f, customer: e.target.checked })} />
           Show on the customer's tracking page
         </label>
       </div>

@@ -163,12 +163,13 @@ export function useOps() {
 
       findClient,
 
-      async saveClient(c: Client) {
+      /** Saves a client and refreshes the name/phone snapshot on their events (except `skip`, just saved by the caller). */
+      async saveClient(c: Client, skip = "") {
         if (!(await put("clients", c, { quiet: true }))) return false;
         // Keep the snapshot on each event in step, so receipts, agreements and the customer's
         // tracking page show the current name and phone.
         for (const b of Object.values(db.bookings)) {
-          if (b.clientId !== c.id) continue;
+          if (b.clientId !== c.id || b.id === skip) continue;
           if (b.customer.name === c.name && b.customer.phone === c.phone && (b.customer.address || "") === c.address) continue;
           await put("bookings", { ...structuredClone(b), customer: { name: c.name, phone: c.phone, address: c.address } }, { quiet: true });
         }
@@ -182,6 +183,16 @@ export function useOps() {
         if (found) return found;
         const c: Client = { id: newId(), name: name.trim(), phone: phone.trim(), email: "", address: "", notes: "", createdAt: new Date().toISOString(), ...extra };
         return (await put("clients", c, { quiet: true })) ? c : null;
+      },
+
+      /** Turns a draft into a real event: it starts counting in business totals. */
+      async confirmDraft(b: Booking) {
+        const ok = await update(b, (x) => void (x.draft = false), true);
+        if (ok) {
+          toast("Event confirmed");
+          await note(b.id, "Draft confirmed as an event");
+        }
+        return ok;
       },
 
       async createChecklist(b: Booking) {

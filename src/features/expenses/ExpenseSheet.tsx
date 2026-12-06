@@ -75,7 +75,7 @@ export function ExpenseSheet({ expense, bookingId = "", onClose, onPayVendor }: 
             <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => set({ amount: Number(e.target.value) })} className="tabular font-semibold" />
           </Field>
         </div>
-        <Field label="Category">
+        <Field group label="Category">
           <div className="flex flex-wrap gap-1.5">
             {cats.map((c) => (
               <Chip key={c} active={f.category === c} onClick={() => set({ category: c })}>
@@ -84,7 +84,7 @@ export function ExpenseSheet({ expense, bookingId = "", onClose, onPayVendor }: 
             ))}
           </div>
         </Field>
-        <Field label="Status">
+        <Field group label="Status">
           <div className="grid grid-cols-3 gap-1.5">
             {STATUSES.map((s) => (
               <button
