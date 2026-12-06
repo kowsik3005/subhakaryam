@@ -1,6 +1,6 @@
 import { KeyRound } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { repo } from "./data";
 import type { SessionUser } from "./data/repository";
 import { StoreProvider } from "./data/store";
@@ -11,6 +11,12 @@ import { Shell } from "./layout/Shell";
 import { arrivedViaAuthLink } from "./lib/authArrival";
 import { Button, Input } from "./ui/kit";
 import { ToastProvider } from "./ui/toast";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+
+function PageBoundary({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+}
 
 const Events = lazy(() => import("./features/events/Events"));
 const EventPage = lazy(() => import("./features/event/EventPage"));
@@ -111,6 +117,7 @@ export default function App() {
         return (
           <StoreProvider repo={repo} initial={boot.db} member={boot.member}>
             <Shell>
+              <PageBoundary>
               <Suspense fallback={<Spinner />}>
                 <Routes>
                   <Route path="/" element={<Overview />} />
@@ -133,6 +140,7 @@ export default function App() {
                   <Route path="*" element={<Overview />} />
                 </Routes>
               </Suspense>
+              </PageBoundary>
             </Shell>
           </StoreProvider>
         );

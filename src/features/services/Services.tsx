@@ -16,7 +16,7 @@ const TABS = ["services", "packages"] as const;
 
 /** Your price list (used when adding services to an event) and ready-made packages. */
 export default function Services() {
-  const { db, canEdit } = useStore();
+  const { db, canEdit, canMoney } = useStore();
   const [tab, setTab] = useTab(TABS);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function Services() {
         title="Services & Packages"
         sub="Your price list. Pick from it when adding services to an event."
         action={
-          canEdit && (
+          (tab === "packages" ? canMoney : canEdit) && (
             <Button onClick={() => (tab === "packages" ? setPk(-1) : setCat(""))}>
               <Plus /> Add {tab === "packages" ? "package" : "service"}
             </Button>
@@ -99,7 +99,7 @@ export default function Services() {
       ) : (
         <div className="grid grid-cols-1 gap-3 px-4 pb-8 pt-4 sm:px-6 md:grid-cols-2">
           {db.settings.packages.map((p, i) => (
-            <button key={i} type="button" disabled={!canEdit} onClick={() => setPk(i)} className="card min-w-0 p-4 text-left transition hover:shadow-pop disabled:cursor-default">
+            <button key={i} type="button" disabled={!canMoney} onClick={() => setPk(i)} className="card min-w-0 p-4 text-left transition hover:shadow-pop disabled:cursor-default">
               <span className="flex items-start gap-2">
                 <b className="min-w-0 flex-1 truncate font-semibold">{p.name}</b>
                 <b className="tabular text-sm">{rupees(pkgTotal(p))}</b>
@@ -122,7 +122,7 @@ export default function Services() {
 }
 
 function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, put, remove } = useStore();
+  const { db, put, remove, canEdit } = useStore();
   const toast = useToast();
   const [c, setC] = useState<CatalogueItem>(() => db.catalogue[id] || { id: newId(), name: "", cat: "", rate: 0 });
   const [busy, setBusy] = useState(false);
@@ -144,11 +144,11 @@ function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
       sub="Changing a price here doesn't change events already priced."
       footer={
         <>
-          {id && !inPkg && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => remove("catalogue", id).then((ok) => ok && onClose())} />}
+          {id && !inPkg && canEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => remove("catalogue", id).then((ok) => ok && onClose())} />}
           <Button variant="line" className="ml-auto" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={busy}>
+          <Button onClick={save} disabled={busy || !canEdit}>
             {busy ? "Saving…" : "Save"}
           </Button>
         </>
@@ -175,7 +175,7 @@ function CatalogueSheet({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function PackageSheet({ index, onClose }: { index: number; onClose: () => void }) {
-  const { db, saveSettings } = useStore();
+  const { db, saveSettings, canMoney } = useStore();
   const toast = useToast();
   const [p, setP] = useState<Package>(() => (index >= 0 ? structuredClone(db.settings.packages[index]) : { name: "", items: [] }));
   const save = async (packages: Package[]) => (await saveSettings({ ...db.settings, packages })) && onClose();
@@ -187,11 +187,12 @@ function PackageSheet({ index, onClose }: { index: number; onClose: () => void }
       title={index >= 0 ? "Edit package" : "Add package"}
       footer={
         <>
-          {index >= 0 && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => save(db.settings.packages.filter((_, i) => i !== index))} />}
+          {index >= 0 && canMoney && <ConfirmButton label="Delete" confirmLabel="Tap to delete" size="md" onConfirm={() => save(db.settings.packages.filter((_, i) => i !== index))} />}
           <Button variant="line" className="ml-auto" onClick={onClose}>
             Cancel
           </Button>
           <Button
+            disabled={!canMoney}
             onClick={() => {
               if (!p.name.trim()) return toast("Name the package.", true);
               if (!p.items.length) return toast("Pick at least one service.", true);

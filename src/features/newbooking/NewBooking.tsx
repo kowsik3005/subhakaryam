@@ -104,7 +104,8 @@ export default function NewBooking() {
   const total = taxable + tax;
   const vendorCost = d.items.reduce((s, i) => s + (Number(i.cost) || 0), 0);
   const estTotal = d.estimates.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const profit = total - vendorCost - estTotal;
+  // Tax is collected for the government, so it is never profit.
+  const profit = total - tax - vendorCost - estTotal;
 
   const matches = useMemo(() => {
     if (d.clientId) return [];
@@ -157,7 +158,7 @@ export default function NewBooking() {
         vstatus: i.hallId ? "asked" : i.vendorId === "self" ? "self" : i.vendorId ? "asked" : "unassigned",
       }));
     for (const x of d.extras.filter((x) => x.name.trim() && x.amount)) lines.push({ name: x.name.trim(), cat: "Additional charges", qty: 1, rate: x.amount, desc: "", fn: WHOLE, vendorId: "self", cost: 0, vstatus: "self" });
-    if (tax > 0) lines.push({ name: `Tax (${d.taxPct}%)`, cat: "Tax", qty: 1, rate: tax, desc: `${d.taxPct}% on ${rupees(taxable)}`, fn: WHOLE, vendorId: "self", cost: 0, vstatus: "self" });
+    if (tax > 0) lines.push({ name: `Tax (${d.taxPct}%)`, cat: "Tax", qty: 1, rate: tax, desc: `${d.taxPct}% on ${rupees(taxable)}`, fn: WHOLE, vendorId: "self", cost: tax, vstatus: "self" });
     return {
       id,
       code,
@@ -643,6 +644,7 @@ export default function NewBooking() {
               </section>
               <section className="card p-4">
                 <Row label="Client total" value={total} />
+                {tax > 0 && <Row label="Tax (paid to the government)" value={-tax} />}
                 <Row label="Vendor costs" value={-vendorCost} />
                 <Row label="Expected expenses" value={-estTotal} />
                 <Row label={`Expected profit${total ? ` · ${Math.round((profit / total) * 1000) / 10}% margin` : ""}`} value={profit} strong />

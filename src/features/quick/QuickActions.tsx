@@ -54,11 +54,13 @@ const ACTIONS: { kind: QuickKind | "event"; label: string; hint: string; icon: t
 
 function QuickMenu({ onPick, onClose }: { onPick: (k: QuickKind) => void; onClose: () => void }) {
   const nav = useNavigate();
-  const { canMoney } = useStore();
+  const { canMoney, canEdit } = useStore();
+  const shown = ACTIONS.filter((a) => (a.kind === "event" ? canEdit : canMoney));
   return (
     <Sheet open onClose={onClose} title="Quick add">
       <div className="grid grid-cols-1 gap-1.5 pb-2">
-        {ACTIONS.filter((a) => a.kind === "event" || canMoney).map((a) => (
+        {!shown.length && <p className="text-sm text-soft">Your role can view everything but not add records.</p>}
+        {shown.map((a) => (
           <button
             key={a.kind}
             type="button"

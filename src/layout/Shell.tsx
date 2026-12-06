@@ -74,7 +74,7 @@ function readCollapsed() {
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  const { repo, db, member, role, me } = useStore();
+  const { repo, db, member, role, me, canEdit } = useStore();
   const quick = useQuick();
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -115,7 +115,7 @@ function Frame({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-        <button type="button" onClick={quick.menu} title="Quick add" className="mb-4 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-bg transition hover:opacity-90">
+        <button type="button" onClick={quick.menu} title="Quick add" className={cx(!canEdit && "!hidden", "mb-4 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-bg transition hover:opacity-90")}>
           <Plus className="h-4 w-4" />
           {!collapsed && "Quick add"}
         </button>

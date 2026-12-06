@@ -260,8 +260,14 @@ export class SupabaseRepository implements Repository {
       if (!upd.data?.length) throw new Error("That hall is already held for that date.");
       return;
     }
-    const q = col === "enquiries" ? this.client.from(t.table).update(row).eq("id", (rec as Enquiry).id) : this.client.from(t.table).upsert(row);
-    const { error } = await q;
+    if (col === "enquiries") {
+      // An update that row-level security skips returns no error, just no rows.
+      const { data, error } = await this.client.from(t.table).update(row).eq("id", (rec as Enquiry).id).select("id");
+      if (error) throw new Error(friendly(error.message, error.code));
+      if (!data?.length) throw new Error("Your role can't change this.");
+      return;
+    }
+    const { error } = await this.client.from(t.table).upsert(row);
     if (error) throw new Error(friendly(error.message, error.code));
   }
 
@@ -272,8 +278,17 @@ export class SupabaseRepository implements Repository {
       const i = id.lastIndexOf("_");
       q = q.eq("hall_id", id.slice(0, i)).eq("hold_date", id.slice(i + 1));
     } else q = q.eq("id", id);
-    const { error } = await q;
+    const { data, error } = await q.select();
     if (error) throw new Error(friendly(error.message, error.code));
+    if (data?.length) return;
+    // Nothing deleted: either it was already gone (fine) or row-level security refused it.
+    let check = this.client.from(t.table).select("*", { count: "exact", head: true });
+    if (col === "holds") {
+      const i = id.lastIndexOf("_");
+      check = check.eq("hall_id", id.slice(0, i)).eq("hold_date", id.slice(i + 1));
+    } else check = check.eq("id", id);
+    const { count } = await check;
+    if (count) throw new Error("Your role can't delete this.");
   }
 
   async saveSettings(x: Settings) {

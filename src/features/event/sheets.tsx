@@ -16,17 +16,31 @@ import { HallPicker, PlanEditor, VendorPicker } from "./editors";
 
 type P = { b: Booking; open: boolean; onClose: () => void };
 
-const Foot = ({ onClose, label, onSave, busy, extra }: { onClose: () => void; label: string; onSave: () => void; busy?: boolean; extra?: React.ReactNode }) => (
-  <>
-    {extra}
-    <Button variant="line" onClick={onClose}>
-      Cancel
-    </Button>
-    <Button className="flex-1" onClick={onSave} disabled={busy}>
-      {label}
-    </Button>
-  </>
-);
+/** Sheet footer. Save and delete are hidden for roles that may not make this change (the database refuses it anyway). */
+function Foot({ onClose, label, onSave, busy, extra, money }: { onClose: () => void; label: string; onSave: () => void; busy?: boolean; extra?: React.ReactNode; money?: boolean }) {
+  const { canEdit, canMoney } = useStore();
+  const allowed = money ? canMoney : canEdit;
+  if (!allowed)
+    return (
+      <>
+        <span className="flex-1 text-sm text-soft">{money ? "Only owners and managers can change money records." : "Your role can view but not change this."}</span>
+        <Button variant="line" onClick={onClose}>
+          Close
+        </Button>
+      </>
+    );
+  return (
+    <>
+      {extra}
+      <Button variant="line" onClick={onClose}>
+        Cancel
+      </Button>
+      <Button className="flex-1" onClick={onSave} disabled={busy}>
+        {label}
+      </Button>
+    </>
+  );
+}
 
 /* ---------------- Details ---------------- */
 export function DetailsSheet({ b, open, onClose }: P) {
@@ -511,7 +525,7 @@ export function PaySheet({ b, payment, refund: asRefund, open, onClose }: P & { 
       onClose={onClose}
       title={isEdit ? `Edit receipt ${payment.receiptNo}` : refund ? "Refund to the client" : "Client paid us"}
       sub={`${b.customer?.name} · received ${rupees(got)} · still to receive ${rupees(owed)}`}
-      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : refund ? "Save refund" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+      footer={<Foot money onClose={onClose} label={isEdit ? "Save changes" : refund ? "Save refund" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
       <div className="grid grid-cols-1 gap-4">
         <Field label="Amount (₹)">
@@ -614,7 +628,7 @@ export function PayVendorSheet({ b, payment, payeeId, open, onClose }: P & { pay
       open={open}
       onClose={onClose}
       title={isEdit ? "Edit vendor/hall payment" : "We paid a vendor or hall"}
-      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+      footer={<Foot money onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
       <div className="grid grid-cols-1 gap-4">
         <Field label="Paid to">

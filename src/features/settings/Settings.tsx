@@ -1,13 +1,16 @@
 import { KeyRound, LogOut, RotateCcw, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "../../ui/toast";
 import { useStore } from "../../data/store";
+import { ROLE_INFO } from "../../domain/constants";
+import type { Role, TeamMember } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
-import { Button, Card, Field, Input, Sheet, Textarea } from "../../ui/kit";
+import { Button, Card, ConfirmButton, Field, Input, Pill, Select, Sheet, Textarea, cx } from "../../ui/kit";
 
 export default function SettingsPage() {
-  const { db, repo, me, setMe, saveSettings } = useStore();
+  const { db, repo, me, setMe, saveSettings, canMoney, isOwner, role } = useStore();
+  const toast = useToast();
   const [s, setS] = useState(db.settings);
   const [name, setName] = useState(me);
   const [pwOpen, setPwOpen] = useState(false);
@@ -21,18 +24,18 @@ export default function SettingsPage() {
           <Card title="Business">
             <div className="grid grid-cols-1 gap-3">
               <Field label="Business name">
-                <Input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
+                <Input value={s.name} disabled={!canMoney} onChange={(e) => setS({ ...s, name: e.target.value })} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Phone">
-                  <Input value={s.phone} onChange={(e) => setS({ ...s, phone: e.target.value })} />
+                  <Input value={s.phone} disabled={!canMoney} onChange={(e) => setS({ ...s, phone: e.target.value })} />
                 </Field>
                 <Field label="Email">
-                  <Input value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} />
+                  <Input value={s.email} disabled={!canMoney} onChange={(e) => setS({ ...s, email: e.target.value })} />
                 </Field>
               </div>
               <Field label="Address">
-                <Input value={s.address} onChange={(e) => setS({ ...s, address: e.target.value })} />
+                <Input value={s.address} disabled={!canMoney} onChange={(e) => setS({ ...s, address: e.target.value })} />
               </Field>
               <Field label="Your name on this device" hint="Shown on notes and receipts you record.">
                 <Input value={name} placeholder="e.g. Kowsik" onChange={(e) => setName(e.target.value)} />
@@ -42,21 +45,23 @@ export default function SettingsPage() {
           <Card title="Agreement terms">
             <div className="grid grid-cols-1 gap-3">
               <Field label="Standard terms">
-                <Textarea className="min-h-48" value={s.terms} onChange={(e) => setS({ ...s, terms: e.target.value })} />
+                <Textarea className="min-h-48" value={s.terms} disabled={!canMoney} onChange={(e) => setS({ ...s, terms: e.target.value })} />
               </Field>
               <Field label="Cancellation policy" hint="Have an advocate check these before using them.">
-                <Textarea className="min-h-32" value={s.cancel} onChange={(e) => setS({ ...s, cancel: e.target.value })} />
+                <Textarea className="min-h-32" value={s.cancel} disabled={!canMoney} onChange={(e) => setS({ ...s, cancel: e.target.value })} />
               </Field>
             </div>
           </Card>
+          {!canMoney && <p className="text-sm text-soft">Only owners and managers can change business details and terms. Your name is saved on this device.</p>}
           <Button
             size="lg"
             onClick={() => {
               setMe(name.trim());
-              saveSettings({ ...db.settings, ...s, packages: db.settings.packages });
+              if (canMoney) saveSettings({ ...db.settings, ...s, packages: db.settings.packages });
+              else toast("Your name is saved");
             }}
           >
-            Save settings
+            {canMoney ? "Save settings" : "Save my name"}
           </Button>
         </div>
 
@@ -68,6 +73,9 @@ export default function SettingsPage() {
             </Link>
           </Card>
           <Card title="Account">
+            <p className="mb-1 text-sm">
+              Your role: <b className="font-semibold">{ROLE_INFO[role].label}</b> <span className="text-soft">— {ROLE_INFO[role].hint}</span>
+            </p>
             <p className="mb-3 text-sm text-soft">{repo.mode === "live" ? "Connected to the live database. Changes sync to the whole team." : "Demo mode. Add Supabase keys to go live."}</p>
             {repo.mode === "live" ? (
               <div className="grid grid-cols-1 gap-2">
@@ -84,19 +92,114 @@ export default function SettingsPage() {
               </Button>
             )}
           </Card>
-          {repo.mode === "live" && (
-            <Card title="Team">
-              <p className="mb-3 text-sm text-soft">Add a founder or staff member by email. They get a one-time link to sign in and set their own password. There's no public sign-up page — this is the only way a new account is created.</p>
-              <Button variant="line" onClick={() => setInviteOpen(true)}>
-                <UserPlus /> Invite a team member
-              </Button>
-            </Card>
-          )}
+          <TeamCard onInvite={isOwner ? () => setInviteOpen(true) : undefined} />
         </div>
       </div>
       {inviteOpen && <InviteSheet onClose={() => setInviteOpen(false)} />}
       {pwOpen && <PasswordSheet onClose={() => setPwOpen(false)} />}
     </div>
+  );
+}
+
+const ROLES: Role[] = ["owner", "manager", "staff", "viewer"];
+
+/**
+ * The team and their roles. Owners can change roles and remove people, with two guards so the
+ * business can never be locked out: you can't change or remove yourself, and the last owner
+ * can't be demoted or removed. The database enforces owner-only changes as well.
+ */
+function TeamCard({ onInvite }: { onInvite?: () => void }) {
+  const { repo, member, isOwner } = useStore();
+  const toast = useToast();
+  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState("");
+  const reload = () =>
+    repo
+      .listTeam()
+      .then(setTeam)
+      .catch((e: Error) => setErr(e.message));
+  useEffect(() => {
+    reload();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const owners = (team || []).filter((m) => m.role === "owner").length;
+  const myEmail = (member?.email || "").toLowerCase();
+
+  async function setRole(m: TeamMember, role: Role) {
+    if (m.role === role) return;
+    if (m.role === "owner" && owners <= 1) return toast("Keep at least one owner. Make someone else an owner first.", true);
+    setBusy(m.email);
+    const r = await repo.updateMember(m.email, { role });
+    setBusy("");
+    if (r.error) return toast(r.error, true);
+    toast(`${m.name || m.email} is now ${ROLE_INFO[role].label}`);
+    reload();
+  }
+  async function remove(m: TeamMember) {
+    if (m.role === "owner" && owners <= 1) return toast("You can't remove the last owner.", true);
+    setBusy(m.email);
+    const r = await repo.removeMember(m.email);
+    setBusy("");
+    if (r.error) return toast(r.error, true);
+    toast(`${m.name || m.email} removed from the team`);
+    reload();
+  }
+
+  return (
+    <Card
+      title="Team"
+      action={
+        onInvite && (
+          <Button variant="line" size="sm" onClick={onInvite}>
+            <UserPlus /> Invite
+          </Button>
+        )
+      }
+    >
+      {err && <p className="text-sm text-bad">{err}</p>}
+      {!team && !err && <p className="text-sm text-soft">Loading…</p>}
+      {team && (
+        <ul className="-mx-4 divide-y divide-line sm:-mx-5">
+          {team.map((m) => {
+            const me = m.email.toLowerCase() === myEmail;
+            const lastOwner = m.role === "owner" && owners <= 1;
+            const locked = !isOwner || me || busy === m.email;
+            return (
+              <li key={m.email} className="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5">
+                <span className={cx("min-w-0 flex-1", isOwner && !me && "max-sm:basis-full")}>
+                  <b className="block truncate text-sm font-medium">
+                    {m.name || m.email.split("@")[0]} {me && <Pill className="ml-1">You</Pill>}
+                  </b>
+                  <span className="block truncate text-xs text-mute">{m.email}</span>
+                </span>
+                {isOwner && !me ? (
+                  <>
+                    <Select aria-label={`Role for ${m.email}`} value={m.role} disabled={locked} onChange={(e) => setRole(m, e.target.value as Role)} className="w-auto min-h-8 py-0 text-[13px]">
+                      {ROLES.map((r) => (
+                        <option key={r} value={r} disabled={lastOwner && r !== "owner"}>
+                          {ROLE_INFO[r].label}
+                        </option>
+                      ))}
+                    </Select>
+                    {!lastOwner && <ConfirmButton label="Remove" confirmLabel="Tap to remove" onConfirm={() => remove(m)} />}
+                  </>
+                ) : (
+                  <Pill>{ROLE_INFO[m.role]?.label || m.role}</Pill>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ul className="mt-3 grid grid-cols-1 gap-1 text-xs text-soft">
+        {ROLES.map((r) => (
+          <li key={r}>
+            <b className="font-medium text-ink">{ROLE_INFO[r].label}:</b> {ROLE_INFO[r].hint}
+          </li>
+        ))}
+      </ul>
+      {!isOwner && <p className="mt-2 text-xs text-mute">Only owners can invite people or change roles.</p>}
+    </Card>
   );
 }
 
@@ -151,7 +254,7 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
   const { repo } = useStore();
   const toast = useToast();
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"owner" | "manager" | "staff">("owner");
+  const [role, setRole] = useState<Role>("manager");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   async function send() {
@@ -187,9 +290,11 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
         </Field>
         <Field label="Role">
           <select className="input" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-            <option value="owner">Owner (founder)</option>
-            <option value="manager">Manager</option>
-            <option value="staff">Staff</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_INFO[r].label} — {ROLE_INFO[r].hint}
+              </option>
+            ))}
           </select>
         </Field>
         {err && <p className="text-sm font-semibold text-bad">{err}</p>}

@@ -119,6 +119,17 @@ function read(): DB | null {
 }
 
 /** Demo adapter: a full working desk whose data lives only in this browser. */
+/** Demo only: try the app as another role with localStorage "ne-demo-role" = manager | staff | viewer. */
+function demoRole(): Role {
+  try {
+    const r = localStorage.getItem("ne-demo-role");
+    if (r === "manager" || r === "staff" || r === "viewer") return r;
+  } catch {
+    /* ignore */
+  }
+  return "owner";
+}
+
 export class LocalRepository implements Repository {
   readonly mode = "demo" as const;
   private db: DB = read() || seed();
@@ -154,10 +165,16 @@ export class LocalRepository implements Repository {
   async isAllowedEmail() {
     return true;
   }
-  async inviteTeamMember() {
+  async inviteTeamMember(email: string, role: Role) {
+    if (this.team.some((m) => m.email === email)) return { resent: true };
+    this.team = [...this.team, { email, name: email.split("@")[0], role }];
     return {};
   }
-  private team: TeamMember[] = [{ email: "demo@local", name: "Demo owner", role: "owner" }];
+  private team: TeamMember[] = [
+    { email: "demo@local", name: "Demo user", role: demoRole() },
+    { email: "partner@local", name: "Sample co-founder", role: "owner" },
+    { email: "manager@local", name: "Sample manager", role: "manager" },
+  ];
   async currentMember() {
     return this.team[0];
   }
