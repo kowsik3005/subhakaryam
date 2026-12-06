@@ -4,7 +4,7 @@ import { activeBookings, bookingPayments } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { STEPS } from "../../domain/journey";
 import { daysUntil, fmtShort, rupees, today } from "../../domain/format";
-import { scheduleStatus, sumAmounts } from "../../domain/money";
+import { netAmounts, scheduleStatus } from "../../domain/money";
 import type { ActionKind } from "../../domain/journey";
 import { PageHead } from "../../layout/Shell";
 import { Button, Card, Empty, Progress, cx } from "../../ui/kit";
@@ -22,11 +22,11 @@ export function Today() {
   const cards = act.map((b) => ({ b, ...bookingInfo(db, b) })).filter((x) => x.next.button);
   const now = today();
   const overdue = act.flatMap((b) =>
-    scheduleStatus(b.schedule, sumAmounts(bookingPayments(db, b.id)), now)
+    scheduleStatus(b.schedule, netAmounts(bookingPayments(db, b.id)), now)
       .filter((r) => r.st === "over" || (r.st === "part" && r.due && r.due < now))
       .map((r) => ({ b, r })),
   );
-  const monthIn = sumAmounts(Object.values(db.payments).filter((p) => p.date?.startsWith(now.slice(0, 7))));
+  const monthIn = netAmounts(Object.values(db.payments).filter((p) => p.date?.startsWith(now.slice(0, 7))));
   const owed = act.reduce((s, b) => s + Math.max(0, bookingInfo(db, b).total - bookingInfo(db, b).got), 0);
   const h = new Date().getHours();
   const newEnq = Object.values(db.enquiries).filter((e) => e.status === "new").length;

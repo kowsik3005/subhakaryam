@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Collection, DB, Settings } from "../domain/types";
+import type { Collection, DB, Role, Settings, TeamMember } from "../domain/types";
 import { useToast } from "../ui/toast";
 import type { Change, Repository } from "./repository";
 
@@ -7,6 +7,14 @@ interface Store {
   db: DB;
   repo: Repository;
   me: string;
+  /** The signed-in team member and their role. Null in older setups: treated as owner. */
+  member: TeamMember | null;
+  role: Role;
+  /** May change events, vendors, tasks. */
+  canEdit: boolean;
+  /** May record or change money: payments, vendor payments, expenses. */
+  canMoney: boolean;
+  isOwner: boolean;
   setMe: (name: string) => void;
   /** Optimistic write: the UI updates at once and rolls back if the server refuses. */
   put<C extends Collection>(col: C, rec: DB[C][string], opts?: { quiet?: boolean }): Promise<boolean>;
@@ -16,7 +24,7 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
-export function StoreProvider({ repo, initial, children }: { repo: Repository; initial: DB; children: ReactNode }) {
+export function StoreProvider({ repo, initial, member = null, children }: { repo: Repository; initial: DB; member?: TeamMember | null; children: ReactNode }) {
   const [db, setDb] = useState<DB>(initial);
   const dbRef = useRef(db);
   dbRef.current = db;
@@ -111,7 +119,14 @@ export function StoreProvider({ repo, initial, children }: { repo: Repository; i
     }
   }, []);
 
-  const value = useMemo(() => ({ db, repo, me, setMe, put, remove, saveSettings }), [db, repo, me, setMe, put, remove, saveSettings]);
+  const role: Role = member?.role || "owner";
+  const perms = useMemo(
+    () => ({ member, role, canEdit: role !== "viewer", canMoney: role === "owner" || role === "manager", isOwner: role === "owner" }),
+    [member, role],
+  );
+  // Default the activity-log name to the team member's name the first time.
+  const who = me || member?.name || member?.email?.split("@")[0] || "";
+  const value = useMemo(() => ({ db, repo, me: who, setMe, put, remove, saveSettings, ...perms }), [db, repo, who, setMe, put, remove, saveSettings, perms]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

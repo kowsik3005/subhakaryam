@@ -11,8 +11,25 @@ export type ISODate = string;
 
 export type BookingStatus = "active" | "finished" | "cancelled";
 export type VendorStatus = "unassigned" | "asked" | "confirmed" | "advance" | "done" | "self";
-export type PaymentMode = "UPI" | "Cash" | "Bank transfer" | "Cheque";
+export type PaymentMode = "UPI" | "Cash" | "Bank transfer" | "Cheque" | "Other";
+/** What a money movement was for. A refund moves money back the other way. */
+export type PaymentKind = "advance" | "part" | "final" | "refund";
+/** "estimate" is a planned cost; "unpaid" is a real bill not yet paid; "paid" is money that left. */
+export type ExpenseStatus = "paid" | "unpaid" | "estimate";
+export type Role = "owner" | "manager" | "staff" | "viewer";
+export type TaskPriority = "low" | "normal" | "high";
 export type HoldState = "held" | "booked";
+
+/** A person or family we do events for. One client can have many events. */
+export interface Client {
+  id: ID;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  notes: string;
+  createdAt: string;
+}
 
 export interface Customer {
   name: string;
@@ -67,6 +84,9 @@ export interface Task {
   /** Shown on the customer's tracking page. */
   customer: boolean;
   doneBy?: string;
+  assignee?: string;
+  priority?: TaskPriority;
+  notes?: string;
 }
 
 export interface RunRow {
@@ -80,9 +100,19 @@ export interface Booking {
   code: string;
   status: BookingStatus;
   type: string;
+  /** Optional display name, e.g. "Rahul's 5th birthday". Falls back to client name + type. */
+  title: string;
+  /** Saved before every detail is known; kept out of business totals until confirmed. */
+  draft: boolean;
+  clientId: ID | "";
   date: ISODate | "";
+  startTime: string;
+  endTime: string;
   guests: number;
   hallId: ID | "";
+  /** Full address of the venue or the customer's place. */
+  address: string;
+  internalNotes: string;
   venue: string;
   customer: Customer;
   functions: EventFunction[];
@@ -107,6 +137,7 @@ export interface Payment {
   amount: number;
   date: ISODate;
   mode: PaymentMode;
+  kind: PaymentKind;
   ref: string;
   note: string;
   receiptNo: string;
@@ -123,9 +154,31 @@ export interface VendorPayment {
   amount: number;
   date: ISODate;
   mode: PaymentMode;
+  kind: PaymentKind;
   ref: string;
   /** e.g. "Advance", "Final" — same idea as a customer payment's "Towards" label. */
   note: string;
+  by: string;
+  at: string;
+}
+
+/**
+ * Money spent that is not a vendor/hall bill: transport, fuel, food, labour, materials.
+ * Vendor and hall bills live on the event's services and are paid via vendor payments,
+ * so they are never also recorded here — that keeps every rupee counted once.
+ * bookingId "" is a general business expense (rent, salaries, marketing).
+ */
+export interface Expense {
+  id: ID;
+  bookingId: ID | "";
+  title: string;
+  category: string;
+  amount: number;
+  date: ISODate;
+  paidTo: string;
+  mode: PaymentMode;
+  description: string;
+  status: ExpenseStatus;
   by: string;
   at: string;
 }
@@ -161,6 +214,10 @@ export interface Vendor {
   score: number;
   backup: boolean;
   notes: string;
+  contact: string;
+  address: string;
+  /** UPI id or bank details used when paying them. */
+  payDetails: string;
 }
 
 export interface CatalogueItem {
@@ -207,8 +264,16 @@ export interface Enquiry {
 }
 
 /** Everything the desk holds in memory. */
+export interface TeamMember {
+  email: string;
+  name: string;
+  role: Role;
+}
+
 export interface DB {
   settings: Settings;
+  clients: Record<ID, Client>;
+  expenses: Record<ID, Expense>;
   halls: Record<ID, Hall>;
   vendors: Record<ID, Vendor>;
   catalogue: Record<ID, CatalogueItem>;

@@ -1,10 +1,38 @@
-import type { PaymentMode, Settings, VendorStatus } from "./types";
+import type { ExpenseStatus, PaymentKind, PaymentMode, Role, Settings, TaskPriority, VendorStatus } from "./types";
 
-export const SUGGEST_EVENTS = ["Wedding", "Engagement", "Reception", "Kids birthday", "Baby shower", "Naming ceremony", "Housewarming", "Anniversary", "Half saree function", "Upanayanam", "Corporate event"];
+export const SUGGEST_EVENTS = ["Wedding", "Engagement", "Reception", "Birthday party", "Baby shower", "Naming ceremony", "Corporate event", "Private party", "Housewarming", "Anniversary", "Half saree function", "Upanayanam"];
 export const SUGGEST_FUNCS = ["Pelli kuthuru", "Haldi", "Mehendi", "Sangeet", "Muhurtham", "Reception", "Vratham", "Pooja", "Cake cutting"];
-export const DEF_CATS = ["Hall", "Decoration", "Photo and video", "Catering", "Makeup", "Tent, sound and lights", "Entertainment", "Priest and rituals", "Transport", "Flowers", "Bakery", "Printing", "Coordination", "Other"];
+export const DEF_CATS = ["Hall", "Decoration", "Photo and video", "Catering", "Makeup", "Tent, sound and lights", "Entertainment", "Priest and rituals", "Transport", "Flowers", "Bakery", "Printing", "Return gifts", "Coordination", "Other"];
 export const UNITS = ["event", "day", "hour", "plate", "person", "piece"];
-export const MODES: PaymentMode[] = ["UPI", "Cash", "Bank transfer", "Cheque"];
+export const MODES: PaymentMode[] = ["UPI", "Cash", "Bank transfer", "Cheque", "Other"];
+
+export const PAYMENT_KINDS: { value: PaymentKind; label: string }[] = [
+  { value: "advance", label: "Advance" },
+  { value: "part", label: "Part payment" },
+  { value: "final", label: "Final payment" },
+  { value: "refund", label: "Refund" },
+];
+export const KIND_LABEL: Record<PaymentKind, string> = { advance: "Advance", part: "Part payment", final: "Final payment", refund: "Refund" };
+
+export const EXPENSE_CATEGORIES = ["Transportation", "Fuel", "Food", "Accommodation", "Decoration materials", "Labour", "Equipment rental", "Printing", "Miscellaneous", "Other"];
+/** Extra categories that make sense only for general (non-event) business spending. */
+export const OVERHEAD_CATEGORIES = ["Rent", "Salaries", "Marketing", "Phone and internet", "Office supplies"];
+export const EXPENSE_STATUS: Record<ExpenseStatus, { label: string; hint: string }> = {
+  paid: { label: "Paid", hint: "Money has already gone out" },
+  unpaid: { label: "To pay", hint: "A real bill we still have to pay" },
+  estimate: { label: "Estimate", hint: "Planned cost, not spent yet" },
+};
+
+export const VENDOR_CATEGORIES = ["Decoration", "Photography", "Videography", "Catering", "Sound and lighting", "Tent and stage", "Transportation", "Makeup", "Flowers", "Printing", "Furniture", "Other"];
+
+export const ROLE_INFO: Record<Role, { label: string; hint: string }> = {
+  owner: { label: "Owner / co-founder", hint: "Everything, including the team" },
+  manager: { label: "Manager", hint: "Events and money, not the team" },
+  staff: { label: "Staff", hint: "Events, tasks, vendors — no money records" },
+  viewer: { label: "Viewer", hint: "Can look at everything, change nothing" },
+};
+
+export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: "High", normal: "Normal", low: "Low" };
 
 export type Tone = "ok" | "warn" | "bad" | "mute";
 export const VENDOR_STATUS: Record<VendorStatus, { label: string; tone: Tone }> = {

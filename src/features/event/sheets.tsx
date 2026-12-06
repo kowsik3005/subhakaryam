@@ -3,11 +3,11 @@ import { useState } from "react";
 import { useOps } from "../../data/ops";
 import { bookingVendorLines, list, pending, received, vendorBusy, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
-import { DEF_CATS, MODES, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
+import { DEF_CATS, MODES, PAYMENT_KINDS, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
 import { fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
-import { itemDate, itemGuests, rentNumber, standardRunsheet } from "../../domain/planning";
-import type { Booking, EventFunction, LineItem, Payment, PaymentMode, RunRow, VendorPayment, VendorStatus } from "../../domain/types";
+import { itemDate, itemGuests, newId, rentNumber, standardRunsheet } from "../../domain/planning";
+import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, VendorPayment, VendorStatus } from "../../domain/types";
 import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
@@ -416,26 +416,35 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
   const isEdit = !!payment;
   const got = received(db, b.id);
   const next = scheduleStatus(b.schedule, got).find((r) => r.st !== "paid");
-  const [f, setF] = useState(() =>
-    payment
-      ? { amount: payment.amount, date: payment.date, mode: payment.mode, ref: payment.ref, note: payment.note }
-      : { amount: next ? next.amt - next.got : pending(db, b), date: today(), mode: "UPI" as PaymentMode, ref: "", note: next?.label || "Payment" },
-  );
+  const owed = pending(db, b);
+  // Minted once per opening of the form, so a double tap can't record the payment twice.
+  const [id] = useState(newId);
+  const guessKind = (amount: number): PaymentKind => (got <= 0 ? (amount >= owed && owed > 0 ? "final" : "advance") : amount >= owed ? "final" : "part");
+  const [f, setF] = useState(() => {
+    if (payment) return { amount: payment.amount, date: payment.date, mode: payment.mode, kind: payment.kind || "part", ref: payment.ref, note: payment.note };
+    const amount = next ? next.amt - next.got : owed;
+    return { amount, date: today(), mode: "UPI" as PaymentMode, kind: guessKind(amount), ref: "", note: next?.label || "" };
+  });
+  const [kindTouched, setKindTouched] = useState(isEdit);
   const [busy, setBusy] = useState(false);
+  const refund = f.kind === "refund";
   async function save() {
     if (!(f.amount > 0)) return toast("Enter the amount.", true);
+    if (refund && f.amount > got + (isEdit ? payment.amount : 0)) return toast(`A refund can't be more than the ${rupees(got)} received.`, true);
     setBusy(true);
+    const fields = { amount: f.amount, date: f.date || today(), mode: f.mode, kind: f.kind, ref: f.ref.trim(), note: f.note.trim() };
     if (isEdit) {
-      const ok = await ops.editPayment(payment, { amount: f.amount, date: f.date || today(), mode: f.mode, ref: f.ref.trim(), note: f.note.trim() });
+      const ok = await ops.editPayment(payment, fields);
       setBusy(false);
       if (ok) onClose();
       return;
     }
-    const p = await ops.recordPayment(b, { amount: f.amount, date: f.date || today(), mode: f.mode, ref: f.ref.trim(), note: f.note.trim() });
+    const p = await ops.recordPayment(b, fields, id);
     setBusy(false);
     if (p) {
       onClose();
-      receiptPdf({ ...db, payments: { ...db.payments, [p.id]: p } }, p).catch(() => toast("Receipt PDF could not be made", true));
+      if (p.kind !== "refund")
+        receiptPdf({ ...db, payments: { ...db.payments, [p.id]: p } }, p).catch(() => toast("Receipt PDF could not be made", true));
     }
   }
   async function removePayment() {
@@ -446,13 +455,40 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
     <Sheet
       open={open}
       onClose={onClose}
-      title={isEdit ? `Edit receipt ${payment.receiptNo}` : "Customer paid us"}
-      sub={`${b.customer?.name} · pending ${rupees(pending(db, b))}`}
-      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+      title={isEdit ? `Edit receipt ${payment.receiptNo}` : refund ? "Refund to the client" : "Client paid us"}
+      sub={`${b.customer?.name} · received ${rupees(got)} · still to receive ${rupees(owed)}`}
+      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : refund ? "Save refund" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
       <div className="grid gap-4">
         <Field label="Amount (₹)">
-          <Input type="number" min={1} value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular !min-h-14 text-2xl font-extrabold" />
+          <Input
+            type="number"
+            min={1}
+            inputMode="decimal"
+            autoFocus={!isEdit}
+            value={f.amount || ""}
+            onChange={(e) => {
+              const amount = Number(e.target.value);
+              setF({ ...f, amount, kind: kindTouched || f.kind === "refund" ? f.kind : guessKind(amount) });
+            }}
+            className="tabular !min-h-14 text-2xl font-extrabold"
+          />
+        </Field>
+        <Field label="Payment type">
+          <div className="flex flex-wrap gap-2">
+            {PAYMENT_KINDS.map((k) => (
+              <Chip
+                key={k.value}
+                active={f.kind === k.value}
+                onClick={() => {
+                  setKindTouched(true);
+                  setF({ ...f, kind: k.value });
+                }}
+              >
+                {k.label}
+              </Chip>
+            ))}
+          </div>
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date">
@@ -469,8 +505,8 @@ export function PaySheet({ b, payment, open, onClose }: P & { payment?: Payment 
         <Field label="UPI / reference no. (optional)">
           <Input value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} />
         </Field>
-        <Field label="Towards">
-          <Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <Field label="Note (optional)">
+          <Input value={f.note} placeholder={refund ? "Why we refunded" : "e.g. Advance for decoration"} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </Field>
         {isEdit && <p className="text-xs text-mute">Changing the amount here does not reprint the original receipt PDF.</p>}
       </div>
@@ -492,16 +528,21 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
   };
   const payeeName = (l: (typeof lines)[number]) => (l.kind === "hall" ? `${db.halls[l.vid]?.name || "Hall"} (hall)` : db.vendors[l.vid]?.name || "Vendor");
   const [f, setF] = useState(() => {
-    if (payment) return { vendorId: payment.hallId || payment.vendorId, amount: payment.amount, date: payment.date, mode: payment.mode, ref: payment.ref, note: payment.note };
-    return { vendorId: lines[0]?.vid || "", amount: lines[0] ? due(lines[0].vid) : 0, date: today(), mode: "UPI" as PaymentMode, ref: "", note: "Advance" };
+    if (payment) return { vendorId: payment.hallId || payment.vendorId, amount: payment.amount, date: payment.date, mode: payment.mode, kind: payment.kind || "part", ref: payment.ref, note: payment.note };
+    const first = lines[0];
+    return { vendorId: first?.vid || "", amount: first ? due(first.vid) : 0, date: today(), mode: "UPI" as PaymentMode, kind: (first && first.paid > 0 ? "final" : "advance") as PaymentKind, ref: "", note: "" };
   });
+  const [id] = useState(newId);
+  const [busy, setBusy] = useState(false);
   const got = received(db, b.id);
   const cost = lines.reduce((s, l) => s + l.cost, 0);
   async function save() {
     if (!(f.amount > 0) || !f.vendorId) return;
     const hall = lines.find((l) => l.vid === f.vendorId)?.kind === "hall";
-    const fields = { vendorId: hall ? "" : f.vendorId, hallId: hall ? f.vendorId : undefined, amount: f.amount, date: f.date, mode: f.mode, ref: f.ref.trim(), note: f.note.trim() };
-    const ok = isEdit ? await ops.editVendorPayment(payment, fields) : await ops.payVendor(b, fields);
+    const fields = { vendorId: hall ? "" : f.vendorId, hallId: hall ? f.vendorId : undefined, amount: f.amount, date: f.date, mode: f.mode, kind: f.kind, ref: f.ref.trim(), note: f.note.trim() };
+    setBusy(true);
+    const ok = isEdit ? await ops.editVendorPayment(payment, fields) : await ops.payVendor(b, fields, id);
+    setBusy(false);
     if (ok) onClose();
   }
   async function removePayment() {
@@ -513,11 +554,14 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
       open={open}
       onClose={onClose}
       title={isEdit ? "Edit vendor/hall payment" : "We paid a vendor or hall"}
-      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
+      footer={<Foot onClose={onClose} label={isEdit ? "Save changes" : "Save"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
       <div className="grid gap-4">
         <Field label="Paid to">
-          <Select value={f.vendorId} disabled={isEdit} onChange={(e) => setF({ ...f, vendorId: e.target.value, amount: due(e.target.value) })}>
+          <Select value={f.vendorId} disabled={isEdit} onChange={(e) => {
+              const l = lines.find((x) => x.vid === e.target.value);
+              setF({ ...f, vendorId: e.target.value, amount: due(e.target.value), kind: l && l.paid > 0 ? "final" : "advance" });
+            }}>
             {lines.map((l) => (
               <option key={l.vid} value={l.vid}>
                 {payeeName(l)} · due {rupees(Math.max(0, l.cost - l.paid))}
@@ -526,7 +570,7 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
           </Select>
         </Field>
         <Field label="Amount (₹)">
-          <Input type="number" min={1} value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} />
+          <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular text-lg font-bold" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date">
@@ -540,8 +584,17 @@ export function PayVendorSheet({ b, payment, open, onClose }: P & { payment?: Ve
             </Select>
           </Field>
         </div>
-        <Field label="Towards" hint="e.g. Advance before the event, Final after">
-          <Input value={f.note} list="vpay-note" onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <Field label="Payment type">
+          <div className="flex flex-wrap gap-2">
+            {PAYMENT_KINDS.map((k) => (
+              <Chip key={k.value} active={f.kind === k.value} onClick={() => setF({ ...f, kind: k.value })}>
+                {k.value === "refund" ? "Vendor refunded us" : k.label}
+              </Chip>
+            ))}
+          </div>
+        </Field>
+        <Field label="Note (optional)">
+          <Input value={f.note} list="vpay-note" placeholder="e.g. Extra transport for blouses" onChange={(e) => setF({ ...f, note: e.target.value })} />
           <DataList id="vpay-note" options={VENDOR_PAY_LABELS} />
         </Field>
         <Field label="Reference (optional)">

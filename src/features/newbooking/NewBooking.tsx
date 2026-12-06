@@ -84,17 +84,26 @@ export default function NewBooking() {
     }
     if (step < 5) return setStep(step + 1);
     setSaving(true);
+    const client = await ops.ensureClient(d.customer.name, d.customer.phone);
+    if (!client) return setSaving(false);
     const id = newId();
     const b: Booking = {
       id,
       code: nextBookingCode(list(db, "bookings").map((x) => x.code)),
       status: "active",
       type: d.type.trim(),
+      title: "",
+      draft: false,
+      clientId: client.id,
+      startTime: "",
+      endTime: "",
+      address: "",
+      internalNotes: "",
       date: d.date,
       guests: d.guests || 0,
       hallId: "",
       venue: d.venue.trim(),
-      customer: { name: d.customer.name.trim(), phone: d.customer.phone.trim() },
+      customer: { name: client.name, phone: client.phone || d.customer.phone.trim() },
       functions: d.functions,
       items: d.items
         .filter((i) => i.name.trim())

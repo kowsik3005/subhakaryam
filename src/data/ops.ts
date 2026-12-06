@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { fmtDate, rupees, today } from "../domain/format";
 import { bookingTotal } from "../domain/money";
 import { desiredHolds, newId, newTrackToken, standardTasks } from "../domain/planning";
-import type { Booking, Payment, VendorPayment } from "../domain/types";
+import type { Booking, Client, Expense, Payment, VendorPayment } from "../domain/types";
 import { useToast } from "../ui/toast";
 import { bookingPayments, hallBusy, holdKey, list } from "./selectors";
 import { useStore } from "./store";
@@ -45,6 +45,19 @@ export function useOps() {
       }
       return true;
     }
+
+      /** The client with this phone number (digits compared), else by exact name, else null. */
+    function findClient(name: string, phone: string): Client | null {
+      const digits = phone.replace(/\D/g, "").slice(-10);
+      const all = Object.values(db.clients);
+      if (digits.length >= 6) {
+        const byPhone = all.find((c) => c.phone.replace(/\D/g, "").slice(-10) === digits);
+        if (byPhone) return byPhone;
+        return null;
+      }
+      const n = name.trim().toLowerCase();
+      return (n && all.find((c) => c.name.trim().toLowerCase() === n && !c.phone)) || null;
+    }
     const update = async (b: Booking, fn: (x: Booking) => void, quiet = false) => {
       const x = fresh(b);
       fn(x);
@@ -57,20 +70,27 @@ export function useOps() {
       save,
       update,
 
-      async recordPayment(b: Booking, p: Omit<Payment, "id" | "bookingId" | "receiptNo" | "by" | "at">) {
+      /**
+       * Records money from the client. Pass the id minted when the form opened: a double tap
+       * then saves the same record twice (an idempotent upsert) instead of two payments.
+       */
+      async recordPayment(b: Booking, p: Omit<Payment, "id" | "bookingId" | "receiptNo" | "by" | "at">, id = newId()) {
+        const existing = db.payments[id];
+        if (existing) return existing;
         const k = bookingPayments(db, b.id).length + 1;
         // Receipt numbers must stay unique even if a payment was deleted.
         let receiptNo = `R-${b.code}-${k}`;
         for (let n = k; Object.values(db.payments).some((x) => x.receiptNo === receiptNo); ) receiptNo = `R-${b.code}-${++n}`;
-        const rec: Payment = { ...p, id: newId(), bookingId: b.id, receiptNo, by: me, at: new Date().toISOString() };
+        const rec: Payment = { ...p, id, bookingId: b.id, receiptNo, by: me, at: new Date().toISOString() };
         if (!(await put("payments", rec, { quiet: true }))) return null;
-        toast(`Payment saved · receipt ${rec.receiptNo}`);
-        await note(b.id, `${rupees(rec.amount)} received (${rec.mode}) · ${rec.receiptNo}`);
+        const refund = rec.kind === "refund";
+        toast(refund ? "Refund saved" : `Payment saved · receipt ${rec.receiptNo}`);
+        await note(b.id, refund ? `${rupees(rec.amount)} refunded to the client (${rec.mode})` : `${rupees(rec.amount)} received (${rec.mode}) · ${rec.receiptNo}`);
         return rec;
       },
 
       /** Corrects a mistaken amount, date, mode or label on a payment already recorded. */
-      async editPayment(p: Payment, changes: Partial<Pick<Payment, "amount" | "date" | "mode" | "ref" | "note">>) {
+      async editPayment(p: Payment, changes: Partial<Pick<Payment, "amount" | "date" | "mode" | "kind" | "ref" | "note">>) {
         const next = { ...p, ...changes };
         if (!(await put("payments", next, { quiet: true }))) return false;
         toast("Payment updated");
@@ -86,8 +106,9 @@ export function useOps() {
         return true;
       },
 
-      async payVendor(b: Booking, p: Omit<VendorPayment, "id" | "bookingId" | "by" | "at">) {
-        const rec: VendorPayment = { ...p, id: newId(), bookingId: b.id, by: me, at: new Date().toISOString() };
+      async payVendor(b: Booking, p: Omit<VendorPayment, "id" | "bookingId" | "by" | "at">, id = newId()) {
+        if (db.vpayments[id]) return true;
+        const rec: VendorPayment = { ...p, id, bookingId: b.id, by: me, at: new Date().toISOString() };
         if (!(await put("vpayments", rec, { quiet: true }))) return false;
         const paid = (i: Booking["items"][number]) => (p.hallId ? i.cat === "Hall" && i.hallId === p.hallId : i.vendorId === p.vendorId);
         await update(b, (x) => x.items.forEach((i) => paid(i) && ["asked", "confirmed"].includes(i.vstatus) && (i.vstatus = "advance")), true);
@@ -101,7 +122,7 @@ export function useOps() {
       },
 
       /** Corrects a mistaken amount, date, mode, reference or label on a vendor/hall payment. */
-      async editVendorPayment(p: VendorPayment, changes: Partial<Pick<VendorPayment, "amount" | "date" | "mode" | "ref" | "note">>) {
+      async editVendorPayment(p: VendorPayment, changes: Partial<Pick<VendorPayment, "amount" | "date" | "mode" | "kind" | "ref" | "note">>) {
         const next = { ...p, ...changes };
         if (!(await put("vpayments", next, { quiet: true }))) return false;
         toast("Payment updated");
@@ -117,6 +138,50 @@ export function useOps() {
         const name = (p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor";
         await note(p.bookingId, `${rupees(p.amount)} payment to ${name} removed`);
         return true;
+      },
+
+      /** Adds or corrects an expense. The id is minted when the form opens, so a double tap can't duplicate it. */
+      async saveExpense(e: Omit<Expense, "by" | "at"> & Partial<Pick<Expense, "by" | "at">>) {
+        const prev = db.expenses[e.id];
+        const rec: Expense = { ...e, by: prev?.by || e.by || me, at: prev?.at || e.at || new Date().toISOString() };
+        if (!(await put("expenses", rec, { quiet: true }))) return false;
+        toast(prev ? "Expense updated" : "Expense saved");
+        if (rec.bookingId) {
+          const what = `${rec.title || rec.category} — ${rupees(rec.amount)}`;
+          if (!prev) await note(rec.bookingId, `Expense added: ${what}${rec.status === "estimate" ? " (estimate)" : ""}`);
+          else if (prev.amount !== rec.amount || prev.status !== rec.status) await note(rec.bookingId, `Expense ${what} (was ${rupees(prev.amount)}, ${prev.status})`);
+        }
+        return true;
+      },
+
+      async deleteExpense(e: Expense) {
+        if (!(await remove("expenses", e.id))) return false;
+        toast("Expense removed");
+        if (e.bookingId) await note(e.bookingId, `Expense removed: ${e.title || e.category} — ${rupees(e.amount)}`);
+        return true;
+      },
+
+      findClient,
+
+      async saveClient(c: Client) {
+        if (!(await put("clients", c, { quiet: true }))) return false;
+        // Keep the snapshot on each event in step, so receipts, agreements and the customer's
+        // tracking page show the current name and phone.
+        for (const b of Object.values(db.bookings)) {
+          if (b.clientId !== c.id) continue;
+          if (b.customer.name === c.name && b.customer.phone === c.phone && (b.customer.address || "") === c.address) continue;
+          await put("bookings", { ...structuredClone(b), customer: { name: c.name, phone: c.phone, address: c.address } }, { quiet: true });
+        }
+        toast("Client saved");
+        return true;
+      },
+
+      /** Finds a matching client or creates one. Returns the client, or null if saving failed. */
+      async ensureClient(name: string, phone: string, extra: Partial<Client> = {}): Promise<Client | null> {
+        const found = findClient(name, phone);
+        if (found) return found;
+        const c: Client = { id: newId(), name: name.trim(), phone: phone.trim(), email: "", address: "", notes: "", createdAt: new Date().toISOString(), ...extra };
+        return (await put("clients", c, { quiet: true })) ? c : null;
       },
 
       async createChecklist(b: Booking) {

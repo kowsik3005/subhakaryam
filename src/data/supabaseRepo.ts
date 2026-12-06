@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_SETTINGS } from "../domain/constants";
-import type { Booking, CatalogueItem, Collection, DB, Enquiry, Hall, Hold, Note, Payment, Settings, Vendor, VendorPayment } from "../domain/types";
+import type { Booking, CatalogueItem, Client, Collection, DB, Enquiry, Expense, Hall, Hold, Note, Payment, Role, Settings, TeamMember, Vendor, VendorPayment } from "../domain/types";
 import { EMPTY_DB, type Change, type Repository, type SessionUser } from "./repository";
 
 type Row = Record<string, unknown>;
@@ -16,8 +16,8 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   },
   vendors: {
     table: "vendors",
-    from: (r): Vendor => ({ id: s(r.id), name: s(r.name), cat: s(r.category), phone: s(r.phone), area: s(r.area), rate: n(r.rate), unit: s(r.unit), score: n(r.score), backup: !!r.is_backup, notes: s(r.notes) }),
-    to: (x) => ({ id: x.id, name: x.name, category: x.cat, phone: x.phone, area: x.area, rate: x.rate, unit: x.unit, score: x.score, is_backup: x.backup, notes: x.notes }),
+    from: (r): Vendor => ({ id: s(r.id), name: s(r.name), cat: s(r.category), phone: s(r.phone), area: s(r.area), rate: n(r.rate), unit: s(r.unit), score: n(r.score), backup: !!r.is_backup, notes: s(r.notes), contact: s(r.contact_person), address: s(r.address), payDetails: s(r.pay_details) }),
+    to: (x) => ({ id: x.id, name: x.name, category: x.cat, phone: x.phone, area: x.area, rate: x.rate, unit: x.unit, score: x.score, is_backup: x.backup, notes: x.notes, contact_person: x.contact, address: x.address, pay_details: x.payDetails }),
   },
   catalogue: {
     table: "catalogue_items",
@@ -27,7 +27,8 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   bookings: {
     table: "bookings",
     from: (r): Booking => ({
-      id: s(r.id), code: s(r.code), status: r.status as Booking["status"], type: s(r.event_type), date: s(r.event_date), guests: n(r.guests),
+      id: s(r.id), code: s(r.code), status: r.status as Booking["status"], type: s(r.event_type), title: s(r.title), draft: !!r.is_draft, clientId: s(r.client_id),
+      date: s(r.event_date), startTime: s(r.start_time), endTime: s(r.end_time), address: s(r.address), internalNotes: s(r.internal_notes), guests: n(r.guests),
       hallId: s(r.hall_id), venue: s(r.venue), customer: (r.customer as Booking["customer"]) || { name: "", phone: "" },
       functions: (r.functions as Booking["functions"]) || [], items: (r.items as Booking["items"]) || [], discount: n(r.discount),
       schedule: (r.schedule as Booking["schedule"]) || [], agreement: (r.agreement as Booking["agreement"]) || {}, extraTerms: s(r.extra_terms),
@@ -35,7 +36,8 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
       runsheet: (r.runsheet as Booking["runsheet"]) || [], owner: s(r.owner), createdAt: s(r.created_at), finishedAt: r.finished_at ? s(r.finished_at) : undefined,
     }),
     to: (x) => ({
-      id: x.id, code: x.code, status: x.status, event_type: x.type, event_date: x.date || null, guests: x.guests, hall_id: x.hallId || null, venue: x.venue,
+      id: x.id, code: x.code, status: x.status, event_type: x.type, title: x.title, is_draft: x.draft, client_id: x.clientId || null,
+      event_date: x.date || null, start_time: x.startTime, end_time: x.endTime, address: x.address, internal_notes: x.internalNotes, guests: x.guests, hall_id: x.hallId || null, venue: x.venue,
       customer: x.customer, functions: x.functions, items: x.items, discount: x.discount, schedule: x.schedule, agreement: x.agreement, extra_terms: x.extraTerms,
       track_token: x.trackToken || null, track_closed: x.trackClosed, event_done: x.eventDone, tasks: x.tasks, runsheet: x.runsheet, owner: x.owner,
       finished_at: x.finishedAt || null,
@@ -43,13 +45,13 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   },
   payments: {
     table: "payments",
-    from: (r): Payment => ({ id: s(r.id), bookingId: s(r.booking_id), amount: n(r.amount), date: s(r.paid_on), mode: r.mode as Payment["mode"], ref: s(r.reference), note: s(r.note), receiptNo: s(r.receipt_no), by: s(r.recorded_by), at: s(r.created_at) }),
-    to: (x) => ({ id: x.id, booking_id: x.bookingId, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, note: x.note, receipt_no: x.receiptNo, recorded_by: x.by }),
+    from: (r): Payment => ({ id: s(r.id), bookingId: s(r.booking_id), amount: n(r.amount), date: s(r.paid_on), mode: r.mode as Payment["mode"], kind: (s(r.kind) || "part") as Payment["kind"], ref: s(r.reference), note: s(r.note), receiptNo: s(r.receipt_no), by: s(r.recorded_by) || s(r.created_by), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, amount: x.amount, paid_on: x.date, mode: x.mode, kind: x.kind, reference: x.ref, note: x.note, receipt_no: x.receiptNo, recorded_by: x.by }),
   },
   vpayments: {
     table: "vendor_payments",
-    from: (r): VendorPayment => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), hallId: r.hall_id ? s(r.hall_id) : undefined, amount: n(r.amount), date: s(r.paid_on), mode: r.mode as VendorPayment["mode"], ref: s(r.reference), note: s(r.note), by: s(r.recorded_by), at: s(r.created_at) }),
-    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId || null, hall_id: x.hallId || null, amount: x.amount, paid_on: x.date, mode: x.mode, reference: x.ref, note: x.note, recorded_by: x.by }),
+    from: (r): VendorPayment => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), hallId: r.hall_id ? s(r.hall_id) : undefined, amount: n(r.amount), date: s(r.paid_on), mode: r.mode as VendorPayment["mode"], kind: (s(r.kind) || "part") as VendorPayment["kind"], ref: s(r.reference), note: s(r.note), by: s(r.recorded_by) || s(r.created_by), at: s(r.created_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId || null, hall_id: x.hallId || null, amount: x.amount, paid_on: x.date, mode: x.mode, kind: x.kind, reference: x.ref, note: x.note, recorded_by: x.by }),
   },
   notes: {
     table: "booking_notes",
@@ -60,6 +62,19 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
     table: "hall_holds",
     from: (r): Hold => ({ id: `${s(r.hall_id)}_${s(r.hold_date)}`, hallId: s(r.hall_id), date: s(r.hold_date), state: r.state as Hold["state"], bookingId: s(r.booking_id) }),
     to: (x) => ({ hall_id: x.hallId, hold_date: x.date, state: x.state, booking_id: x.bookingId }),
+  },
+  clients: {
+    table: "clients",
+    from: (r): Client => ({ id: s(r.id), name: s(r.name), phone: s(r.phone), email: s(r.email), address: s(r.address), notes: s(r.notes), createdAt: s(r.created_at) }),
+    to: (x) => ({ id: x.id, name: x.name, phone: x.phone, email: x.email, address: x.address, notes: x.notes }),
+  },
+  expenses: {
+    table: "expenses",
+    from: (r): Expense => ({
+      id: s(r.id), bookingId: s(r.booking_id), title: s(r.title), category: s(r.category), amount: n(r.amount), date: s(r.spent_on), paidTo: s(r.paid_to),
+      mode: s(r.mode) as Expense["mode"], description: s(r.description), status: (s(r.status) || "paid") as Expense["status"], by: s(r.recorded_by) || s(r.created_by), at: s(r.created_at),
+    }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId || null, title: x.title, category: x.category, amount: x.amount, spent_on: x.date, paid_to: x.paidTo, mode: x.mode, description: x.description, status: x.status, recorded_by: x.by }),
   },
   enquiries: {
     table: "enquiries",
@@ -133,7 +148,7 @@ export class SupabaseRepository implements Repository {
    * often because they never finished signing in on their last link — this just resends it,
    * rather than failing with "already exists" and leaving them stuck with no way back in.
    */
-  async inviteTeamMember(email: string, role: "owner" | "manager" | "staff") {
+  async inviteTeamMember(email: string, role: Role) {
     const clean = email.trim().toLowerCase();
     const { error: insertError } = await this.client.from("team_members").insert({ email: clean, role });
     const resent = insertError?.code === "23505";
@@ -155,6 +170,28 @@ export class SupabaseRepository implements Repository {
   async isTeamMember() {
     const { data, error } = await this.client.rpc("is_team");
     return !error && data === true;
+  }
+  async currentMember(): Promise<TeamMember | null> {
+    const { data: ses } = await this.client.auth.getSession();
+    const email = ses.session?.user.email?.toLowerCase();
+    if (!email) return null;
+    const { data } = await this.client.from("team_members").select("email,name,role").eq("email", email).maybeSingle();
+    return data ? { email: s(data.email), name: s(data.name), role: s(data.role) as Role } : null;
+  }
+  async listTeam(): Promise<TeamMember[]> {
+    const { data, error } = await this.client.from("team_members").select("email,name,role").order("created_at");
+    if (error) throw new Error(error.message);
+    return (data || []).map((r) => ({ email: s(r.email), name: s(r.name), role: s(r.role) as Role }));
+  }
+  async updateMember(email: string, changes: Partial<Pick<TeamMember, "name" | "role">>) {
+    const { data, error } = await this.client.from("team_members").update(changes).eq("email", email).select("email");
+    if (error) return { error: friendly(error.message, error.code) };
+    return data?.length ? {} : { error: "Only an owner can change team members." };
+  }
+  async removeMember(email: string) {
+    const { data, error } = await this.client.from("team_members").delete().eq("email", email).select("email");
+    if (error) return { error: friendly(error.message, error.code) };
+    return data?.length ? {} : { error: "Only an owner can remove team members." };
   }
   async isAllowedEmail(email: string) {
     const { data, error } = await this.client.rpc("team_email_exists", { p_email: email });
@@ -251,6 +288,6 @@ function friendly(msg: string, code?: string): string {
   if (code === "23505" && /hall_holds/.test(msg)) return "That hall is already held for that date.";
   if (code === "23505") return "That number is already in use. Try again.";
   if (code === "23503") return "This is still used by a booking or payment.";
-  if (code === "42501") return "Your email is not on the team list.";
+  if (code === "42501") return "Your role doesn't allow this change. Ask an owner.";
   return msg;
 }

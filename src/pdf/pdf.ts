@@ -117,7 +117,7 @@ export async function receiptPdf(db: DB, p: Payment) {
   const T = b ? bookingTotal(b) : 0;
   const upTo = Object.values(db.payments)
     .filter((x) => x.bookingId === p.bookingId && (x.date || "") <= (p.date || "") && (x.date !== p.date || x.receiptNo <= p.receiptNo))
-    .reduce((s, x) => s + x.amount, 0);
+    .reduce((s, x) => s + (x.kind === "refund" ? -x.amount : x.amount), 0);
   const { doc, W } = await base(db, "Payment Receipt", p.receiptNo);
   doc.autoTable({
     ...TABLE,

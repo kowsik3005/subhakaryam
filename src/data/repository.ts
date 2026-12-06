@@ -1,4 +1,4 @@
-import type { Collection, DB, Settings } from "../domain/types";
+import type { Collection, DB, Role, Settings, TeamMember } from "../domain/types";
 
 export type Change = { col: Collection; id: string; rec: unknown | null } | { col: "settings"; rec: Settings };
 
@@ -25,7 +25,12 @@ export interface Repository {
   /** Adds a new team member and emails them a link to sign in and set a password, or, if that
    * email is already on the team list but never completed sign-in, just resends the link. Only
    * ever callable by someone already signed in — there is no public sign-up screen. */
-  inviteTeamMember(email: string, role: "owner" | "manager" | "staff"): Promise<{ error?: string; resent?: boolean }>;
+  inviteTeamMember(email: string, role: Role): Promise<{ error?: string; resent?: boolean }>;
+  /** The signed-in person's team record (role decides what they may change). */
+  currentMember(): Promise<TeamMember | null>;
+  listTeam(): Promise<TeamMember[]>;
+  updateMember(email: string, changes: Partial<Pick<TeamMember, "name" | "role">>): Promise<{ error?: string }>;
+  removeMember(email: string): Promise<{ error?: string }>;
   load(): Promise<DB>;
   /** Live changes made by other team members. */
   subscribe(cb: (c: Change) => void): () => void;
@@ -37,6 +42,8 @@ export interface Repository {
 
 export const EMPTY_DB = (settings: Settings): DB => ({
   settings,
+  clients: {},
+  expenses: {},
   halls: {},
   vendors: {},
   catalogue: {},

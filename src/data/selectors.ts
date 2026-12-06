@@ -1,14 +1,17 @@
 import { isActive } from "../domain/journey";
-import { bookingTotal, paymentsFor, sumAmounts, vendorDue, vendorLines } from "../domain/money";
+import { financeOf } from "../domain/finance";
+import { netAmounts, paymentsFor, vendorDue, vendorLines } from "../domain/money";
 import type { Booking, Collection, DB, Hold, LineItem } from "../domain/types";
 
 export const list = <C extends Collection>(db: DB, col: C): DB[C][string][] => Object.values(db[col]) as DB[C][string][];
 
 export const bookingPayments = (db: DB, id: string) => paymentsFor(id, list(db, "payments"));
-export const received = (db: DB, id: string) => sumAmounts(bookingPayments(db, id));
+/** Money the client has paid us, net of refunds. */
+export const received = (db: DB, id: string) => netAmounts(bookingPayments(db, id));
 export const bookingVendorLines = (db: DB, b: Booking) => vendorLines(b, list(db, "vpayments"));
 export const bookingVendorDue = (db: DB, b: Booking) => vendorDue(bookingVendorLines(db, b));
-export const pending = (db: DB, b: Booking) => Math.max(0, bookingTotal(b) - received(db, b.id));
+/** What the client still owes (0 for a cancelled event: we only keep what was paid). */
+export const pending = (db: DB, b: Booking) => Math.max(0, financeOf(db, b).clientBalance);
 
 /** Halls booked through hall services (in programme order), else the customer's own place. */
 export const venueName = (db: DB, b: Booking) => {

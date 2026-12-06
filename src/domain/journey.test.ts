@@ -8,6 +8,7 @@ const base: Booking = {
   id: "b1", code: "NE-2612-001", status: "active", type: "Wedding", date: "2099-03-01", guests: 300, hallId: "", venue: "Home",
   customer: { name: "Ravi", phone: "" }, functions: [], items: [], discount: 0, schedule: [], agreement: {}, extraTerms: "",
   trackToken: "", trackClosed: false, eventDone: false, tasks: [], runsheet: [], owner: "", createdAt: "",
+  title: "", draft: false, clientId: "", startTime: "", endTime: "", address: "", internalNotes: "",
 };
 const item = { cat: "Decoration", name: "Stage", desc: "", qty: 1, rate: 1000, fn: "Whole event", vendorId: "", cost: 0, vstatus: "unassigned" as const };
 
@@ -63,7 +64,7 @@ describe("hall calendar", () => {
   });
   it("splits vendor and hall payouts", () => {
     const lines = vendorLines({ id: "b1", items: [hall("Reception", "h2", "confirmed"), { ...item, vendorId: "v1", cost: 500 }].map((x) => ({ ...x, cost: x.cost || 1000 })) }, [
-      { id: "p", bookingId: "b1", vendorId: "", hallId: "h2", amount: 400, date: "", mode: "UPI", ref: "", note: "", by: "", at: "" },
+      { id: "p", bookingId: "b1", vendorId: "", hallId: "h2", amount: 400, date: "", mode: "UPI", kind: "part", ref: "", note: "", by: "", at: "" },
     ]);
     expect(lines.map((l) => [l.kind, l.vid, l.cost, l.paid])).toEqual([["hall", "h2", 1000, 400], ["vendor", "v1", 500, 0]]);
   });

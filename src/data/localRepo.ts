@@ -1,10 +1,10 @@
 import { DEFAULT_SETTINGS } from "../domain/constants";
 import { addDays, today } from "../domain/format";
 import { newTrackToken } from "../domain/planning";
-import type { Booking, Collection, DB, LineItem, Settings } from "../domain/types";
+import type { Booking, Collection, DB, Expense, LineItem, Role, Settings, TeamMember } from "../domain/types";
 import { EMPTY_DB, type Change, type Repository } from "./repository";
 
-const KEY = "ne-desk-v2";
+const KEY = "ne-desk-v3";
 
 function seed(): DB {
   const db = EMPTY_DB({
@@ -23,7 +23,11 @@ function seed(): DB {
     h2: { id: "h2", name: "Sample Convention Hall B", area: "Sample area South", capacity: 1200, ac: "AC", contact: "", phone: "", rent: "250000", notes: "Sample" },
     h3: { id: "h3", name: "Sample Function Hall C", area: "Sample area East", capacity: 300, ac: "Non-AC", contact: "", phone: "", rent: "60000", notes: "Sample" },
   };
-  const v = (id: string, name: string, cat: string, rate: number, unit: string, score: number, backup = false) => ({ id, name, cat, phone: "", area: "", rate, unit, score, backup, notes: "" });
+  const v = (id: string, name: string, cat: string, rate: number, unit: string, score: number, backup = false) => ({ id, name, cat, phone: "", area: "", rate, unit, score, backup, notes: "", contact: "", address: "", payDetails: "" });
+  db.clients = {
+    cl1: { id: "cl1", name: "Ravi family (sample)", phone: "9800000001", email: "", address: "Gandhi Nagar", notes: "", createdAt: new Date().toISOString() },
+    cl2: { id: "cl2", name: "Priya garu (sample)", phone: "9800000002", email: "", address: "Musunur", notes: "", createdAt: new Date().toISOString() },
+  };
   db.vendors = {
     v1: v("v1", "Decorator A (sample)", "Decoration", 45000, "event", 82),
     v2: v("v2", "Photographer A (sample)", "Photo and video", 12000, "day", 78),
@@ -47,10 +51,10 @@ function seed(): DB {
   };
   const it = (cat: string, name: string, qty: number, rate: number, vendorId: string, cost: number, vstatus: LineItem["vstatus"], fn = "Whole event"): LineItem => ({ cat, name, desc: "", qty, rate, vendorId, cost, vstatus, fn });
   const hall = (hallId: string, name: string, rate: number, cost: number, vstatus: LineItem["vstatus"], fn: string): LineItem => ({ cat: "Hall", name: `Hall: ${name}`, desc: "", qty: 1, rate, vendorId: "", hallId, cost, vstatus, fn });
-  const base = { extraTerms: "", trackClosed: false, eventDone: false, runsheet: [], owner: "Demo", createdAt: new Date().toISOString() };
+  const base = { extraTerms: "", trackClosed: false, eventDone: false, runsheet: [], owner: "Demo", createdAt: new Date().toISOString(), title: "", draft: false, startTime: "", endTime: "", address: "", internalNotes: "" };
   // A full wedding: three functions, the Muhurtham and Reception in one booked hall.
   const b1: Booking = {
-    ...base, id: "b1", code: "NE-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "Bride's home, Gandhi Nagar",
+    ...base, id: "b1", clientId: "cl1", code: "NE-DEMO-001", status: "active", type: "Wedding", date: iso(77), guests: 600, hallId: "h1", venue: "Bride's home, Gandhi Nagar",
     customer: { name: "Ravi family (sample)", phone: "" },
     functions: [{ name: "Haldi", date: iso(76), time: "10:00", guests: 60 }, { name: "Muhurtham", date: iso(77), time: "06:30", guests: 600 }, { name: "Reception", date: iso(77), time: "19:00", guests: 600 }],
     items: [
@@ -69,7 +73,7 @@ function seed(): DB {
   };
   // A custom event: only Haldi, Mehendi (10 people) and Reception, each with its own services.
   const b2: Booking = {
-    ...base, id: "b2", code: "NE-DEMO-002", status: "active", type: "Pre-wedding functions", date: iso(30), guests: 150, hallId: "h3", venue: "Customer's home, Musunur",
+    ...base, id: "b2", clientId: "cl2", code: "NE-DEMO-002", status: "active", type: "Pre-wedding functions", date: iso(30), guests: 150, hallId: "h3", venue: "Customer's home, Musunur",
     customer: { name: "Priya garu (sample)", phone: "" },
     functions: [{ name: "Haldi", date: iso(28), time: "09:00", guests: 40 }, { name: "Mehendi", date: iso(29), time: "16:00", guests: 10 }, { name: "Reception", date: iso(30), time: "19:00", guests: 150 }],
     items: [
@@ -84,10 +88,16 @@ function seed(): DB {
     discount: 0, schedule: [], agreement: {}, trackToken: newTrackToken(), tasks: [],
   };
   db.bookings = { b1, b2 };
-  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 130000, date: iso(-4), mode: "UPI", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
+  db.payments = { p1: { id: "p1", bookingId: "b1", amount: 130000, date: iso(-4), mode: "UPI", kind: "advance", ref: "", note: "Advance", receiptNo: "R-NE-DEMO-001-1", by: "Demo", at: new Date().toISOString() } };
   db.vpayments = {
-    vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
-    vp2: { id: "vp2", bookingId: "b1", vendorId: "", hallId: "h1", amount: 50000, date: iso(-3), mode: "Bank transfer", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
+    vp1: { id: "vp1", bookingId: "b1", vendorId: "v1", amount: 15000, date: iso(-3), mode: "UPI", kind: "advance", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
+    vp2: { id: "vp2", bookingId: "b1", vendorId: "", hallId: "h1", amount: 50000, date: iso(-3), mode: "Bank transfer", kind: "advance", ref: "", note: "Advance", by: "Demo", at: new Date().toISOString() },
+  };
+  const ex = (id: string, bookingId: string, title: string, category: string, amount: number, date: string, status: Expense["status"]): Expense => ({ id, bookingId, title, category, amount, date, paidTo: "", mode: "Cash", description: "", status, by: "Demo", at: new Date().toISOString() });
+  db.expenses = {
+    x1: ex("x1", "b1", "Van to carry decoration material", "Transportation", 3000, iso(-2), "paid"),
+    x2: ex("x2", "b1", "Extra helpers on the day", "Labour", 2000, iso(77), "estimate"),
+    x3: ex("x3", "", "Office rent (sample)", "Rent", 8000, iso(-1), "paid"),
   };
   db.holds = {
     [`h1_${iso(77)}`]: { id: `h1_${iso(77)}`, hallId: "h1", date: iso(77), state: "booked", bookingId: "b1" },
@@ -145,6 +155,21 @@ export class LocalRepository implements Repository {
     return true;
   }
   async inviteTeamMember() {
+    return {};
+  }
+  private team: TeamMember[] = [{ email: "demo@local", name: "Demo owner", role: "owner" }];
+  async currentMember() {
+    return this.team[0];
+  }
+  async listTeam() {
+    return [...this.team];
+  }
+  async updateMember(email: string, changes: { name?: string; role?: Role }) {
+    this.team = this.team.map((m) => (m.email === email ? { ...m, ...changes } : m));
+    return {};
+  }
+  async removeMember(email: string) {
+    this.team = this.team.filter((m) => m.email !== email);
     return {};
   }
   async load() {

@@ -6,7 +6,10 @@ type Priced = Pick<LineItem, "qty" | "rate">;
 export const lineTotal = (i: Priced): number => (Number(i.qty) || 0) * (Number(i.rate) || 0);
 export const subtotal = (items: Priced[] = []): number => items.reduce((s, i) => s + lineTotal(i), 0);
 export const bookingTotal = (b: Pick<Booking, "items" | "discount">): number => Math.max(0, subtotal(b.items) - (Number(b.discount) || 0));
-export const sumAmounts = (rows: { amount: number }[] = []): number => rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+export const sumAmounts = (rows: { amount: number }[] = []): number => rows.reduce((s, r) => s + Math.round((Number(r.amount) || 0) * 100), 0) / 100;
+/** Net money moved: refunds count against the total. Computed in paise. */
+export const netAmounts = (rows: { amount: number; kind?: string }[] = []): number =>
+  rows.reduce((s, r) => s + (r.kind === "refund" ? -1 : 1) * Math.round((Number(r.amount) || 0) * 100), 0) / 100;
 export const vendorCost = (b: Pick<Booking, "items">): number => (b.items || []).reduce((s, i) => s + (Number(i.cost) || 0), 0);
 
 export type InstalmentState = "paid" | "part" | "over" | "due";
@@ -65,7 +68,7 @@ export function vendorLines(b: Pick<Booking, "id" | "items">, vpayments: VendorP
     m.set(id, x);
   }
   for (const x of m.values())
-    x.paid = sumAmounts(vpayments.filter((p) => p.bookingId === b.id && (x.kind === "hall" ? p.hallId === x.vid : p.vendorId === x.vid)));
+    x.paid = netAmounts(vpayments.filter((p) => p.bookingId === b.id && (x.kind === "hall" ? p.hallId === x.vid : p.vendorId === x.vid)));
   return [...m.values()];
 }
 

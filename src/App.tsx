@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { repo } from "./data";
 import type { SessionUser } from "./data/repository";
 import { StoreProvider } from "./data/store";
-import type { DB } from "./domain/types";
+import type { DB, TeamMember } from "./domain/types";
 import { Center, Login, NotOnTeam } from "./features/auth/Login";
 import { Today } from "./features/today/Today";
 import { Shell } from "./layout/Shell";
@@ -20,7 +20,7 @@ const People = lazy(() => import("./features/people/People"));
 const SettingsPage = lazy(() => import("./features/settings/Settings"));
 const Enquiries = lazy(() => import("./features/enquiries/Enquiries"));
 
-type Boot = { s: "loading" } | { s: "login" } | { s: "notTeam" } | { s: "error"; msg: string } | { s: "setPassword"; db: DB } | { s: "ready"; db: DB };
+type Boot = { s: "loading" } | { s: "login" } | { s: "notTeam" } | { s: "error"; msg: string } | { s: "setPassword"; db: DB; member: TeamMember | null } | { s: "ready"; db: DB; member: TeamMember | null };
 
 function Spinner() {
   return (
@@ -58,11 +58,11 @@ export default function App() {
     (async () => {
       try {
         if (!(await repo.isTeamMember())) return live && setBoot({ s: "notTeam" });
-        const db = await repo.load();
+        const [db, member] = await Promise.all([repo.load(), repo.currentMember().catch(() => null)]);
         // Arrived via an emailed link (invite or login-link): they're in, but have no password
         // yet unless they already set one, so ask for one now instead of leaving them stranded
         // next time with no way in except another email round trip.
-        if (live) setBoot({ s: arrivedViaAuthLink ? "setPassword" : "ready", db });
+        if (live) setBoot({ s: arrivedViaAuthLink ? "setPassword" : "ready", db, member });
       } catch (e) {
         if (live) setBoot({ s: "error", msg: (e as Error).message });
       } finally {
@@ -101,10 +101,10 @@ export default function App() {
           </Center>
         );
       case "setPassword":
-        return <SetPasswordPrompt onDone={() => setBoot({ s: "ready", db: boot.db })} />;
+        return <SetPasswordPrompt onDone={() => setBoot({ s: "ready", db: boot.db, member: boot.member })} />;
       case "ready":
         return (
-          <StoreProvider repo={repo} initial={boot.db}>
+          <StoreProvider repo={repo} initial={boot.db} member={boot.member}>
             <Shell>
               <Suspense fallback={<Spinner />}>
                 <Routes>
