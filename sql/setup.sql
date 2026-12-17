@@ -1,10 +1,9 @@
--- Subhakaryam: one-time setup. Paste into Supabase > SQL Editor > Run.
--- 1) Founders allowed into the management desk. EDIT THESE EMAILS before running.
+-- Nandan Events: one-time setup. Paste into Supabase > SQL Editor > Run. Safe to run again.
+-- 1) Founders allowed into the management desk. Add Mano Sravya's login email below (one more line) before running.
 create table if not exists public.team (email text primary key);
 insert into public.team(email) values
-  ('founder1@example.com'),
-  ('founder2@example.com'),
-  ('founder3@example.com')
+  ('nandanevents.in@gmail.com'),
+  ('kowsik@welearnyoulearn.com')
 on conflict do nothing;
 
 -- 2) All desk data: one row per record, grouped by collection.
@@ -86,3 +85,36 @@ begin
 end $$;
 revoke all on function public.get_tracking(text) from public;
 grant execute on function public.get_tracking(text) to anon, authenticated;
+
+
+-- 5) Website enquiries: anyone can SEND one (validated, rate-limited per phone), nobody can READ them except the team.
+create or replace function public.submit_enquiry(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare nm text := left(btrim(coalesce(p->>'name','')),80); ph text := left(regexp_replace(coalesce(p->>'phone',''),'[^0-9+]','','g'),16);
+begin
+  if length(nm) < 2 or length(ph) < 10 then raise exception 'invalid'; end if;
+  if (select count(*) from public.docs where col='enquiries' and data->>'phone' = ph and updated_at > now() - interval '1 hour') >= 3 then raise exception 'too many'; end if;
+  insert into public.docs(col,id,data) values ('enquiries','q'||replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
+    'name',nm,'phone',ph,'type',left(coalesce(p->>'type',''),60),'date',left(coalesce(p->>'date',''),10),
+    'guests',left(coalesce(p->>'guests',''),8),'place',left(coalesce(p->>'place',''),80),'needs',left(coalesce(p->>'needs',''),600),
+    'at',to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"'),'handled',false,'source','website'));
+end $$;
+revoke all on function public.submit_enquiry(jsonb) from public;
+grant execute on function public.submit_enquiry(jsonb) to anon, authenticated;
+
+-- 6) Starting business settings and service list (rates are 0: set yours in Desk > Settings). Never overwrites your edits.
+insert into public.docs(col,id,data) values
+ ('settings','main','{"name":"Nandan Events","phone":"+91 63017 27020","address":"","email":"nandanevents.in@gmail.com","packages":[{"name":"Essential","items":["c3","c5","c9"]},{"name":"Complete","items":["c1","c3","c4","c5","c9","c12"]},{"name":"Wedding","items":["c1","c2","c3","c4","c6","c7","c8","c9","c12"]}]}'),
+ ('catalogue','c1','{"name":"Venue booking and coordination","cat":"Venue and halls","rate":0}'),
+ ('catalogue','c2','{"name":"Stage and mandapam decoration","cat":"Decoration","rate":0}'),
+ ('catalogue','c3','{"name":"Theme and backdrop decoration","cat":"Decoration","rate":0}'),
+ ('catalogue','c4','{"name":"Veg meals (per plate)","cat":"Catering","rate":0}'),
+ ('catalogue','c5','{"name":"Photography","cat":"Photo and video","rate":0}'),
+ ('catalogue','c6','{"name":"Videography and cinematic film","cat":"Photo and video","rate":0}'),
+ ('catalogue','c7','{"name":"Bridal makeup and styling","cat":"Makeup","rate":0}'),
+ ('catalogue','c8','{"name":"Purohit and pooja arrangement","cat":"Rituals","rate":0}'),
+ ('catalogue','c9','{"name":"Sound system and microphones","cat":"Sound and entertainment","rate":0}'),
+ ('catalogue','c10','{"name":"Tent, chairs and seating","cat":"Tent and furniture","rate":0}'),
+ ('catalogue','c11','{"name":"Invitation cards and printing","cat":"Printing","rate":0}'),
+ ('catalogue','c12','{"name":"Event coordinator for the day","cat":"Coordination","rate":0}')
+on conflict (col,id) do nothing;

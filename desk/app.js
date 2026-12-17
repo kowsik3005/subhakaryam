@@ -20,9 +20,9 @@ const I={
  clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/>',link:'<path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/>',hall:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 function toast(m,err){const t=document.createElement("div");t.className="toast"+(err?" err":"");t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
-const SUGGEST_EVENTS=["Wedding","Engagement","Reception","Kids birthday","Baby shower","Naming ceremony","Housewarming","Anniversary","Half saree function","Upanayanam","Corporate event"];
+const SUGGEST_EVENTS=["Wedding","Engagement","Reception","Haldi and Mehendi","Sangeet","Birthday","Baby shower","Naming ceremony","Seemantham","Housewarming","Anniversary","Half saree function","Upanayanam","Vratham or pooja","Corporate event"];
 const SUGGEST_FUNCS=["Pelli kuthuru","Haldi","Mehendi","Sangeet","Muhurtham","Reception","Vratham","Pooja","Cake cutting"];
-const DEF_CATS=["Hall","Decoration","Photo and video","Catering","Makeup","Tent, sound and lights","Entertainment","Priest and rituals","Transport","Flowers","Bakery","Printing","Coordination","Other"];
+const DEF_CATS=["Venue and halls","Decoration","Catering","Photo and video","Makeup","Rituals","Tent and furniture","Sound and entertainment","Printing","Gifts and sweets","Transport and guest care","Support services","Coordination","Other"];
 const VST=[["unassigned","Not assigned","no"],["asked","Asked","wait"],["confirmed","Confirmed","ok"],["advance","Advance paid","ok"],["done","Delivered","ok"],["self","We do it","ok"]];
 const VSL=Object.fromEntries(VST.map(v=>[v[0],v]));
 const MODES=["UPI","Cash","Bank transfer","Cheque"];
@@ -33,7 +33,7 @@ const DEF_CANCEL="More than 30 days before the event: full refund less 10% of th
 let ST={};const SK=window.SK;
 const all=c=>Object.entries(ST[c]||{}).map(([id,d])=>({id,...d}));
 const get=(c,id)=>id&&ST[c]&&ST[c][id]?{id,...ST[c][id]}:null;
-const biz=()=>Object.assign({name:"Subhakaryam Events",phone:"",address:"",email:"",terms:DEF_TERMS,cancel:DEF_CANCEL,packages:[]},(ST.settings||{}).main||{});
+const biz=()=>Object.assign({name:"Nandan Events",phone:"",address:"",email:"",terms:DEF_TERMS,cancel:DEF_CANCEL,packages:[]},(ST.settings||{}).main||{});
 let ME="";try{ME=localStorage.getItem("sk-me")||""}catch(_){}
 async function put(col,id,data,quiet){const d=clone(data);delete d.id;try{await SK.put(col,id,d);quiet||toast("Saved");return true}catch(e){toast("Could not save: "+(e.message||"try again"),1);return false}}
 async function del(col,id){try{await SK.del(col,id);return true}catch(e){toast("Could not delete",1);return false}}
@@ -85,13 +85,20 @@ let pendingRender=false;
 function dataChanged(){const a=document.activeElement;if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||$("#sheetRoot").innerHTML){pendingRender=true;return}render()}
 document.addEventListener("focusout",()=>setTimeout(()=>{if(pendingRender&&!$("#sheetRoot").innerHTML){const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){pendingRender=false;render()}}},60));
 
+/* ================= Enquiries (from the public website) ================= */
+const newEnq=()=>all("enquiries").filter(e=>!e.handled).sort((a,b)=>(b.at||"")<(a.at||"")?-1:1);
+function enqCard(){const l=newEnq();if(!l.length)return"";
+ return`<div class="card cp stack" style="border:2px solid var(--gold)"><b>New website enquiries (${l.length})</b>${l.slice(0,10).map(e=>{const ph=String(e.phone||"").replace(/\D/g,"");const wa=ph?"https://wa.me/"+(ph.length===10?"91"+ph:ph)+"?text="+encodeURIComponent("Namaskaram "+(e.name||"")+" garu, thank you for contacting Nandan Events about your "+(e.type||"function")+". "):"";
+  return`<div class="stack" style="padding:10px 0;border-top:1px solid var(--line)"><div><b>${esc(e.name||"")}</b> · ${esc(e.type||"")}<br><span class="note">${e.date?fmtS(e.date)+" · ":""}${e.guests?esc(e.guests)+" guests · ":""}${esc(e.place||"")}${e.needs?"<br>"+esc(e.needs):""}</span></div><div class="row" style="flex-wrap:wrap;gap:8px">${wa?`<a class="btn sm" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:""}${ph?`<a class="btn line sm" href="tel:${esc(ph)}">Call</a>`:""}<button class="btn line sm" data-enq-book="${esc(e.id)}">Start booking</button><button class="btn line sm" data-enq-done="${esc(e.id)}">Done</button></div></div>`}).join("")}</div>`}
+
 /* ================= Today ================= */
+
 function vToday(){const act=all("bookings").filter(isActive).sort((a,b)=>(a.date||"9")<(b.date||"9")?-1:1);
  const cards=act.map(b=>({b,a:nextAction(b)})).filter(x=>x.a.btn);
  const over=act.flatMap(b=>sched(b).filter(r=>r.st==="over"||(r.st==="part"&&r.due<today())).map(r=>({b,r})));
  const h=new Date().getHours();
- return`<div class="top"><small>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</small><h1>Good ${h<12?"morning":h<17?"afternoon":"evening"}${ME?", "+esc(ME):""}</h1><p>${cards.length?cards.length+" thing"+(cards.length>1?"s":"")+" need you":"Nothing pending. Add a new booking with the + button."}</p></div>
- <div class="pad stack todo" style="display:flex">${cards.slice(0,8).map(({b,a},i)=>`<div class="card cp stack"><div class="row act" style="align-items:flex-start"><span class="ic ${a.c}">${ic(a.k)}</span><div class="grow"><b>${esc(a.t)}</b><span>${(s2=>esc(s2)+(s2?" · ":""))((a.s||"").split(" · ").filter(x=>x&&x!==b.customer?.name).join(" · "))}<a href="#ev-${esc(b.id)}">${esc(b.customer?.name||"Booking")}</a></span></div></div><button class="btn ${i===0?"":"dark"}" data-act="${esc(b.id)}">${esc(a.btn)}</button></div>`).join("")}
+ return`<div class="top"><small>${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</small><h1>Good ${h<12?"morning":h<17?"afternoon":"evening"}${ME?", "+esc(ME):""}</h1><p>${newEnq().length?newEnq().length+" new enquiry. ":""}${cards.length?cards.length+" thing"+(cards.length>1?"s":"")+" need you":"Nothing pending. Add a new booking with the + button."}</p></div>
+ <div class="pad stack todo" style="display:flex">${enqCard()}${cards.slice(0,8).map(({b,a},i)=>`<div class="card cp stack"><div class="row act" style="align-items:flex-start"><span class="ic ${a.c}">${ic(a.k)}</span><div class="grow"><b>${esc(a.t)}</b><span>${(s2=>esc(s2)+(s2?" · ":""))((a.s||"").split(" · ").filter(x=>x&&x!==b.customer?.name).join(" · "))}<a href="#ev-${esc(b.id)}">${esc(b.customer?.name||"Booking")}</a></span></div></div><button class="btn ${i===0?"":"dark"}" data-act="${esc(b.id)}">${esc(a.btn)}</button></div>`).join("")}
  ${over.length?`<div class="card cp" style="border:2px solid var(--red)"><b style="color:var(--red)">Overdue payments</b>${over.map(({b,r})=>`<div class="row" style="padding:6px 0"><span class="grow">${esc(b.customer?.name)} · ${esc(r.label)}</span><b>${rs(r.amt-r.got)}</b></div>`).join("")}</div>`:""}</div>
  <div class="sec"><h2>Coming events</h2><a href="#events">See all</a></div>
  <div class="hscroll">${act.length?act.slice(0,8).map((b,i)=>{const j=journey(b);const n=days(b.date);return`<a class="ev${i===0?" hot":""}" href="#ev-${esc(b.id)}"><small>${b.date?fmtS(b.date)+(n!=null&&n>=0?" · "+n+" days":""):"Date not set"}</small><b>${esc(b.customer?.name||"New booking")}</b><small>${esc(b.type||"")} · Step ${Math.min(8,j.cur+1)} of 8 · ${STEPS[Math.min(7,j.cur)]}</small><span class="bar" style="margin-top:6px"><i style="width:${j.cur/8*100}%"></i></span></a>`}).join(""):`<div class="empty" style="width:100%">No events yet.</div>`}</div>`}
@@ -289,10 +296,10 @@ function bindGuide(m){const s=G.step;
   if(s===1&&!G.type){toast("Choose or type the function.",1);return}
   if(s===4){const T=Math.max(0,G.items.reduce((a,i)=>a+(+i.qty||0)*(+i.rate||0),0)-(+G.discount||0));if(G.schedule.length&&G.schedule.reduce((a,r)=>a+r.amount,0)!==T){toast("The plan doesn't match the total yet.",1);return}}
   if(s<5){G.step++;render(true);return}
-  const ym=today().slice(2,7).replace("-",""),n=all("bookings").filter(b=>(b.code||"").startsWith("SK-"+ym)).length+1,id=SK.uid("b");
+  const ym=today().slice(2,7).replace("-",""),n=all("bookings").filter(b=>(b.code||"").startsWith("NE-"+ym)).length+1,id=SK.uid("b");
   const items=G.items.map(i=>({cat:i.cat||"Other",name:i.name,desc:i.desc||"",qty:i.qty,rate:i.rate,fn:"Whole event",vendorId:"",cost:0,vstatus:"unassigned"}));
-  const b={code:`SK-${ym}-${String(n).padStart(3,"0")}`,status:"active",type:G.type,date:G.date,guests:G.guests,hallId:G.hallId,venue:G.venue,customer:G.customer,functions:G.functions,items,discount:G.discount,schedule:G.schedule,agreement:{},trackToken:SK.token(),tasks:[],runsheet:[],owner:ME,createdAt:new Date().toISOString()};
-  if(await put("bookings",id,b,1)){if(b.hallId&&b.date)await put("holds",b.hallId+"_"+b.date,{hallId:b.hallId,date:b.date,state:"held",bookingId:id},1);G=null;toast("Booking created");location.hash="ev-"+id}});
+  const b={code:`NE-${ym}-${String(n).padStart(3,"0")}`,status:"active",type:G.type,date:G.date,guests:G.guests,hallId:G.hallId,venue:G.venue,customer:G.customer,functions:G.functions,items,discount:G.discount,schedule:G.schedule,agreement:{},trackToken:SK.token(),tasks:[],runsheet:[],owner:ME,createdAt:new Date().toISOString()};
+  if(await put("bookings",id,b,1)){if(b.hallId&&b.date)await put("holds",b.hallId+"_"+b.date,{hallId:b.hallId,date:b.date,state:"held",bookingId:id},1);{const q0=G.enqId&&get("enquiries",G.enqId);if(q0){q0.handled=true;await put("enquiries",q0.id,q0,1)}}G=null;toast("Booking created");location.hash="ev-"+id}});
  if(s===1){bindFuncs(m,()=>G.functions);m.querySelectorAll("[data-ev]").forEach(x=>x.onclick=()=>{q("#gT").value=x.dataset.ev;m.querySelectorAll("[data-ev]").forEach(y=>y.setAttribute("aria-pressed",String(y===x)))})}
  if(s===2){m.querySelectorAll("[data-hall]").forEach(x=>x.onclick=()=>{G.hallId=x.dataset.hall;G.venue="";q("#gV").value="";m.querySelectorAll("[data-hall],[data-own]").forEach(y=>y.setAttribute("aria-pressed",String(y===x)))});const own=()=>{G.hallId="";m.querySelectorAll("[data-hall]").forEach(y=>y.setAttribute("aria-pressed","false"));q("[data-own]").setAttribute("aria-pressed","true")};q("[data-own]").onclick=()=>{own();q("#gV").focus()};q("#gV").oninput=own;q("[data-skipvenue]").onclick=()=>{G.hallId="";G.venue="";G.step++;render(true)}}
  if(s===3){const re=()=>{guideSave();render()};m.querySelectorAll("[data-pk]").forEach(x=>x.onclick=()=>{guideSave();const p=biz().packages[+x.dataset.pk];(p.items||[]).forEach(cid=>{const c=get("catalogue",cid);if(c&&!G.items.some(i=>i.name===c.name))G.items.push({name:c.name,cat:c.cat,qty:/plate/i.test(c.name)&&G.guests?+G.guests:1,rate:+c.rate||0})});render();toast(p.name+" added")});
@@ -363,6 +370,8 @@ function runPdf(b){if(!pdfOk())return;let{doc,W,y}=pdfBase("Day Plan",b.code);y=
 
 /* ================= binding ================= */
 function bind(){const m=$("#main");const on=(sel,f)=>m.querySelectorAll(sel).forEach(x=>x.addEventListener("click",e=>f(x,e)));
+ on("[data-enq-done]",async x=>{const e=get("enquiries",x.dataset.enqDone);if(e){e.handled=true;await put("enquiries",e.id,e,1);toast("Marked done")}});
+ on("[data-enq-book]",x=>{const e=get("enquiries",x.dataset.enqBook);if(!e)return;startGuide();G.customer={name:e.name||"",phone:e.phone||""};G.type=e.type||"";G.date=e.date||"";G.guests=+e.guests||"";G.enqId=e.id;location.hash="new"});
  on("[data-act]",x=>{const b=get("bookings",x.dataset.act);const a=b&&nextAction(b);a&&a.go&&a.go()});
  if(R.view==="events"){const q=$("#q");q.oninput=()=>{R.q=q.value;const p=q.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)};on("[data-evf]",x=>{R.evFilter=x.dataset.evf;render()})}
  if(R.view==="new")bindGuide(m);
@@ -389,7 +398,7 @@ function bind(){const m=$("#main");const on=(sel,f)=>m.querySelectorAll(sel).for
 async function boot(){
  if(!SK.live)$("#demoBar").innerHTML=`<div class="demo">Demo mode: data is saved only in this browser. <button onclick="SK.resetDemo()">Reset demo</button></div>`;
  const ses=await SK.session();
- if(!ses){$("#bnav").style.display="none";$("#main").innerHTML=`<div class="login card stack"><div class="ic r" style="width:52px;height:52px">${ic("home")}</div><h1 style="font-size:26px;font-weight:800">Subhakaryam Desk</h1><p class="note" style="margin:0">Enter your email. We'll send you a login link. Only the founders' emails can open the desk.</p><label class="f">Email<input id="lE" type="email" autocomplete="email" inputmode="email"></label><button class="btn wide" id="lGo">Send login link</button><p class="note" id="lMsg" style="margin:0"></p></div>`;
+ if(!ses){$("#bnav").style.display="none";$("#main").innerHTML=`<div class="login card stack"><div class="ic r" style="width:52px;height:52px">${ic("home")}</div><h1 style="font-size:26px;font-weight:800">Nandan Events Desk</h1><p class="note" style="margin:0">Enter your email. We'll send you a login link. Only the founders' emails can open the desk.</p><label class="f">Email<input id="lE" type="email" autocomplete="email" inputmode="email"></label><button class="btn wide" id="lGo">Send login link</button><p class="note" id="lMsg" style="margin:0"></p></div>`;
   $("#lGo").onclick=async()=>{const e=$("#lE").value.trim();if(!e)return;$("#lGo").disabled=true;const{error}=await SK.signIn(e);$("#lMsg").textContent=error?"Could not send: "+error.message:"Check your email and tap the link to open the desk.";$("#lGo").disabled=false};return}
  try{ST=await SK.load()}catch(e){$("#main").innerHTML=`<div class="login card"><h2>Could not load data</h2><p class="note">${esc(e.message||e)}</p><button class="btn line" onclick="SK.signOut()">Sign out</button></div>`;return}
  if(SK.live&&!Object.keys(ST).length){const{data}=await SK.client.from("team").select("email").limit(1);if(!data||!data.length){$("#main").innerHTML=`<div class="login card stack"><h2>This email is not on the team list</h2><p class="note">Ask a founder to add your email in Supabase (table "team").</p><button class="btn line" onclick="SK.signOut()">Sign out</button></div>`;return}}
