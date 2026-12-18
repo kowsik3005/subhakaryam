@@ -195,10 +195,18 @@ function Lightbox({ items, index, onClose, onGo }: { items: Item[]; index: numbe
   );
 }
 
-function Tile({ item, i, onOpen, tall }: { item: Item; i: number; onOpen: () => void; tall: boolean }) {
+/** Tall tiles in a pattern of six that fills two columns on phones and three on computers with no gaps. */
+function tileSpan(i: number) {
+  const k = i % 6;
+  if (k === 0 || k === 3) return "row-span-2";
+  if (k === 2) return "lg:row-span-2";
+  return "";
+}
+
+function Tile({ item, i, onOpen, span }: { item: Item; i: number; onOpen: () => void; span: string }) {
   const tilt = useTilt<HTMLButtonElement>(6);
   return (
-    <Reveal fx="clip" delay={(i % 3) * 120} className={tall ? "row-span-2" : ""}>
+    <Reveal fx="clip" delay={(i % 3) * 120} className={span}>
       <button
         {...tilt}
         onClick={onOpen}
@@ -209,7 +217,7 @@ function Tile({ item, i, onOpen, tall }: { item: Item; i: number; onOpen: () => 
         <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 z-[1] translate-y-2 p-5 text-cream transition-transform duration-500 ease-silk group-hover:translate-y-0 sm:p-6">
           <p className="font-caps text-[10px] tracking-[0.3em] text-gold-light">{item.sub.toUpperCase()}</p>
-          <p className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-[28px]">{item.title}</p>
+          <p className="mt-1 font-display text-xl font-semibold leading-tight sm:text-[28px]">{item.title}</p>
         </div>
         <span className="absolute right-4 top-4 z-[1] grid h-10 w-10 scale-75 place-items-center rounded-full bg-cream/90 text-night opacity-0 transition duration-500 ease-silk group-hover:scale-100 group-hover:opacity-100">
           <Expand className="h-4 w-4" />
@@ -245,7 +253,7 @@ export function Gallery() {
         </Reveal>
         <div className="mt-12 grid grid-flow-dense auto-rows-[200px] grid-cols-2 gap-3 sm:auto-rows-[260px] sm:gap-5 lg:grid-cols-3">
           {items.map((it, i) => (
-            <Tile key={it.key} item={it} i={i} tall={i % 4 === 0} onOpen={() => setOpen(i)} />
+            <Tile key={it.key} item={it} i={i} span={tileSpan(i)} onOpen={() => setOpen(i)} />
           ))}
         </div>
         {BUSINESS.instagram && (

@@ -49,7 +49,7 @@ export default {
         scrolldot: { "0%": { transform: "translateY(0)", opacity: "1" }, "80%": { transform: "translateY(14px)", opacity: "0" }, "100%": { opacity: "0" } },
         fadein: { from: { opacity: "0" }, to: { opacity: "1" } },
         pop: { "0%": { opacity: "0", transform: "scale(.94)" }, "100%": { opacity: "1", transform: "scale(1)" } },
-        page: { from: { opacity: "0", transform: "translateY(14px)" }, to: { opacity: "1", transform: "none" } },
+        page: { from: { opacity: "0" }, to: { opacity: "1" } },
       },
       animation: {
         rise: "rise 1s cubic-bezier(.16,1,.3,1) both",

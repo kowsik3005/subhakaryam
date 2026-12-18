@@ -12,7 +12,7 @@ export default function Home() {
       </a>
       <ScrollProgress />
       <Nav />
-      <main id="main">
+      <main id="main" className="overflow-x-clip">
         <Hero />
         <Ribbon />
         <Functions />

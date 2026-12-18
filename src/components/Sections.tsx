@@ -77,7 +77,7 @@ export function Hero() {
 
       <div className="wrap grid items-center gap-10 pb-24 pt-28 lg:grid-cols-[1.15fr_.85fr] lg:pt-24">
         <div className="relative z-10 text-center lg:text-left">
-          <p className="kicker animate-rise justify-center !text-gold-light lg:justify-start" style={after(100)}>Event planners · Kavali &amp; Nellore</p>
+          <p className="kicker animate-rise justify-center !text-gold-light lg:justify-start" style={after(100)}><span className="hidden sm:inline">Event planners ·&nbsp;</span>Kavali &amp; Nellore</p>
           <h1 className="font-display text-[46px] font-semibold leading-[0.98] tracking-tight sm:text-7xl lg:text-[88px]">
             <Words text="Your celebration," start={180} />
             <br />
@@ -184,7 +184,7 @@ function FunctionCard({ f, i }: { f: (typeof FUNCTIONS)[number]; i: number }) {
   return (
     <Reveal delay={(i % 4) * 90} className="h-full">
       <article {...tilt} className="spot card group relative h-full overflow-hidden p-7 transition-[transform,box-shadow,border-color] duration-500 ease-silk hover:border-gold/50 hover:shadow-lift">
-        <span aria-hidden className="absolute -right-6 -top-6 font-display text-[120px] font-semibold leading-none text-gold/10 transition-colors duration-500 group-hover:text-gold/20">
+        <span aria-hidden className="absolute right-5 top-3 font-display text-[88px] font-semibold leading-none text-gold/10 transition-colors duration-500 group-hover:text-gold/20">
           {String(i + 1).padStart(2, "0")}
         </span>
         <div className="relative mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-gold-light/40 to-gold/20 text-gold-deep ring-1 ring-gold/30 transition-transform duration-500 ease-silk group-hover:-rotate-6 group-hover:scale-110">

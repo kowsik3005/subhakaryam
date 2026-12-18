@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import Home from "./pages/Home";
 
@@ -14,10 +14,13 @@ function LegacyTrack() {
 
 export default function App() {
   const location = useLocation();
+  // The first page shows straight away (the intro curtain covers it); later pages fade in.
+  const first = useRef(location.pathname);
+  const fade = location.pathname !== first.current;
   return (
     <Suspense fallback={<div className="min-h-screen bg-night" />}>
-      {/* Each page fades in when you move between pages. */}
-      <div key={location.pathname} className="animate-page">
+      {/* Each page fades in when you move between pages. Opacity only, so fixed bars keep working. */}
+      <div key={location.pathname} className={fade ? "animate-page" : undefined}>
       <Routes location={location}>
         <Route path="/" element={<Home />} />
         <Route path="/track/:token" element={<Track />} />

@@ -247,7 +247,7 @@ export function Footer() {
           </div>
         </div>
       </div>
-      <div className="wrap relative flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-sm text-cream/50">
+      <div className="wrap relative flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pb-24 pt-6 text-sm text-cream/50 sm:pb-6">
         <span className="inline-flex items-center gap-2">
           <Diamond className="h-2.5 w-2.5 text-gold" /> © {new Date().getFullYear()} {BUSINESS.name}. {BUSINESS.tagline}
         </span>
