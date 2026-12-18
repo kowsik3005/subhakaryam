@@ -1,1 +1,31 @@
-{"headers":[{"source":"/t/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex"},{"key":"Referrer-Policy","value":"no-referrer"}]},{"source":"/desk/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex"}]}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo No install needed",
+  "buildCommand": "rm -rf dist && mkdir dist && cp -r index.html config.js lib.js assets desk t dist/",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/t/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/desk/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ]
+}

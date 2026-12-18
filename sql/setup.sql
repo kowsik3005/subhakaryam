@@ -97,6 +97,7 @@ begin
   insert into public.docs(col,id,data) values ('enquiries','q'||replace(gen_random_uuid()::text,'-',''), jsonb_build_object(
     'name',nm,'phone',ph,'type',left(coalesce(p->>'type',''),60),'date',left(coalesce(p->>'date',''),10),
     'guests',left(coalesce(p->>'guests',''),8),'place',left(coalesce(p->>'place',''),80),'needs',left(coalesce(p->>'needs',''),600),
+    'pack',left(coalesce(p->>'pack',''),40),'heard',left(coalesce(p->>'heard',''),40),'stage','new',
     'at',to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS"Z"'),'handled',false,'source','website'));
 end $$;
 revoke all on function public.submit_enquiry(jsonb) from public;
