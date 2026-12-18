@@ -1,34 +1,40 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useInView } from "../lib/motion";
 
-/** Fades content up the first time it scrolls into view. */
-export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+export type RevealFx = "up" | "left" | "right" | "zoom" | "blur" | "clip";
+
+/** Animates content in the first time it scrolls into view. */
+export function Reveal({
+  children,
+  delay = 0,
+  fx = "up",
+  className = "",
+  style,
+}: {
+  children: ReactNode;
+  delay?: number;
+  fx?: RevealFx;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const [ref, inView] = useInView<HTMLDivElement>();
   return (
-    <div
-      ref={ref}
-      className={`transition duration-700 ease-[cubic-bezier(.2,.8,.2,1)] ${shown ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
+    <div ref={ref} data-fx={fx} className={`reveal ${inView ? "is-in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms`, ...style }}>
       {children}
     </div>
+  );
+}
+
+/** Splits a line into words that rise one after another. */
+export function Words({ text, start = 0, step = 70, className = "" }: { text: string; start?: number; step?: number; className?: string }) {
+  return (
+    <>
+      {text.split(" ").map((w, i) => (
+        <span key={i} className={`word ${className}`}>
+          <span style={{ animationDelay: `calc(var(--intro, 0s) + ${start + i * step}ms)` }}>{w}</span>
+          {"\u00a0"}
+        </span>
+      ))}
+    </>
   );
 }

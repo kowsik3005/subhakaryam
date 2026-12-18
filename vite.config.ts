@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { FAQ, FUNCTIONS } from "./src/content/site";
+import { BUSINESS, FAQ, FUNCTIONS } from "./src/content/site";
 import { cleanUrl, headTags, robots, sitemap, type SeoInput } from "./src/lib/seo";
 
 /**
@@ -13,12 +13,12 @@ import { cleanUrl, headTags, robots, sitemap, type SeoInput } from "./src/lib/se
 function seo(): Plugin {
   const input = (): SeoInput => {
     const e = process.env;
-    const insta = (e.VITE_INSTAGRAM || "").trim().replace(/^@/, "");
+    const insta = (e.VITE_INSTAGRAM || BUSINESS.instagram).trim().replace(/^@/, "");
     return {
       siteUrl: cleanUrl(e.VITE_SITE_URL || e.VERCEL_PROJECT_PRODUCTION_URL || ""),
       name: e.VITE_BUSINESS_NAME || "Nandan Events",
-      description: "Weddings, engagements, birthdays, housewarmings and every family function in Kavali and around Nellore, planned by one trusted team.",
-      phone: e.VITE_PHONE_DISPLAY || "",
+      description: "Weddings, engagements, birthdays, seemantham, housewarmings and every family function in Kavali and around Nellore, planned by one trusted team: decor, makeup, mehendi, photography, DJ and halls.",
+      phone: e.VITE_PHONE_DISPLAY || BUSINESS.phoneDisplay,
       instagramUrl: insta ? `https://www.instagram.com/${encodeURIComponent(insta)}/` : "",
       town: "Kavali",
       region: "SPSR Nellore district",

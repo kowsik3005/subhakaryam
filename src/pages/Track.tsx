@@ -1,7 +1,7 @@
 import { CalendarDays, Check, MapPin, MessageCircle, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Logo } from "../components/FunctionIcon";
+import { Logo } from "../components/Brand";
 import { daysUntil, fmtLong, rupees, waNumber } from "../domain/format";
 import type { TrackingView } from "../domain/types";
 import { fetchTracking, isReady, summarize } from "../lib/tracking";

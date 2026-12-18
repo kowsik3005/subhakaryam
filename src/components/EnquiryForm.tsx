@@ -35,75 +35,64 @@ export function EnquiryForm() {
     setState({ kind: "done", msg: enquiryMessage(data, BUSINESS.name), stored });
   }
 
-  const err = (k: string) => errors[k] && <span className="text-xs font-semibold text-kumkum dark:text-accent">{errors[k]}</span>;
+  const err = (k: string) => errors[k] && <span className="text-xs font-semibold normal-case tracking-normal text-[#b3261e]">{errors[k]}</span>;
 
   return (
-    <section id="contact" className="band">
-      <div className="wrap grid items-start gap-12 lg:grid-cols-[.9fr_1.1fr]">
-        <Reveal>
+    <section id="contact" className="band relative overflow-hidden bg-tint/60">
+      <div aria-hidden className="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-gold-light/30 blur-[100px]" />
+      <div className="wrap relative grid items-start gap-12 lg:grid-cols-[.85fr_1.15fr]">
+        <Reveal fx="left" className="lg:sticky lg:top-28">
           <p className="kicker">Check a date</p>
           <h2 className="h2">Tell us about your function</h2>
           <p className="lead mt-5">Share the details and we reply on WhatsApp within two hours, between 9 am and 9 pm.</p>
-          <div className="mt-8 grid gap-5">
-            <div className="flex gap-4">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-tint text-accent">
-                <MessageCircle className="h-5 w-5" />
-              </span>
-              <div>
-                <b>WhatsApp</b>
-                <br />
-                <a className="text-soft hover:underline" href={`https://wa.me/${BUSINESS.whatsapp}`}>
-                  {BUSINESS.phoneDisplay}
+          <div className="mt-9 grid gap-3">
+            {[
+              { icon: MessageCircle, label: "WhatsApp", value: BUSINESS.phoneDisplay, href: `https://wa.me/${BUSINESS.whatsapp}`, ext: true },
+              { icon: MapPin, label: "We serve", value: `${BUSINESS.town} and nearby towns, ${BUSINESS.region}` },
+              ...(BUSINESS.instagram ? [{ icon: Instagram, label: "See our work", value: `@${BUSINESS.instagram} on Instagram`, href: instagramUrl(), ext: true }] : []),
+            ].map(({ icon: Icon, label, value, href, ext }) => {
+              const body = (
+                <>
+                  <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-night text-gold-light transition-transform duration-500 ease-silk group-hover:-rotate-6 group-hover:scale-105">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block font-caps text-[10px] font-semibold tracking-[0.3em] text-gold-deep">{label.toUpperCase()}</span>
+                    <span className="mt-0.5 block font-semibold">{value}</span>
+                  </span>
+                </>
+              );
+              return href ? (
+                <a key={label} href={href} target={ext ? "_blank" : undefined} rel="noopener" className="group flex items-center gap-4 rounded-2xl p-2 transition-colors hover:bg-surface">
+                  {body}
                 </a>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-tint text-accent">
-                <MapPin className="h-5 w-5" />
-              </span>
-              <div>
-                <b>We serve</b>
-                <br />
-                <span className="text-soft">
-                  {BUSINESS.town} and nearby towns, {BUSINESS.region}
-                </span>
-              </div>
-            </div>
-            {BUSINESS.instagram && (
-              <div className="flex gap-4">
-                <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-tint text-accent">
-                  <Instagram className="h-5 w-5" />
-                </span>
-                <div>
-                  <b>See our work</b>
-                  <br />
-                  <a className="text-soft hover:underline" href={instagramUrl()} target="_blank" rel="noopener">
-                    @{BUSINESS.instagram} on Instagram
-                  </a>
+              ) : (
+                <div key={label} className="group flex items-center gap-4 p-2">
+                  {body}
                 </div>
-              </div>
-            )}
+              );
+            })}
           </div>
         </Reveal>
 
-        <Reveal delay={100}>
+        <Reveal delay={120} fx="right">
           {state.kind === "done" ? (
-            <div className="card p-6 shadow-soft sm:p-8" aria-live="polite">
+            <div className="card animate-pop p-6 shadow-lift sm:p-9" aria-live="polite">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-8 w-8 text-leaf dark:text-leaf-400" />
-                <h3 className="font-display text-2xl">{state.stored ? "We have your request" : "Your message is ready"}</h3>
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-gold-light to-gold-deep text-night shadow-glow"><CheckCircle2 className="h-6 w-6" /></span>
+                <h3 className="font-display text-3xl font-semibold">{state.stored ? "We have your request" : "Your message is ready"}</h3>
               </div>
               <p className="mt-2 text-soft">
                 {state.stored ? "Our team has been notified. To reach us even faster, send it on WhatsApp too." : "Send it to us on WhatsApp and we will reply shortly."}
               </p>
-              <pre className="mt-5 whitespace-pre-wrap rounded-2xl border-[1.5px] border-dashed border-leaf/50 bg-tint p-4 font-sans text-sm">{state.msg}</pre>
+              <pre className="mt-5 whitespace-pre-wrap rounded-2xl border-[1.5px] border-dashed border-gold/50 bg-tint p-4 font-sans text-sm">{state.msg}</pre>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a className="btn-primary" target="_blank" rel="noopener" href={`https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(state.msg)}`}>
+                <a className="btn-gold" target="_blank" rel="noopener" href={`https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(state.msg)}`}>
                   <MessageCircle className="h-4 w-4" /> Open WhatsApp
                 </a>
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="btn-ghost text-gold-deep"
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(state.msg);
@@ -121,7 +110,9 @@ export function EnquiryForm() {
               </div>
             </div>
           ) : (
-            <form onSubmit={submit} noValidate className="card grid gap-4 p-6 shadow-soft sm:grid-cols-2 sm:p-8">
+            <form onSubmit={submit} noValidate className="card relative grid gap-5 p-6 shadow-lift sm:grid-cols-2 sm:p-9">
+              <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold to-transparent" />
+              <p className="font-display text-2xl font-semibold sm:col-span-2">Your function details</p>
               <label className="field">
                 Your name
                 <input className="input" name="name" autoComplete="name" required />
@@ -186,7 +177,7 @@ export function EnquiryForm() {
                 <textarea className="input min-h-28 py-3" name="needs" placeholder="Functions (haldi, mehendi, reception…), decoration, photography, food…" />
               </label>
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-              <button className="btn-primary sm:col-span-2" disabled={state.kind === "sending"}>
+              <button className="btn-gold mt-1 sm:col-span-2" disabled={state.kind === "sending"}>
                 {state.kind === "sending" ? "Sending…" : "Send my request"}
               </button>
               <p className="text-center text-xs text-soft sm:col-span-2">We use your number only to reply about this function.</p>

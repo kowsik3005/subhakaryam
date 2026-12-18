@@ -1,0 +1,13 @@
+{
+  "name": "Nandan Events",
+  "short_name": "Nandan Events",
+  "description": "Your celebration, our responsibility. Event planners in Kavali and Nellore.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf6e3",
+  "theme_color": "#140d08",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
