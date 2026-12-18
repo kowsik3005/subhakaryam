@@ -3,7 +3,7 @@ import { useOps } from "../../data/ops";
 import { activeBookings } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { EXPENSE_CATEGORIES, EXPENSE_STATUS, MODES, OVERHEAD_CATEGORIES } from "../../domain/constants";
-import { fmtShort, rupees, today } from "../../domain/format";
+import { amountWords, fmtShort, rupees, today } from "../../domain/format";
 import { newId } from "../../domain/planning";
 import type { Expense, ExpenseStatus, PaymentMode } from "../../domain/types";
 import { Button, Chip, ConfirmButton, DataList, Field, Input, Select, Sheet, Textarea } from "../../ui/kit";
@@ -71,7 +71,7 @@ export function ExpenseSheet({ expense, bookingId = "", onClose, onPayVendor }: 
           <Field label="What was it for">
             <Input autoFocus={!isEdit} value={f.title} placeholder="e.g. Tempo for return gifts" onChange={(e) => set({ title: e.target.value })} />
           </Field>
-          <Field label="Amount (₹)">
+          <Field label="Amount (₹)" hint={amountWords(f.amount)}>
             <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => set({ amount: Number(e.target.value) })} className="tabular font-semibold" />
           </Field>
         </div>

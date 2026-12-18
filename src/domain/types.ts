@@ -261,6 +261,8 @@ export interface Enquiry {
   needs: string;
   status: "new" | "contacted" | "converted" | "closed";
   createdAt: string;
+  /** Where it came from: "website" for the site's form, or what the team picked (Instagram, a call…). Older records have none. */
+  source?: string;
 }
 
 /** Everything the desk holds in memory. */

@@ -1,4 +1,4 @@
-import { CalendarPlus, HandCoins, Receipt, Truck } from "lucide-react";
+import { CalendarPlus, HandCoins, MessageSquarePlus, Receipt, Truck } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { activeBookings, pending } from "../../data/selectors";
@@ -7,9 +7,10 @@ import { fmtShort, rupees } from "../../domain/format";
 import type { Booking } from "../../domain/types";
 import { Empty, Input, Sheet, cx } from "../../ui/kit";
 import { PaySheet, PayVendorSheet } from "../event/sheets";
+import { EnquirySheet } from "../enquiries/EnquirySheet";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 
-export type QuickKind = "payment" | "payVendor" | "expense";
+export type QuickKind = "payment" | "payVendor" | "expense" | "enquiry";
 type Open = { kind: QuickKind; bookingId?: string } | { kind: "menu" } | null;
 
 interface Quick {
@@ -39,6 +40,7 @@ export function QuickProvider({ children }: { children: ReactNode }) {
 function QuickSheets({ state, setState, close }: { state: NonNullable<Open>; setState: (o: Open) => void; close: () => void }) {
   const { db } = useStore();
   if (state.kind === "menu") return <QuickMenu onPick={(k) => setState({ kind: k })} onClose={close} />;
+  if (state.kind === "enquiry") return <EnquirySheet onClose={close} />;
   if (state.kind === "expense") return <ExpenseSheet bookingId={state.bookingId} onClose={close} onPayVendor={(id) => setState({ kind: "payVendor", bookingId: id })} />;
   const b = state.bookingId ? db.bookings[state.bookingId] : undefined;
   if (!b) return <PickEvent kind={state.kind} onPick={(id) => setState({ kind: state.kind, bookingId: id })} onClose={close} />;
@@ -47,6 +49,7 @@ function QuickSheets({ state, setState, close }: { state: NonNullable<Open>; set
 
 const ACTIONS: { kind: QuickKind | "event"; label: string; hint: string; icon: typeof Receipt }[] = [
   { kind: "event", label: "New event", hint: "Start a booking; save as draft anytime", icon: CalendarPlus },
+  { kind: "enquiry", label: "New enquiry", hint: "Someone asked by phone, WhatsApp or Instagram", icon: MessageSquarePlus },
   { kind: "payment", label: "Record client payment", hint: "Advance, part or final payment", icon: HandCoins },
   { kind: "expense", label: "Add expense", hint: "Transport, fuel, food, labour…", icon: Receipt },
   { kind: "payVendor", label: "Pay a vendor", hint: "Money paid to a vendor or hall", icon: Truck },
@@ -55,7 +58,7 @@ const ACTIONS: { kind: QuickKind | "event"; label: string; hint: string; icon: t
 function QuickMenu({ onPick, onClose }: { onPick: (k: QuickKind) => void; onClose: () => void }) {
   const nav = useNavigate();
   const { canMoney, canEdit } = useStore();
-  const shown = ACTIONS.filter((a) => (a.kind === "event" ? canEdit : canMoney));
+  const shown = ACTIONS.filter((a) => (a.kind === "event" || a.kind === "enquiry" ? canEdit : canMoney));
   return (
     <Sheet open onClose={onClose} title="Quick add">
       <div className="grid grid-cols-1 gap-1.5 pb-2">

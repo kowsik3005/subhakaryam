@@ -4,7 +4,7 @@ import { useOps } from "../../data/ops";
 import { bookingVendorLines, list, pending, received, vendorBusy, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { DEF_CATS, MODES, PAYMENT_KINDS, PRIORITY_LABEL, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
-import { fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
+import { amountWords, fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
 import { itemDate, itemGuests, newId, rentNumber, standardRunsheet } from "../../domain/planning";
 import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, Task, TaskPriority, VendorPayment, VendorStatus } from "../../domain/types";
@@ -527,7 +527,7 @@ export function PaySheet({ b, payment, refund: asRefund, open, onClose }: P & { 
       footer={<Foot money onClose={onClose} label={isEdit ? "Save changes" : refund ? "Save refund" : "Save and make receipt"} onSave={save} busy={busy} extra={isEdit && <ConfirmButton label="Delete" confirmLabel="Tap to delete" onConfirm={removePayment} size="md" />} />}
     >
       <div className="grid grid-cols-1 gap-4">
-        <Field label="Amount (₹)">
+        <Field label="Amount (₹)" hint={amountWords(f.amount)}>
           <Input
             type="number"
             min={1}
@@ -642,7 +642,7 @@ export function PayVendorSheet({ b, payment, payeeId, open, onClose }: P & { pay
             ))}
           </Select>
         </Field>
-        <Field label="Amount (₹)">
+        <Field label="Amount (₹)" hint={amountWords(f.amount)}>
           <Input type="number" min={1} inputMode="decimal" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} className="tabular text-lg font-semibold" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
