@@ -4,13 +4,14 @@ import { useStore } from "../../data/store";
 import { rupees } from "../../domain/format";
 import { cashReport, eventReport, monthReport, pendingReport, performanceReport, periodRange, serviceReport, vendorReport, type PeriodKey, type Range, type ReportTable } from "../../domain/ledger";
 import type { DB } from "../../domain/types";
+import { enquiryReport } from "../../domain/agenda";
 import { PageHead } from "../../layout/Shell";
 import { tableCsv, tablePdf } from "../../lib/export";
 import { Button, Empty, cx } from "../../ui/kit";
 import { PeriodPicker, Tabs, periodLabel, useTab } from "../../ui/page";
 import { useToast } from "../../ui/toast";
 
-const REPORTS = ["events", "monthly", "vendors", "services", "pending", "performance", "cash"] as const;
+const REPORTS = ["events", "monthly", "vendors", "services", "pending", "performance", "enquiries", "cash"] as const;
 type Key = (typeof REPORTS)[number];
 const META: Record<Key, { label: string; hint: string; build: (db: DB, r: Range) => ReportTable }> = {
   events: { label: "Event-wise", hint: "Contract, collections, costs and profit for each event, by event date.", build: eventReport },
@@ -19,6 +20,7 @@ const META: Record<Key, { label: string; hint: string; build: (db: DB, r: Range)
   services: { label: "Service-wise", hint: "Which service categories bring revenue and margin.", build: serviceReport },
   pending: { label: "Pending payments", hint: "Open client balances and unpaid bills for events in the period.", build: (db, r) => pendingReport(db, r) },
   performance: { label: "Performance", hint: "Events, value and margin by event type.", build: performanceReport },
+  enquiries: { label: "Enquiry sources", hint: "Where enquiries come from and how many became bookings.", build: enquiryReport },
   cash: { label: "Transactions", hint: "Every payment in and out, by payment date.", build: cashReport },
 };
 

@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    --bg: 248 248 247; --surface: 255 255 255; --raised: 243 243 241;
-    --ink: 24 24 27; --soft: 82 82 91; --mute: 139 139 147; --line: 228 228 225;
+    --bg: 250 248 245; --surface: 255 255 255; --raised: 245 241 236; --side: 74 14 28;
+    --ink: 24 24 27; --soft: 82 82 91; --mute: 139 139 147; --line: 231 226 219;
     --brand: 163 24 50; --brand-soft: 252 239 241; --brand-ink: 138 18 40;
     --ok: 21 128 61; --ok-soft: 236 248 240;
     --warn: 161 98 7; --warn-soft: 254 246 226;
@@ -16,7 +16,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35;
+      --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35; --side: 34 11 17;
       --ink: 237 237 239; --soft: 168 168 176; --mute: 118 118 126; --line: 46 46 51;
       --brand: 244 104 126; --brand-soft: 58 22 30; --brand-ink: 255 178 190;
       --ok: 74 210 128; --ok-soft: 18 46 30;
@@ -27,7 +27,7 @@
     }
   }
   :root[data-theme="dark"] {
-    --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35;
+    --bg: 12 12 14; --surface: 22 22 25; --raised: 31 31 35; --side: 34 11 17;
     --ink: 237 237 239; --soft: 168 168 176; --mute: 118 118 126; --line: 46 46 51;
     --brand: 244 104 126; --brand-soft: 58 22 30; --brand-ink: 255 178 190;
     --ok: 74 210 128; --ok-soft: 18 46 30;
