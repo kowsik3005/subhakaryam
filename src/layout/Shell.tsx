@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useStore } from "../data/store";
 import { ROLE_INFO } from "../domain/constants";
 import { QuickProvider, useQuick } from "../features/quick/QuickActions";
@@ -99,9 +99,9 @@ function Frame({ children }: { children: ReactNode }) {
       {repo.mode === "demo" && (
         <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-center text-[13px] font-semibold text-[#22140f]">
           Demo mode: data is saved only in this browser.
-          <button className="underline underline-offset-2" onClick={() => repo.reset?.()}>
-            Reset demo
-          </button>
+          <Link to="/settings" className="underline underline-offset-2">
+            Download a backup
+          </Link>
         </div>
       )}
 

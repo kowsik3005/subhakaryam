@@ -1,7 +1,8 @@
-import { KeyRound, LogOut, RotateCcw, UserPlus } from "lucide-react";
+import { Download, KeyRound, LogOut, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useToast } from "../../ui/toast";
+import { downloadBackup } from "../../lib/backup";
 import { useStore } from "../../data/store";
 import { ROLE_INFO } from "../../domain/constants";
 import type { Role, TeamMember } from "../../domain/types";
@@ -87,10 +88,28 @@ export default function SettingsPage() {
                 </Button>
               </div>
             ) : (
-              <Button variant="line" onClick={() => repo.reset?.()}>
-                <RotateCcw /> Reset demo data
-              </Button>
+              <div className="grid grid-cols-1 gap-2">
+                <p className="text-sm text-soft">Reset first downloads a backup and keeps a copy in this browser.</p>
+                <ConfirmButton
+                  variant="line"
+                  size="md"
+                  label="Reset demo data"
+                  confirmLabel="Tap again to reset"
+                  onConfirm={() => {
+                    downloadBackup(db, repo.mode);
+                    setTimeout(() => repo.reset?.(), 400);
+                  }}
+                />
+              </div>
             )}
+          </Card>
+          <Card title="Backup">
+            <p className="mb-3 text-sm text-soft">
+              Download every event, client, payment, expense, vendor and enquiry as one file. Keep it somewhere safe, such as Google Drive. Downloading never changes your data.
+            </p>
+            <Button variant="line" onClick={() => { downloadBackup(db, repo.mode); toast("Backup downloaded"); }}>
+              <Download /> Download full backup
+            </Button>
           </Card>
           <TeamCard onInvite={isOwner ? () => setInviteOpen(true) : undefined} />
         </div>

@@ -222,6 +222,9 @@ export class LocalRepository implements Repository {
   }
   reset() {
     try {
+      // Never lose data to a reset: keep the old copy under its own key first.
+      const old = localStorage.getItem(KEY);
+      if (old) localStorage.setItem(`${KEY}-before-reset-${new Date().toISOString().slice(0, 19)}`, old);
       localStorage.removeItem(KEY);
     } catch {
       /* ignore */
