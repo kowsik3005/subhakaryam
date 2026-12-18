@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, HandCoins, Lightbulb, Receipt } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, HandCoins, Lightbulb, Receipt, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { activeBookings, list } from "../../data/selectors";
@@ -69,6 +69,8 @@ export function Overview() {
           </div>
         }
       />
+
+      {upcoming[0] && <NextEvent b={upcoming[0]} f={fin.get(upcoming[0].id)!} />}
 
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-6">
         {PERIODS.map((p) => (
@@ -162,6 +164,59 @@ export function Overview() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The one event coming up soonest, with what is still to collect, to pay and to do. */
+function NextEvent({ b, f }: { b: Booking; f: EventFinance }) {
+  const { canMoney } = useStore();
+  const quick = useQuick();
+  const n = daysUntil(b.date);
+  const when = n == null ? "Date not set" : n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+  const tasksLeft = b.tasks.filter((t) => !t.done).length;
+  const collect = Math.max(0, f.clientBalance);
+  const figures = [
+    { label: "To collect from client", value: rupees(collect), tone: collect > 0 ? "text-warn" : "text-ok" },
+    { label: "To pay vendors", value: rupees(f.vendorBalance), tone: f.vendorBalance > 0 ? "text-ink" : "text-ok" },
+    { label: "Tasks left", value: String(tasksLeft), tone: tasksLeft > 0 ? "text-ink" : "text-ok" },
+  ];
+  return (
+    <section className="card mx-4 mt-3 overflow-hidden sm:mx-6" aria-label="Next event">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+        <span className="rounded-md bg-brand px-2 py-0.5 text-[12px] font-semibold text-white">{when}</span>
+        <Link to={`/event/${b.id}`} className="min-w-0 flex-1 hover:underline">
+          <b className="block truncate text-[15px] font-semibold">Next event: {b.title || b.customer?.name}</b>
+          <span className="block truncate text-[13px] text-soft">
+            {b.type}
+            {b.date ? ` · ${fmtShort(b.date)}` : ""}
+            {b.guests ? ` · ${b.guests} guests` : ""}
+          </span>
+        </Link>
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-line">
+        {figures.map((x) => (
+          <div key={x.label} className="px-3 py-3 sm:px-4">
+            <span className="block text-[12px] text-soft">{x.label}</span>
+            <b className={cx("tabular block text-lg font-semibold tracking-tight", x.tone)}>{x.value}</b>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3">
+        {canMoney && collect > 0 && (
+          <Button size="sm" onClick={() => quick.open("payment", b.id)}>
+            <HandCoins /> Record client payment
+          </Button>
+        )}
+        {canMoney && f.vendorBalance > 0 && (
+          <Button size="sm" variant="line" onClick={() => quick.open("payVendor", b.id)}>
+            <Truck /> Pay a vendor
+          </Button>
+        )}
+        <Link to={`/event/${b.id}`} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-soft hover:text-ink">
+          Open event <ChevronRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
   );
 }
 

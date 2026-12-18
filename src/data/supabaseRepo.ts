@@ -78,10 +78,24 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   },
   enquiries: {
     table: "enquiries",
-    from: (r): Enquiry => ({ id: s(r.id), name: s(r.name), phone: s(r.phone), eventType: s(r.event_type), eventDate: s(r.event_date), guests: n(r.guests), area: s(r.area), needs: s(r.needs), status: r.status as Enquiry["status"], createdAt: s(r.created_at) }),
+    from: (r): Enquiry => ({ id: s(r.id), name: s(r.name), phone: s(r.phone), eventType: s(r.event_type), eventDate: s(r.event_date), guests: n(r.guests), area: s(r.area), needs: s(r.needs), status: r.status as Enquiry["status"], createdAt: s(r.created_at), source: s(r.source) || "website" }),
     to: (x) => ({ id: x.id, status: x.status }),
   },
 };
+
+/** Every column of a new enquiry the team adds by hand. */
+export const newEnquiryRow = (e: Enquiry) => ({
+  id: e.id,
+  name: e.name.trim(),
+  phone: e.phone.trim(),
+  event_type: e.eventType,
+  event_date: e.eventDate || null,
+  guests: e.guests || 0,
+  area: e.area,
+  needs: e.needs,
+  status: e.status,
+  source: e.source || "other",
+});
 
 const fromSettingsRow = (r: Row | null): Settings =>
   r
@@ -262,9 +276,14 @@ export class SupabaseRepository implements Repository {
     }
     if (col === "enquiries") {
       // An update that row-level security skips returns no error, just no rows.
-      const { data, error } = await this.client.from(t.table).update(row).eq("id", (rec as Enquiry).id).select("id");
+      const e = rec as Enquiry;
+      const { data, error } = await this.client.from(t.table).update(row).eq("id", e.id).select("id");
       if (error) throw new Error(friendly(error.message, error.code));
-      if (!data?.length) throw new Error("Your role can't change this.");
+      if (data?.length) return;
+      // Not there yet: one the team typed in (a call, a WhatsApp or Instagram message). Insert it;
+      // this never touches an existing row, and row-level security still decides who may add.
+      const ins = await this.client.from(t.table).insert(newEnquiryRow(e));
+      if (ins.error) throw new Error(ins.error.code === "42501" ? "Adding enquiries by hand isn't switched on in the database yet." : friendly(ins.error.message, ins.error.code));
       return;
     }
     const { error } = await this.client.from(t.table).upsert(row);

@@ -60,3 +60,24 @@ export function waNumber(phone: string | undefined): string {
 export function waLink(phone: string | undefined, text: string): string {
   return "https://wa.me/" + waNumber(phone) + "?text=" + encodeURIComponent(text);
 }
+
+/**
+ * An amount in the way people say it, so a missing or extra zero stands out while typing:
+ * 150500 → "1 lakh 50 thousand 500 rupees". Empty for zero or a non-number.
+ */
+export function amountWords(n: number | string | undefined | null): string {
+  let v = Math.round(Math.abs(Number(n) || 0));
+  if (!v) return "";
+  const parts: string[] = [];
+  for (const [size, name] of [
+    [10_000_000, "crore"],
+    [100_000, "lakh"],
+    [1_000, "thousand"],
+  ] as const) {
+    const q = Math.floor(v / size);
+    if (q) parts.push(`${inr.format(q)} ${name}`);
+    v %= size;
+  }
+  if (v) parts.push(String(v));
+  return `${parts.join(" ")} rupees`;
+}
