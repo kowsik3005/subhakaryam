@@ -6,6 +6,8 @@ import {
   ChevronsRight,
   LayoutDashboard,
   ListChecks,
+  MessageSquare,
+  Sun,
   LogOut,
   Menu,
   Package,
@@ -33,32 +35,32 @@ interface NavItem {
   also?: string[];
 }
 
+/** The six places used every day. */
 export const NAV: NavItem[] = [
-  { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
+  { to: "/", label: "Today", icon: Sun, end: true },
   { to: "/events", label: "Events", icon: CalendarDays, also: ["/event/", "/new"] },
+  { to: "/enquiries", label: "Enquiries", icon: MessageSquare },
   { to: "/calendar", label: "Calendar", icon: CalendarRange },
-  { to: "/clients", label: "Clients", icon: Users, also: ["/client/", "/enquiries"] },
+  { to: "/finance", label: "Money", icon: Wallet, also: ["/money"] },
   { to: "/vendors", label: "Vendors", icon: Store, also: ["/vendor/", "/people"] },
-  { to: "/services", label: "Services & Packages", icon: Package },
-  { to: "/finance", label: "Finance", icon: Wallet, also: ["/money"] },
-  { to: "/tasks", label: "Tasks & Operations", icon: ListChecks },
+];
+/** Everything else, one step away. */
+export const MORE: NavItem[] = [
+  { to: "/clients", label: "Clients", icon: Users, also: ["/client/"] },
+  { to: "/tasks", label: "All tasks", icon: ListChecks },
+  { to: "/services", label: "Services & packages", icon: Package },
   { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/overview", label: "Business overview", icon: LayoutDashboard },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
+const ALL = [...NAV, ...MORE];
 const MOBILE_MAIN = ["/", "/events", "/finance"];
 
 const inSection = (n: NavItem, path: string) => (n.end ? path === n.to : path.startsWith(n.to)) || !!n.also?.some((a) => path.startsWith(a));
-const nav = (to: string) => NAV.find((x) => x.to === to)!;
+const nav = (to: string) => ALL.find((x) => x.to === to)!;
 
-function Mark({ className = "h-8 w-8" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 40" className={cx("flex-none", className)} aria-hidden="true">
-      <rect width="40" height="40" rx="10" fill="rgb(var(--brand))" />
-      <rect x="1.5" y="1.5" width="37" height="37" rx="8.5" fill="none" stroke="#f4b400" strokeOpacity=".55" />
-      <path d="M20 8.5c3.6 5.4 3.6 9 0 12.6-3.6-3.6-3.6-7.2 0-12.6z" fill="#f4b400" />
-      <path d="M11.5 25.5h17l-1.9 5h-13.2z" fill="#f4b400" />
-    </svg>
-  );
+export function Mark({ className = "h-9 w-9" }: { className?: string }) {
+  return <img src="/icon-192.png" alt="" width={36} height={36} className={cx("flex-none rounded-lg bg-cream object-cover ring-1 ring-gold/40", className)} />;
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -107,13 +109,13 @@ function Frame({ children }: { children: ReactNode }) {
       }
       return !c;
     });
-  const badge = (to: string) => (to === "/clients" ? newEnq : 0);
+  const badge = (to: string) => (to === "/enquiries" ? newEnq : 0);
   const who = member?.name || me || member?.email || "";
 
   return (
     <div className={cx("min-h-screen transition-[padding] duration-200", collapsed ? "lg:pl-16" : "lg:pl-60")}>
       {repo.mode === "demo" && (
-        <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-center text-[13px] font-semibold text-[#22140f]">
+        <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-center text-[13px] font-semibold text-onbrand">
           Demo mode: data is saved only in this browser.
           <Link to="/settings" className="underline underline-offset-2">
             Download a backup
@@ -126,12 +128,12 @@ function Frame({ children }: { children: ReactNode }) {
           <Mark />
           {!collapsed && (
             <div className="min-w-0">
-              <b className="block truncate font-display text-[16px] font-semibold leading-tight">{db.settings.name || "Nandan Events"}</b>
-              <span className="block text-xs text-gold/90">Business desk</span>
+              <b className="gold-text block truncate font-display text-[17px] font-semibold leading-tight">{db.settings.name || "Nandan Events"}</b>
+              <span className="block text-xs text-white/60">Business desk</span>
             </div>
           )}
         </div>
-        <button type="button" onClick={quick.menu} title="Quick add" className={cx(!canEdit && "!hidden", "mb-2 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-gold text-sm font-semibold text-[#2a1208] transition hover:brightness-105")}>
+        <button type="button" onClick={quick.menu} title="Quick add" className={cx(!canEdit && "!hidden", "mb-2 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-gold-light to-gold text-[14px] font-semibold text-[#3a2008] transition hover:brightness-105")}>
           <Plus className="h-4 w-4" />
           {!collapsed && "Quick add"}
         </button>
@@ -145,28 +147,13 @@ function Frame({ children }: { children: ReactNode }) {
           )}
         </button>
         <nav className="grid grid-cols-1 gap-0.5" aria-label="Main">
-          {NAV.map((n) => {
-            const active = inSection(n, loc.pathname);
-            const count = badge(n.to);
-            return (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.end}
-                title={collapsed ? n.label : undefined}
-                className={cx(
-                  "relative flex items-center gap-2.5 rounded-md py-[7px] text-[13.5px] font-medium transition",
-                  collapsed ? "justify-center px-0" : "px-2.5",
-                  active ? "bg-white/[.12] text-white" : "text-white/70 hover:bg-white/[.07] hover:text-white",
-                )}
-              >
-                <n.icon className={cx("h-[17px] w-[17px] flex-none", active ? "text-gold" : "text-white/55")} />
-                {active && !collapsed && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-gold" />}
-                {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
-                {count > 0 && (collapsed ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-gold" /> : <span className="rounded bg-gold px-1.5 text-[11px] font-semibold text-[#2a1208]">{count}</span>)}
-              </NavLink>
-            );
-          })}
+          {NAV.map((n) => (
+            <SideLink key={n.to} n={n} active={inSection(n, loc.pathname)} collapsed={collapsed} count={badge(n.to)} big />
+          ))}
+          <div className={cx("mb-1 mt-4 text-[11px] font-semibold uppercase tracking-wider text-white/35", collapsed ? "text-center" : "px-2.5")}>{collapsed ? "···" : "More"}</div>
+          {MORE.map((n) => (
+            <SideLink key={n.to} n={n} active={inSection(n, loc.pathname)} collapsed={collapsed} count={0} />
+          ))}
         </nav>
         <div className="mt-auto grid grid-cols-1 gap-1">
           {!collapsed && who && (
@@ -192,7 +179,7 @@ function Frame({ children }: { children: ReactNode }) {
           <MobileTab n={nav("/")} active={inSection(nav("/"), loc.pathname)} />
           <MobileTab n={nav("/events")} active={inSection(nav("/events"), loc.pathname)} />
           <div className="flex justify-center">
-            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid h-11 w-11 place-items-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(163,24,50,.35)] ring-2 ring-gold/70">
+            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid h-12 w-12 -translate-y-2 place-items-center rounded-2xl bg-brand text-onbrand shadow-[0_6px_16px_rgba(120,70,0,.35)] ring-4 ring-bg transition active:scale-95">
               <Plus className="h-6 w-6" />
             </button>
           </div>
@@ -200,7 +187,7 @@ function Frame({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setMore(true)}
-            className={cx("relative flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium", NAV.some((n) => !MOBILE_MAIN.includes(n.to) && inSection(n, loc.pathname)) ? "text-ink" : "text-mute")}
+            className={cx("relative flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium", ALL.some((n) => !MOBILE_MAIN.includes(n.to) && inSection(n, loc.pathname)) ? "text-ink" : "text-mute")}
           >
             <Menu className="h-[22px] w-[22px]" />
             More
@@ -214,11 +201,11 @@ function Frame({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => { setMore(false); quick.search(); }} className="flex items-center gap-3 rounded-lg border border-line px-3 py-3 text-left text-[15px] font-medium hover:bg-raised">
             <Search className="h-5 w-5 text-mute" /> Search events, clients, vendors
           </button>
-          {NAV.filter((n) => !MOBILE_MAIN.includes(n.to)).map((n) => (
+          {ALL.filter((n) => !MOBILE_MAIN.includes(n.to)).map((n) => (
             <NavLink key={n.to} to={n.to} className={cx("flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium", inSection(n, loc.pathname) ? "bg-raised" : "hover:bg-raised")}>
               <n.icon className="h-5 w-5 text-mute" />
               <span className="flex-1">{n.label}</span>
-              {badge(n.to) > 0 && <span className="rounded bg-brand px-1.5 text-xs font-semibold text-white">{badge(n.to)} new</span>}
+              {badge(n.to) > 0 && <span className="rounded bg-brand px-1.5 text-xs font-semibold text-onbrand">{badge(n.to)} new</span>}
             </NavLink>
           ))}
           {repo.mode === "live" && (
@@ -232,9 +219,30 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
+function SideLink({ n, active, collapsed, count, big }: { n: NavItem; active: boolean; collapsed: boolean; count: number; big?: boolean }) {
+  return (
+    <NavLink
+      to={n.to}
+      end={n.end}
+      title={collapsed ? n.label : undefined}
+      className={cx(
+        "relative flex items-center gap-3 rounded-lg font-medium transition",
+        big ? "py-2.5 text-[15px]" : "py-[7px] text-[13.5px]",
+        collapsed ? "justify-center px-0" : "px-3",
+        active ? "bg-white/[.13] text-white" : big ? "text-white/80 hover:bg-white/[.08] hover:text-white" : "text-white/60 hover:bg-white/[.07] hover:text-white",
+      )}
+    >
+      <n.icon className={cx("flex-none", big ? "h-[19px] w-[19px]" : "h-[16px] w-[16px]", active ? "text-gold-light" : "text-white/55")} />
+      {active && !collapsed && <span className="absolute -left-3 top-2 bottom-2 w-[3px] rounded-r bg-gold-light" />}
+      {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
+      {count > 0 && (collapsed ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-gold-light" /> : <span className="rounded-full bg-gold-light px-2 text-[11px] font-bold leading-5 text-[#3a2008]">{count}</span>)}
+    </NavLink>
+  );
+}
+
 function MobileTab({ n, active }: { n: NavItem; active: boolean }) {
   return (
-    <NavLink to={n.to} end={n.end} className={cx("flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium", active ? "text-ink" : "text-mute")}>
+    <NavLink to={n.to} end={n.end} className={cx("flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11.5px] font-semibold", active ? "text-brand" : "text-mute")}>
       <n.icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.2 : 1.8} />
       {n.label}
     </NavLink>
@@ -243,10 +251,10 @@ function MobileTab({ n, active }: { n: NavItem; active: boolean }) {
 
 export function PageHead({ kicker, title, sub, action }: { kicker?: ReactNode; title: ReactNode; sub?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end gap-3 px-4 pb-2 pt-6 sm:px-6 lg:pt-8">
+    <header className="animate-in flex flex-wrap items-end gap-3 px-4 pb-2 pt-6 sm:px-6 lg:pt-8">
       <div className="min-w-0 flex-1">
         {kicker && <p className="text-[13px] font-medium text-mute">{kicker}</p>}
-        <h1 className="font-display text-[25px] font-semibold leading-tight tracking-tight sm:text-[28px]">{title}</h1>
+        <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{title}</h1>
         {sub && <p className="mt-1 text-[15px] text-soft">{sub}</p>}
       </div>
       {action && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">{action}</div>}

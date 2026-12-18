@@ -14,11 +14,11 @@ import { EnquirySheet } from "../enquiries/EnquirySheet";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 
 export type QuickKind = "payment" | "payVendor" | "expense" | "enquiry" | "vendor" | "client" | "task";
-type Open = { kind: QuickKind; bookingId?: string } | { kind: "menu" } | { kind: "search" } | null;
+type Open = { kind: QuickKind; bookingId?: string; payeeId?: string } | { kind: "menu" } | { kind: "search" } | null;
 
 interface Quick {
   /** Opens a money form. Without a booking, asks which event first (expense lets you pick inside). */
-  open(kind: QuickKind, bookingId?: string): void;
+  open(kind: QuickKind, bookingId?: string, payeeId?: string): void;
   menu(): void;
   /** Opens the search across events, clients, vendors and enquiries. */
   search(): void;
@@ -33,7 +33,7 @@ export const useQuick = () => {
 export function QuickProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Open>(null);
   const close = useCallback(() => setState(null), []);
-  const value = useMemo<Quick>(() => ({ open: (kind, bookingId) => setState({ kind, bookingId }), menu: () => setState({ kind: "menu" }), search: () => setState({ kind: "search" }) }), []);
+  const value = useMemo<Quick>(() => ({ open: (kind, bookingId, payeeId) => setState({ kind, bookingId, payeeId }), menu: () => setState({ kind: "menu" }), search: () => setState({ kind: "search" }) }), []);
   return (
     <Ctx.Provider value={value}>
       {children}
@@ -53,7 +53,7 @@ function QuickSheets({ state, setState, close }: { state: NonNullable<Open>; set
   const b = state.bookingId ? db.bookings[state.bookingId] : undefined;
   if (!b) return <PickEvent kind={state.kind} onPick={(id) => setState({ kind: state.kind, bookingId: id })} onClose={close} />;
   if (state.kind === "task") return <TaskSheet b={b} open onClose={close} />;
-  return state.kind === "payment" ? <PaySheet b={b} open onClose={close} /> : <PayVendorSheet b={b} open onClose={close} />;
+  return state.kind === "payment" ? <PaySheet b={b} open onClose={close} /> : <PayVendorSheet b={b} payeeId={state.payeeId} open onClose={close} />;
 }
 
 const ACTIONS: { kind: QuickKind | "event"; label: string; hint: string; icon: typeof Receipt }[] = [

@@ -248,7 +248,7 @@ export default function NewBooking() {
           {STEPS.map((s, i) => (
             <li key={s} className="flex-1">
               <button type="button" onClick={() => go(i)} className="group block w-full text-left" aria-current={i === step ? "step" : undefined}>
-                <span className={cx("block h-1 rounded-full transition-colors", i <= step ? "bg-ink" : "bg-line group-hover:bg-mute")} />
+                <span className={cx("block h-1 rounded-full transition-colors", i <= step ? "bg-gold" : "bg-line group-hover:bg-mute")} />
                 <span className={cx("mt-1.5 hidden truncate text-[11px] font-medium sm:block", i === step ? "text-ink" : "text-mute")}>{s}</span>
               </button>
             </li>

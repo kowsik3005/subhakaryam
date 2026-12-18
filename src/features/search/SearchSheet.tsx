@@ -36,7 +36,7 @@ export function searchAll(db: DB, q: string): Hit[] {
     if (v && (has(n, v.name, v.cat, v.area, v.contact) || phone(v.phone))) out.push({ group: "Vendors", title: v.name, sub: [v.cat, v.area].filter(Boolean).join(" · "), to: `/vendor/${v.id}` });
   }
   for (const e of Object.values(db.enquiries || {})) {
-    if (e && (has(n, e.name, e.eventType, e.area) || phone(e.phone))) out.push({ group: "Enquiries", title: e.name, sub: [e.eventType, e.eventDate ? fmtShort(e.eventDate) : ""].filter(Boolean).join(" · "), to: "/clients?tab=enquiries" });
+    if (e && (has(n, e.name, e.eventType, e.area) || phone(e.phone))) out.push({ group: "Enquiries", title: e.name, sub: [e.eventType, e.eventDate ? fmtShort(e.eventDate) : ""].filter(Boolean).join(" · "), to: "/enquiries" });
   }
   return out;
 }

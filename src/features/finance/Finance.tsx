@@ -9,6 +9,7 @@ import { fmtShort, rupees, today, waLink } from "../../domain/format";
 import { inRange, payables, periodRange, receivables, transactions, txTotals, type PeriodKey, type Range } from "../../domain/ledger";
 import type { Expense, ExpenseStatus, Payment, VendorPayment } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
+import { MoneyOverview } from "./MoneyOverview";
 import { downloadCsv } from "../../lib/export";
 import { receiptPdf } from "../../pdf/pdf";
 import { MonthlyChart } from "../../ui/charts";
@@ -18,8 +19,8 @@ import { PaySheet, PayVendorSheet } from "../event/sheets";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 import { useQuick } from "../quick/QuickActions";
 
-const TABS = ["summary", "income", "expenses", "receivables", "payables", "transactions"] as const;
-const LABEL: Record<(typeof TABS)[number], string> = { summary: "Summary", income: "Income", expenses: "Expenses", receivables: "Receivables", payables: "Payables", transactions: "Transactions" };
+const TABS = ["overview", "receivables", "payables", "income", "expenses", "transactions", "summary"] as const;
+const LABEL: Record<(typeof TABS)[number], string> = { overview: "At a glance", receivables: "To collect", payables: "To pay", income: "Money in", expenses: "Money out", transactions: "All entries", summary: "Monthly report" };
 type Edit = { kind: "payment"; p: Payment } | { kind: "vpayment"; p: VendorPayment } | { kind: "expense"; e: Expense } | { kind: "payVendor"; bookingId: string; payeeId: string } | null;
 const P = (x: number) => Math.round((Number(x) || 0) * 100);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -38,13 +39,13 @@ export default function Finance() {
   const needle = q.trim().toLowerCase();
   const match = (...xs: (string | undefined)[]) => !needle || xs.some((x) => (x || "").toLowerCase().includes(needle));
   const stamp = `${period === "all" ? "all-time" : `${r.from}_to_${r.to}`}`;
-  const usesPeriod = tab !== "receivables" && tab !== "payables";
+  const usesPeriod = tab !== "receivables" && tab !== "payables" && tab !== "overview";
 
   return (
     <div className="animate-in">
       <PageHead
-        title="Finance"
-        sub={usesPeriod ? periodLabel(period, custom) : `Open balances as of ${fmtShort(today())}`}
+        title="Money"
+        sub={tab === "overview" ? "What came in, what is pending, what you owe, and your profit." : usesPeriod ? periodLabel(period, custom) : `Open balances as of ${fmtShort(today())}`}
         action={
           canMoney && (
             <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
@@ -66,7 +67,7 @@ export default function Finance() {
       <Tabs label="Finance sections" value={tab} onChange={setTab} tabs={TABS.map((t) => [t, LABEL[t]] as const)} />
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
         {usesPeriod && <PeriodPicker value={period} custom={custom} onChange={setPeriod} onCustom={setCustom} />}
-        {tab !== "summary" && <SearchBox className="min-w-[180px] flex-1" value={q} onChange={setQ} placeholder="Search client, vendor, note" />}
+        {tab !== "summary" && tab !== "overview" && <SearchBox className="min-w-[180px] flex-1" value={q} onChange={setQ} placeholder="Search client, vendor, note" />}
         {(tab === "income" || tab === "expenses" || tab === "transactions") && (
           <Select value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Payment mode" className="w-auto">
             <option value="">All modes</option>
@@ -77,6 +78,7 @@ export default function Finance() {
         )}
       </div>
       <div className="px-4 pb-8 pt-3 sm:px-6">
+        {tab === "overview" && <MoneyOverview onTab={setTab} />}
         {tab === "summary" && <Summary r={r} />}
         {tab === "income" && <Income r={r} match={match} mode={mode} stamp={stamp} onEdit={(p) => canMoney && setEdit({ kind: "payment", p })} />}
         {tab === "expenses" && <Expenses r={r} match={match} mode={mode} stamp={stamp} onEdit={setEdit} />}

@@ -1,4 +1,3 @@
-import { KeyRound, Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Repository } from "../../data/repository";
 import { Button, Input } from "../../ui/kit";
@@ -39,10 +38,8 @@ export function Login({ repo }: { repo: Repository }) {
   return (
     <Center>
       <div className="card w-full max-w-sm animate-in p-7">
-        <div className="mb-5 grid grid-cols-1 h-14 w-14 place-items-center rounded-xl bg-brand-soft text-brand">
-          {mode === "password" ? <KeyRound /> : <Mail />}
-        </div>
-        <h1 className="text-2xl font-semibold">Nandan Events Desk</h1>
+        <img src="/logo.png" alt="Nandan Events" width={160} height={160} className="mx-auto mb-2 h-40 w-40 rounded-2xl" />
+        <h1 className="text-center font-display text-2xl font-semibold">Business desk</h1>
 
         {mode === "password" ? (
           <form onSubmit={submitPassword} className="mt-2 grid grid-cols-1 gap-3">
@@ -94,7 +91,7 @@ export function Login({ repo }: { repo: Repository }) {
 }
 
 export function Center({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen items-center justify-center p-4">{children}</div>;
+  return <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgb(var(--gold-soft)),rgb(var(--bg))_60%)] p-4">{children}</div>;
 }
 
 export function NotOnTeam({ repo }: { repo: Repository }) {

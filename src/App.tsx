@@ -18,6 +18,8 @@ function PageBoundary({ children }: { children: React.ReactNode }) {
   return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
 }
 
+const Today = lazy(() => import("./features/today/Today"));
+const EnquiriesPage = lazy(() => import("./features/enquiries/EnquiriesPage"));
 const Events = lazy(() => import("./features/events/Events"));
 const EventPage = lazy(() => import("./features/event/EventPage"));
 const NewBooking = lazy(() => import("./features/newbooking/NewBooking"));
@@ -121,7 +123,8 @@ export default function App() {
               <PageBoundary>
               <Suspense fallback={<Spinner />}>
                 <Routes>
-                  <Route path="/" element={<Overview />} />
+                  <Route path="/" element={<Today />} />
+                  <Route path="/overview" element={<Overview />} />
                   <Route path="/events" element={<Events />} />
                   <Route path="/event/:id" element={<EventPage />} />
                   <Route path="/new" element={<NewBooking />} />
@@ -136,10 +139,10 @@ export default function App() {
                   <Route path="/services" element={<Services />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   {/* Old addresses still work. */}
-                  <Route path="/enquiries" element={<Navigate to="/clients?tab=enquiries" replace />} />
+                  <Route path="/enquiries" element={<EnquiriesPage />} />
                   <Route path="/money" element={<Navigate to="/finance" replace />} />
                   <Route path="/people" element={<Navigate to="/vendors" replace />} />
-                  <Route path="*" element={<Overview />} />
+                  <Route path="*" element={<Today />} />
                 </Routes>
               </Suspense>
               </PageBoundary>
