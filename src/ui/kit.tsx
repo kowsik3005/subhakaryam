@@ -7,12 +7,12 @@ export { cx };
 
 type Variant = "primary" | "dark" | "line" | "ghost" | "success" | "gold" | "danger";
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-ink text-bg hover:opacity-90 shadow-[0_1px_2px_rgba(0,0,0,.12)]",
+  primary: "bg-brand text-onbrand hover:brightness-110 shadow-[0_1px_2px_rgba(60,40,10,.18)]",
   dark: "bg-ink text-bg hover:opacity-90",
   line: "border border-line bg-surface text-ink shadow-[0_1px_1px_rgba(0,0,0,.03)] hover:bg-raised",
   ghost: "text-soft hover:bg-raised hover:text-ink",
   success: "bg-ok text-white hover:brightness-110",
-  gold: "bg-gold text-[#22140f] hover:brightness-105",
+  gold: "bg-gold text-onbrand hover:brightness-110",
   danger: "text-bad hover:bg-bad-soft",
 };
 

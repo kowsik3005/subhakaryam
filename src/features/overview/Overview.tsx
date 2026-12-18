@@ -432,7 +432,7 @@ function AtAGlance({ db, canMoney }: { db: DB; canMoney: boolean }) {
           { label: "To pay vendors", value: rupees(all.vendorBalance), hint: "All events", to: "/finance?tab=payables" },
         ]
       : []),
-    { label: "Open enquiries", value: String(openEnq), hint: "New or contacted", to: "/clients?tab=enquiries", tone: openEnq > 0 ? ("brand" as const) : undefined },
+    { label: "Open enquiries", value: String(openEnq), hint: "New or contacted", to: "/enquiries", tone: openEnq > 0 ? ("brand" as const) : undefined },
     { label: "Tasks due", value: String(dueTasks), hint: "Overdue or this week", to: "/tasks", tone: dueTasks > 0 ? ("warn" as const) : undefined },
   ];
   return (

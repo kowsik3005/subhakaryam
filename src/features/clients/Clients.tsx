@@ -92,7 +92,7 @@ export default function Clients() {
           [
             "enquiries",
             <>
-              Enquiries {openEnq > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold leading-[18px] text-white">{openEnq}</span>}
+              Enquiries {openEnq > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold leading-[18px] text-onbrand">{openEnq}</span>}
             </>,
           ],
         ]}

@@ -8,7 +8,7 @@ import { PageHead } from "../../layout/Shell";
 import { Button, Card, Empty, cx } from "../../ui/kit";
 
 const KIND: Record<AgendaEntry["kind"], { label: string; dot: string; chip: string }> = {
-  event: { label: "Event", dot: "bg-brand", chip: "bg-brand text-white" },
+  event: { label: "Event", dot: "bg-brand", chip: "bg-brand text-onbrand" },
   function: { label: "Function", dot: "bg-gold", chip: "bg-gold/25 text-ink" },
   enquiry: { label: "Enquiry", dot: "bg-info", chip: "bg-info-soft text-info" },
   task: { label: "Task due", dot: "bg-mute", chip: "bg-raised text-soft" },
@@ -92,7 +92,7 @@ export default function Calendar() {
                     d === day ? "ring-2 ring-inset ring-brand" : "hover:bg-raised/60",
                   )}
                 >
-                  <span className={cx("grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold", d === now && "bg-brand text-white")}>{Number(d.slice(8))}</span>
+                  <span className={cx("grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold", d === now && "bg-brand text-onbrand")}>{Number(d.slice(8))}</span>
                   <span className="flex flex-wrap gap-0.5 sm:hidden">
                     {items.slice(0, 4).map((x, i) => (
                       <span key={i} className={cx("h-1.5 w-1.5 rounded-full", KIND[x.kind].dot)} />

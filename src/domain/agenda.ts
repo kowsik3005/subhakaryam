@@ -31,7 +31,7 @@ export function agenda(db: DB, from: string, to: string): AgendaEntry[] {
   }
   for (const e of Object.values(db.enquiries || {})) {
     if (!e || (e.status !== "new" && e.status !== "contacted") || !inRange(e.eventDate)) continue;
-    out.push({ date: e.eventDate, kind: "enquiry", title: `Enquiry: ${e.name}`, sub: e.eventType, to: "/clients?tab=enquiries" });
+    out.push({ date: e.eventDate, kind: "enquiry", title: `Enquiry: ${e.name}`, sub: e.eventType, to: "/enquiries" });
   }
   const order = { event: 0, function: 1, enquiry: 2, task: 3 } as const;
   return out.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.title.localeCompare(b.title));

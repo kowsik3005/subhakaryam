@@ -1,24 +1,25 @@
-import { ArrowLeft, HandCoins, Receipt } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, HandCoins, ListPlus, MessageCircle, Pencil, Phone, Receipt, Truck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { EVENT_STATUS, eventStatus } from "../../domain/eventStatus";
 import { financeOf, PAYMENT_STATUS_LABEL, paymentStatus } from "../../domain/finance";
-import { daysUntil, fmtShort, rupees } from "../../domain/format";
-import { Button, Empty, Pill, cx } from "../../ui/kit";
+import { daysUntil, fmtShort, rupees, waLink } from "../../domain/format";
+import { Empty, Pill, cx } from "../../ui/kit";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 import { AgreementSheet, DetailsSheet, FinishSheet, FunctionSheet, PaySheet, PayVendorSheet, PlanSheet, RunSheet, ServiceSheet, TaskSheet } from "./sheets";
 import { ExpensesTab, PaymentsTab, PnlTab, ServicesTab, SummaryTab, TasksTab, VendorsTab, type Open } from "./tabs";
 
+/** One page, in the order a planner works through an event. Each name is also a jump link. */
 const TABS = [
-  ["summary", "Summary"],
-  ["services", "Services"],
-  ["vendors", "Vendors"],
-  ["payments", "Client payments"],
-  ["expenses", "Expenses"],
+  ["summary", "Overview"],
   ["tasks", "Tasks"],
-  ["pnl", "Profit & loss"],
+  ["payments", "Client payments"],
+  ["vendors", "Vendors"],
+  ["services", "Functions & services"],
+  ["expenses", "Expenses"],
+  ["pnl", "Profit"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -39,12 +40,42 @@ const DEEP: Record<string, { tab: Tab; open?: Open["kind"] }> = {
 export default function EventPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const { db, canMoney } = useStore();
+  const { db, canMoney, canEdit } = useStore();
   const [open, setOpen] = useState<Open | null>(null);
   const b = db.bookings[id];
-  const tab = (TABS.some(([t]) => t === params.get("tab")) ? params.get("tab") : "summary") as Tab;
-  const setTab = (t: Tab) => setParams(t === "summary" ? {} : { tab: t }, { replace: true });
+  const [tab, setTabState] = useState<Tab>("summary");
   const f = useMemo(() => (b ? financeOf(db, b) : null), [db, b]);
+  const jumping = useRef(false);
+  const jump = (t: Tab) => {
+    setTabState(t);
+    jumping.current = true;
+    document.getElementById(`sec-${t}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => (jumping.current = false), 700);
+  };
+
+  // Older links open a tab (?tab=payments): on the one-page view they scroll to that section.
+  useEffect(() => {
+    const t = params.get("tab") as Tab | null;
+    if (!t || !TABS.some(([x]) => x === t)) return;
+    window.setTimeout(() => jump(t), 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.get("tab"), id]);
+
+  // Highlight the section on screen in the jump bar.
+  useEffect(() => {
+    if (!b) return;
+    const els = TABS.map(([t]) => document.getElementById(`sec-${t}`)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (jumping.current) return;
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, c) => a.boundingClientRect.top - c.boundingClientRect.top)[0];
+        if (vis) setTabState(vis.target.id.replace("sec-", "") as Tab);
+      },
+      { rootMargin: "-120px 0px -55% 0px" },
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, [b?.id, !!b]);
 
   useEffect(() => {
     const k = params.get("do");
@@ -74,30 +105,33 @@ export default function EventPage() {
   const close = () => setOpen(null);
   const venue = venueName(db, b);
 
-  const cards: { label: string; value: number | null; sub: string; tone?: string }[] = [
-    { label: "Contract value", value: f.contract, sub: f.discount ? `after ${rupees(f.discount)} discount` : `${b.items.length} services` },
-    { label: "Received", value: f.received, sub: f.contract ? `${Math.round((f.received / f.contract) * 100)}% collected` : "from the client", tone: "text-ok" },
-    { label: f.clientBalance < 0 ? "Client paid extra" : "Client balance", value: Math.abs(f.clientBalance), sub: f.clientBalance > 0 ? "still to collect" : f.clientBalance < 0 ? "refund or add a service" : "fully paid", tone: f.clientBalance !== 0 ? "text-warn" : "" },
-    { label: "Estimated cost", value: f.expectedCost, sub: "incl. estimates" },
-    { label: "Actual cost", value: f.actualCost, sub: `${rupees(f.vendorPaid + f.expensePaid)} paid out` },
-    { label: "Expected profit", value: f.expectedProfit, sub: `${f.margin}% margin` },
-    { label: "Actual profit", value: f.realized ? f.actualProfit : null, sub: f.realized ? `${f.actualMargin}% margin` : "after the event" },
+  const owed = f.vendorBalance + f.expenseUnpaid;
+  const cards: { label: string; value: number | null; sub: string; tone?: string; go: Tab }[] = [
+    { label: "Event total", value: f.contract, sub: f.discount ? `after ${rupees(f.discount)} discount` : `${b.items.length} services`, go: "services" },
+    { label: "Received", value: f.received, sub: f.contract ? `${Math.round((f.received / f.contract) * 100)}% collected` : "from the client", tone: "text-ok", go: "payments" },
+    { label: f.clientBalance < 0 ? "Client paid extra" : "Client balance", value: Math.abs(f.clientBalance), sub: f.clientBalance > 0 ? "still to collect" : f.clientBalance < 0 ? "refund or add a service" : "fully paid", tone: f.clientBalance > 0 ? "text-warn" : "", go: "payments" },
+    { label: "Owed to vendors", value: owed, sub: `${rupees(f.vendorPaid + f.expensePaid)} paid out so far`, tone: owed > 0 ? "text-warn" : "", go: "vendors" },
+    f.realized
+      ? { label: "Profit", value: f.actualProfit, sub: `${f.actualMargin}% margin, final`, go: "pnl" }
+      : { label: "Expected profit", value: f.expectedProfit, sub: `${f.margin}% margin`, go: "pnl" },
   ];
+  const phone = b.customer?.phone;
+  const brand = db.settings.name || "Nandan Events";
 
   return (
     <div className="animate-in">
       <header className="px-4 pt-5 sm:px-6 lg:pt-7">
         <Link to="/events" className="inline-flex items-center gap-1 text-[13px] text-soft hover:text-ink">
-          <ArrowLeft className="h-4 w-4" /> Events
+          <ArrowLeft className="h-4 w-4" /> All events
         </Link>
         <div className="mt-2 flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[26px]">{b.title || `${b.customer.name}${b.type ? ` · ${b.type}` : ""}`}</h1>
+            <h1 className="font-display text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{b.title || `${b.customer.name}${b.type ? ` · ${b.type}` : ""}`}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[14px] text-soft">
               <span>{b.title ? `${b.customer.name} · ${b.type}` : b.customer.phone || "No phone"}</span>
               <span className="text-mute">·</span>
               <span>{b.date ? fmtShort(b.date) : "Date not set"}</span>
-              {n != null && st === "upcoming" && <span className="text-mute">({n === 1 ? "tomorrow" : `in ${n} days`})</span>}
+              {n != null && st === "upcoming" && <span className="font-semibold text-gold-deep">({n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`})</span>}
               {venue && (
                 <>
                   <span className="text-mute">·</span>
@@ -112,54 +146,67 @@ export default function EventPage() {
               {!!b.guests && <Pill>{b.guests} guests</Pill>}
             </div>
           </div>
-          {canMoney && b.status !== "cancelled" && (
-            <div className="flex gap-2 max-sm:w-full">
-              <Button variant="line" className="max-sm:flex-1" onClick={() => setOpen({ kind: "expense" })}>
-                <Receipt /> Expense
-              </Button>
-              <Button className="max-sm:flex-1" onClick={() => setOpen({ kind: "payment" })}>
-                <HandCoins /> Record payment
-              </Button>
-            </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+          {phone && (
+            <>
+              <ActionLink href={`tel:${phone}`} icon={Phone} label="Call" />
+              <ActionLink href={waLink(phone, `Namaskaram ${b.customer.name} garu, this is ${brand}.`)} icon={MessageCircle} label="WhatsApp" external />
+            </>
           )}
+          {canMoney && b.status !== "cancelled" && (
+            <>
+              <Action icon={HandCoins} label="Record payment" onClick={() => setOpen({ kind: "payment" })} primary />
+              <Action icon={Truck} label="Pay vendor" onClick={() => setOpen({ kind: "payVendor" })} />
+              <Action icon={Receipt} label="Add expense" onClick={() => setOpen({ kind: "expense" })} />
+            </>
+          )}
+          {canEdit && b.status !== "cancelled" && <Action icon={ListPlus} label="Add task" onClick={() => setOpen({ kind: "addTask" })} />}
+          {canEdit && <Action icon={Pencil} label="Edit details" onClick={() => setOpen({ kind: "details" })} />}
         </div>
       </header>
 
-      <div className="mx-4 mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:mx-6 sm:grid-cols-4 xl:grid-cols-7">
+      <div className="mx-4 mt-4 grid grid-cols-2 gap-2.5 sm:mx-6 sm:grid-cols-5">
         {cards.map((c, i) => (
-          <div key={c.label} className={cx("min-w-0 bg-surface px-3.5 py-3", i === cards.length - 1 && "col-span-2 sm:col-span-1")}>
-            <span className="block truncate text-xs text-mute">{c.label}</span>
-            <b className={cx("tabular block truncate text-[17px] font-semibold tracking-tight", c.value != null && c.value < 0 ? "text-bad" : c.tone)}>{c.value == null ? "—" : rupees(c.value)}</b>
-            <span className="block truncate text-[11px] text-mute">{c.sub}</span>
-          </div>
+          <button
+            type="button"
+            key={c.label}
+            onClick={() => jump(c.go)}
+            className={cx("press min-w-0 rounded-xl border border-line bg-surface px-3.5 py-3 text-left shadow-card hover:border-gold/60", i === cards.length - 1 && "col-span-2 sm:col-span-1")}
+          >
+            <span className="block truncate text-[12.5px] font-medium text-soft">{c.label}</span>
+            <b className={cx("tabular block truncate font-display text-[21px] font-semibold tracking-tight", c.value != null && c.value < 0 ? "text-bad" : c.tone)}>{c.value == null ? "—" : rupees(c.value)}</b>
+            <span className="block truncate text-[11.5px] text-mute">{c.sub}</span>
+          </button>
         ))}
       </div>
 
-      <nav aria-label="Event sections" className="sticky top-0 z-20 mt-4 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="flex gap-1 overflow-x-auto px-4 sm:px-6" role="tablist">
+      <nav aria-label="Jump to a section" className="sticky top-0 z-20 mt-4 border-b border-line bg-bg/95 backdrop-blur">
+        <div className="flex gap-1 overflow-x-auto px-4 sm:px-6">
           {TABS.map(([t, label]) => (
             <button
               key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={cx("relative whitespace-nowrap px-2.5 py-3 text-[13.5px] font-medium transition", tab === t ? "text-ink" : "text-mute hover:text-ink")}
+              type="button"
+              aria-current={tab === t ? "true" : undefined}
+              onClick={() => jump(t)}
+              className={cx("relative whitespace-nowrap px-2.5 py-3 text-[14px] font-medium transition", tab === t ? "text-ink" : "text-mute hover:text-ink")}
             >
               {label}
-              {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink" />}
+              {tab === t && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-gold" />}
             </button>
           ))}
         </div>
       </nav>
 
-      <div className="px-4 pt-4 sm:px-6" role="tabpanel">
-        {tab === "summary" && <SummaryTab b={b} f={f} open={setOpen} />}
-        {tab === "services" && <ServicesTab b={b} f={f} open={setOpen} />}
-        {tab === "vendors" && <VendorsTab b={b} f={f} open={setOpen} />}
-        {tab === "payments" && <PaymentsTab b={b} f={f} open={setOpen} />}
-        {tab === "expenses" && <ExpensesTab b={b} f={f} open={setOpen} />}
-        {tab === "tasks" && <TasksTab b={b} f={f} open={setOpen} />}
-        {tab === "pnl" && <PnlTab b={b} f={f} open={setOpen} />}
+      <div className="grid gap-6 px-4 pb-10 pt-4 sm:px-6">
+        <Block id="summary" title="Overview"><SummaryTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="tasks" title="Tasks"><TasksTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="payments" title="Client payments"><PaymentsTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="vendors" title="Vendors"><VendorsTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="services" title="Functions & services"><ServicesTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="expenses" title="Expenses"><ExpensesTab b={b} f={f} open={setOpen} /></Block>
+        <Block id="pnl" title="Profit"><PnlTab b={b} f={f} open={setOpen} /></Block>
       </div>
 
       {open?.kind === "details" && <DetailsSheet b={b} open onClose={close} />}
@@ -179,5 +226,37 @@ export default function EventPage() {
       {open?.kind === "dayplan" && <RunSheet b={b} open onClose={close} />}
       {open?.kind === "finish" && <FinishSheet b={b} open onClose={close} />}
     </div>
+  );
+}
+
+function Block({ id, title, children }: { id: Tab; title: string; children: ReactNode }) {
+  return (
+    <section id={`sec-${id}`} className="scroll-mt-16" aria-label={title}>
+      <h2 className="mb-2 flex items-center gap-2 font-display text-[19px] font-semibold">
+        <span className="h-5 w-1 rounded-full bg-gold" />
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const ACTION = "press flex min-h-[52px] items-center justify-center gap-2 rounded-xl px-3.5 text-[14px] font-semibold shadow-card max-sm:flex-col max-sm:gap-1 max-sm:py-2 max-sm:text-[12.5px] [&>svg]:h-5 [&>svg]:w-5";
+
+function Action({ icon: Icon, label, onClick, primary }: { icon: typeof Phone; label: string; onClick: () => void; primary?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} className={cx(ACTION, primary ? "bg-brand text-onbrand hover:brightness-110" : "border border-line bg-surface text-ink hover:border-gold/60")}>
+      <Icon className={primary ? "" : "text-gold-deep"} />
+      {label}
+    </button>
+  );
+}
+
+function ActionLink({ icon: Icon, label, href, external }: { icon: typeof Phone; label: string; href: string; external?: boolean }) {
+  return (
+    <a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined} className={cx(ACTION, "border border-line bg-surface text-ink hover:border-gold/60")}>
+      <Icon className={label === "WhatsApp" ? "text-ok" : "text-gold-deep"} />
+      {label}
+    </a>
   );
 }
