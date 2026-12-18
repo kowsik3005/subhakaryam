@@ -8,6 +8,7 @@ export default {
         bg: v("bg"),
         surface: v("surface"),
         raised: v("raised"),
+        side: v("side"),
         ink: v("ink"),
         soft: v("soft"),
         mute: v("mute"),
@@ -21,7 +22,7 @@ export default {
         s1: v("series-1"),
         s2: v("series-2"),
       },
-      fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"], display: ["Inter", "system-ui", "sans-serif"] },
+      fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"], display: ["Fraunces", "Georgia", "serif"] },
       boxShadow: {
         card: "0 1px 2px rgba(16,16,20,.04)",
         pop: "0 16px 48px -12px rgba(16,16,20,.28), 0 2px 6px rgba(16,16,20,.06)",

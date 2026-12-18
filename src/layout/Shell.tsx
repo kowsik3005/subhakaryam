@@ -1,6 +1,7 @@
 import {
   BarChart3,
   CalendarDays,
+  CalendarRange,
   ChevronsLeft,
   ChevronsRight,
   LayoutDashboard,
@@ -9,6 +10,7 @@ import {
   Menu,
   Package,
   Plus,
+  Search,
   Settings,
   Store,
   Users,
@@ -34,6 +36,7 @@ interface NavItem {
 export const NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/events", label: "Events", icon: CalendarDays, also: ["/event/", "/new"] },
+  { to: "/calendar", label: "Calendar", icon: CalendarRange },
   { to: "/clients", label: "Clients", icon: Users, also: ["/client/", "/enquiries"] },
   { to: "/vendors", label: "Vendors", icon: Store, also: ["/vendor/", "/people"] },
   { to: "/services", label: "Services & Packages", icon: Package },
@@ -51,6 +54,7 @@ function Mark({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={cx("flex-none", className)} aria-hidden="true">
       <rect width="40" height="40" rx="10" fill="rgb(var(--brand))" />
+      <rect x="1.5" y="1.5" width="37" height="37" rx="8.5" fill="none" stroke="#f4b400" strokeOpacity=".55" />
       <path d="M20 8.5c3.6 5.4 3.6 9 0 12.6-3.6-3.6-3.6-7.2 0-12.6z" fill="#f4b400" />
       <path d="M11.5 25.5h17l-1.9 5h-13.2z" fill="#f4b400" />
     </svg>
@@ -82,6 +86,18 @@ function Frame({ children }: { children: ReactNode }) {
   const newEnq = Object.values(db.enquiries).filter((e) => e.status === "new").length;
   const inWizard = loc.pathname.startsWith("/new");
   useEffect(() => setMore(false), [loc.pathname]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        quick.search();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [quick]);
   const toggle = () =>
     setCollapsed((c) => {
       try {
@@ -105,19 +121,28 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <aside className={cx("fixed inset-y-0 left-0 z-20 hidden flex-col border-r border-line bg-surface py-4 transition-[width] duration-200 lg:flex", collapsed ? "w-16 px-2.5" : "w-60 px-3")}>
+      <aside className={cx("fixed inset-y-0 left-0 z-20 hidden flex-col bg-side py-4 text-white transition-[width] duration-200 lg:flex", collapsed ? "w-16 px-2.5" : "w-60 px-3")}>
         <div className={cx("mb-5 flex items-center gap-2.5", collapsed ? "justify-center" : "px-1.5")}>
           <Mark />
           {!collapsed && (
             <div className="min-w-0">
-              <b className="block truncate text-[15px] font-semibold leading-tight tracking-tight">{db.settings.name || "Nandan Events"}</b>
-              <span className="block text-xs text-mute">Business desk</span>
+              <b className="block truncate font-display text-[16px] font-semibold leading-tight">{db.settings.name || "Nandan Events"}</b>
+              <span className="block text-xs text-gold/90">Business desk</span>
             </div>
           )}
         </div>
-        <button type="button" onClick={quick.menu} title="Quick add" className={cx(!canEdit && "!hidden", "mb-4 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-bg transition hover:opacity-90")}>
+        <button type="button" onClick={quick.menu} title="Quick add" className={cx(!canEdit && "!hidden", "mb-2 flex min-h-9 items-center justify-center gap-2 rounded-lg bg-gold text-sm font-semibold text-[#2a1208] transition hover:brightness-105")}>
           <Plus className="h-4 w-4" />
           {!collapsed && "Quick add"}
+        </button>
+        <button type="button" onClick={quick.search} title="Search (Ctrl K)" className={cx("mb-4 flex min-h-9 items-center gap-2 rounded-lg border border-white/15 text-sm text-white/70 transition hover:bg-white/10 hover:text-white", collapsed ? "justify-center" : "px-2.5")}>
+          <Search className="h-4 w-4" />
+          {!collapsed && (
+            <>
+              <span className="flex-1 text-left">Search</span>
+              <kbd className="rounded border border-white/20 px-1 text-[11px] text-white/60">Ctrl K</kbd>
+            </>
+          )}
         </button>
         <nav className="grid grid-cols-1 gap-0.5" aria-label="Main">
           {NAV.map((n) => {
@@ -132,12 +157,13 @@ function Frame({ children }: { children: ReactNode }) {
                 className={cx(
                   "relative flex items-center gap-2.5 rounded-md py-[7px] text-[13.5px] font-medium transition",
                   collapsed ? "justify-center px-0" : "px-2.5",
-                  active ? "bg-raised text-ink" : "text-soft hover:bg-raised/70 hover:text-ink",
+                  active ? "bg-white/[.12] text-white" : "text-white/70 hover:bg-white/[.07] hover:text-white",
                 )}
               >
-                <n.icon className={cx("h-[17px] w-[17px] flex-none", active ? "text-ink" : "text-mute")} />
+                <n.icon className={cx("h-[17px] w-[17px] flex-none", active ? "text-gold" : "text-white/55")} />
+                {active && !collapsed && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-gold" />}
                 {!collapsed && <span className="flex-1 truncate">{n.label}</span>}
-                {count > 0 && (collapsed ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-brand" /> : <span className="rounded bg-brand px-1.5 text-[11px] font-semibold text-white">{count}</span>)}
+                {count > 0 && (collapsed ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-gold" /> : <span className="rounded bg-gold px-1.5 text-[11px] font-semibold text-[#2a1208]">{count}</span>)}
               </NavLink>
             );
           })}
@@ -146,13 +172,13 @@ function Frame({ children }: { children: ReactNode }) {
           {!collapsed && who && (
             <div className="px-2.5 py-2">
               <b className="block truncate text-[13px] font-semibold">{who}</b>
-              <span className="block text-xs text-mute">
+              <span className="block text-xs text-white/60">
                 {ROLE_INFO[role].label}
                 {repo.mode === "live" ? " · live" : " · demo"}
               </span>
             </div>
           )}
-          <button type="button" onClick={toggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cx("flex items-center gap-2.5 rounded-md py-[7px] text-[13px] text-mute hover:bg-raised hover:text-ink", collapsed ? "justify-center" : "px-2.5")}>
+          <button type="button" onClick={toggle} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cx("flex items-center gap-2.5 rounded-md py-[7px] text-[13px] text-white/60 hover:bg-white/10 hover:text-white", collapsed ? "justify-center" : "px-2.5")}>
             {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
             {!collapsed && "Collapse"}
           </button>
@@ -166,7 +192,7 @@ function Frame({ children }: { children: ReactNode }) {
           <MobileTab n={nav("/")} active={inSection(nav("/"), loc.pathname)} />
           <MobileTab n={nav("/events")} active={inSection(nav("/events"), loc.pathname)} />
           <div className="flex justify-center">
-            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid grid-cols-1 h-11 w-11 place-items-center rounded-xl bg-ink text-bg shadow-[0_4px_12px_rgba(0,0,0,.18)]">
+            <button type="button" onClick={quick.menu} aria-label="Quick add" className="grid h-11 w-11 place-items-center rounded-xl bg-brand text-white shadow-[0_4px_12px_rgba(163,24,50,.35)] ring-2 ring-gold/70">
               <Plus className="h-6 w-6" />
             </button>
           </div>
@@ -185,6 +211,9 @@ function Frame({ children }: { children: ReactNode }) {
 
       <Sheet open={more} onClose={() => setMore(false)} title="Menu" sub={who ? `${who} · ${ROLE_INFO[role].label}` : undefined}>
         <div className="grid grid-cols-1 gap-1 pb-2">
+          <button type="button" onClick={() => { setMore(false); quick.search(); }} className="flex items-center gap-3 rounded-lg border border-line px-3 py-3 text-left text-[15px] font-medium hover:bg-raised">
+            <Search className="h-5 w-5 text-mute" /> Search events, clients, vendors
+          </button>
           {NAV.filter((n) => !MOBILE_MAIN.includes(n.to)).map((n) => (
             <NavLink key={n.to} to={n.to} className={cx("flex items-center gap-3 rounded-lg px-3 py-3 text-[15px] font-medium", inSection(n, loc.pathname) ? "bg-raised" : "hover:bg-raised")}>
               <n.icon className="h-5 w-5 text-mute" />
@@ -217,7 +246,7 @@ export function PageHead({ kicker, title, sub, action }: { kicker?: ReactNode; t
     <header className="flex flex-wrap items-end gap-3 px-4 pb-2 pt-6 sm:px-6 lg:pt-8">
       <div className="min-w-0 flex-1">
         {kicker && <p className="text-[13px] font-medium text-mute">{kicker}</p>}
-        <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[26px]">{title}</h1>
+        <h1 className="font-display text-[25px] font-semibold leading-tight tracking-tight sm:text-[28px]">{title}</h1>
         {sub && <p className="mt-1 text-[15px] text-soft">{sub}</p>}
       </div>
       {action && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">{action}</div>}

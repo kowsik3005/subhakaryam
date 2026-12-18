@@ -1,10 +1,11 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, HandCoins, Lightbulb, Receipt, Truck } from "lucide-react";
+import { CalendarRange, Inbox, ListTodo, AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarPlus, ChevronRight, HandCoins, Lightbulb, Receipt, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { activeBookings, list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { businessFinance, financeOf, monthRange, monthly, type EventFinance } from "../../domain/finance";
-import { daysUntil, fmtShort, rupees, today } from "../../domain/format";
+import { addDays, daysUntil, fmtShort, rupees, today } from "../../domain/format";
+import { agenda, type AgendaEntry } from "../../domain/agenda";
 import type { Booking, DB } from "../../domain/types";
 import { transactions } from "../../domain/ledger";
 import { PageHead } from "../../layout/Shell";
@@ -70,6 +71,8 @@ export function Overview() {
         }
       />
 
+      <AtAGlance db={db} canMoney={canMoney} />
+
       {upcoming[0] && <NextEvent b={upcoming[0]} f={fin.get(upcoming[0].id)!} />}
 
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-6">
@@ -100,6 +103,10 @@ export function Overview() {
           <Stat label="Realized profit" value={bf.actualProfit} hint={`From ${bf.realizedEvents} event${bf.realizedEvents === 1 ? "" : "s"} already held, after overhead`} strong />
           <Stat label="Cash in hand from events" value={bf.cashPosition} hint="Received − paid out. Not profit." />
         </StatGroup>
+      </div>
+
+      <div className="px-4 pt-4 sm:px-6">
+        <ThisWeek db={db} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 px-4 pt-4 sm:px-6 lg:grid-cols-[1.35fr_1fr]">
@@ -405,5 +412,88 @@ function Insights({ db, fin }: { db: DB; fin: Map<string, EventFinance> }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The five numbers the owner asks about most, read from the stored records and never written back. */
+function AtAGlance({ db, canMoney }: { db: DB; canMoney: boolean }) {
+  const now = today();
+  const ym = now.slice(0, 7);
+  const weekEnd = addDays(now, 6);
+  const all = useMemo(() => businessFinance(db), [db]);
+  const monthEvents = Object.values(db.bookings).filter((b) => !b.draft && b.status !== "cancelled" && b.date?.startsWith(ym)).length;
+  const openEnq = Object.values(db.enquiries).filter((e) => e.status === "new" || e.status === "contacted").length;
+  const dueTasks = agenda(db, "0000-01-01", weekEnd).filter((x) => x.kind === "task").length;
+  const tiles: { label: string; value: string; hint: string; to: string; tone?: "warn" | "brand" }[] = [
+    { label: "Events this month", value: String(monthEvents), hint: new Date().toLocaleDateString("en-IN", { month: "long" }), to: "/calendar" },
+    ...(canMoney
+      ? [
+          { label: "To collect from clients", value: rupees(all.clientBalance), hint: "All events", to: "/finance?tab=receivables", tone: all.clientBalance > 0 ? ("warn" as const) : undefined },
+          { label: "To pay vendors", value: rupees(all.vendorBalance), hint: "All events", to: "/finance?tab=payables" },
+        ]
+      : []),
+    { label: "Open enquiries", value: String(openEnq), hint: "New or contacted", to: "/clients?tab=enquiries", tone: openEnq > 0 ? ("brand" as const) : undefined },
+    { label: "Tasks due", value: String(dueTasks), hint: "Overdue or this week", to: "/tasks", tone: dueTasks > 0 ? ("warn" as const) : undefined },
+  ];
+  return (
+    <div className={cx("grid grid-cols-2 gap-2 px-4 pt-3 sm:px-6", canMoney ? "lg:grid-cols-5" : "sm:grid-cols-3")}>
+      {tiles.map((t) => (
+        <Link key={t.label} to={t.to} className="group rounded-xl border border-line bg-surface px-3.5 py-3 transition hover:border-brand/40 hover:shadow-sm">
+          <span className="block text-[12.5px] font-medium text-mute">{t.label}</span>
+          <b className={cx("mt-0.5 block text-[20px] font-semibold tabular-nums tracking-tight", t.tone === "warn" ? "text-warn" : t.tone === "brand" ? "text-brand" : "text-ink")}>{t.value}</b>
+          <span className="block text-[12px] text-mute">{t.hint}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+const KIND_DOT: Record<AgendaEntry["kind"], string> = { event: "bg-brand", function: "bg-gold", enquiry: "bg-info", task: "bg-mute" };
+const KIND_ICON = { event: CalendarRange, function: CalendarRange, enquiry: Inbox, task: ListTodo } as const;
+
+/** The next seven days: events, functions, tasks due and enquiry dates, one line each. */
+function ThisWeek({ db }: { db: DB }) {
+  const now = today();
+  const items = useMemo(() => agenda(db, now, addDays(now, 6)), [db, now]);
+  const days = [...new Set(items.map((x) => x.date))];
+  return (
+    <Card title="This week" action={<Link to="/calendar" className="text-[13px] font-medium text-soft hover:text-ink">Calendar</Link>}>
+      {items.length ? (
+        <div className="-mt-1 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {days.map((d) => {
+            const n = daysUntil(d);
+            return (
+              <div key={d}>
+                <p className="mb-1 text-[12.5px] font-semibold uppercase tracking-wide text-mute">
+                  {n === 0 ? "Today" : n === 1 ? "Tomorrow" : new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}
+                </p>
+                <div className="grid gap-1">
+                  {items
+                    .filter((x) => x.date === d)
+                    .map((x, i) => {
+                      const Icon = KIND_ICON[x.kind];
+                      return (
+                        <Link key={i} to={x.to} className="flex items-start gap-2 rounded-md px-1.5 py-1 hover:bg-raised">
+                          <span className={cx("mt-1.5 h-2 w-2 flex-none rounded-full", KIND_DOT[x.kind])} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">
+                              {x.title}
+                              {x.draft && <span className="ml-1 text-xs font-normal text-mute">(draft)</span>}
+                            </span>
+                            {x.sub && <span className="block truncate text-[12.5px] text-soft">{x.sub}</span>}
+                          </span>
+                          <Icon className="mt-1 h-3.5 w-3.5 flex-none text-mute" />
+                        </Link>
+                      );
+                    })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <Empty>Nothing on the calendar for the next seven days.</Empty>
+      )}
+    </Card>
   );
 }
