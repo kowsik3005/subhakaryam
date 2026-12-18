@@ -2,6 +2,45 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { FAQ, FUNCTIONS } from "./src/content/site";
+import { cleanUrl, headTags, robots, sitemap, type SeoInput } from "./src/lib/seo";
+
+/**
+ * Search-engine setup, built from the business details at build time: canonical address, Google
+ * structured data (local business, services, FAQ), sitemap.xml and robots.txt. The site address
+ * comes from VITE_SITE_URL, or from Vercel's production domain when that is not set.
+ */
+function seo(): Plugin {
+  const input = (): SeoInput => {
+    const e = process.env;
+    const insta = (e.VITE_INSTAGRAM || "").trim().replace(/^@/, "");
+    return {
+      siteUrl: cleanUrl(e.VITE_SITE_URL || e.VERCEL_PROJECT_PRODUCTION_URL || ""),
+      name: e.VITE_BUSINESS_NAME || "Nandan Events",
+      description: "Weddings, engagements, birthdays, housewarmings and every family function in Kavali and around Nellore, planned by one trusted team.",
+      phone: e.VITE_PHONE_DISPLAY || "",
+      instagramUrl: insta ? `https://www.instagram.com/${encodeURIComponent(insta)}/` : "",
+      town: "Kavali",
+      region: "SPSR Nellore district",
+      postalCode: "524201",
+      services: FUNCTIONS,
+      faq: FAQ,
+      built: new Date().toISOString().slice(0, 10),
+    };
+  };
+  return {
+    name: "nandan-seo",
+    transformIndexHtml(html) {
+      return html.replace("<!--seo-->", headTags(input()));
+    },
+    generateBundle() {
+      const i = input();
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robots(i) });
+      const map = sitemap(i);
+      if (map) this.emitFile({ type: "asset", fileName: "sitemap.xml", source: map });
+    },
+  };
+}
 
 /**
  * Serves the Vercel functions in /api during `npm run dev`, so the whole site (UI and Node API)
@@ -58,7 +97,7 @@ function vercelApiDev(): Plugin {
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
   return {
-    plugins: [react(), vercelApiDev()],
+    plugins: [react(), vercelApiDev(), seo()],
     build: { target: "es2020", sourcemap: false },
     test: { environment: "node", include: ["src/**/*.test.ts", "api/**/*.test.ts"] },
   } as never;

@@ -1,5 +1,6 @@
 /** Site copy and business details. Contact details come from env so they can change without a code edit. */
-const env = import.meta.env;
+/** Empty when this file is read at build time by vite.config.ts, where import.meta.env does not exist. */
+const env: Record<string, string | undefined> = (import.meta as { env?: Record<string, string | undefined> }).env || {};
 
 export const BUSINESS = {
   name: (env.VITE_BUSINESS_NAME as string) || "Nandan Events",
