@@ -1,6 +1,6 @@
 import { EnquiryForm } from "../components/EnquiryForm";
-import { Faq, Functions, Hero, HowItWorks, Packages, VenueHelp, WhyUs } from "../components/Sections";
-import { Footer, Nav } from "../components/SiteChrome";
+import { About, Faq, Functions, Gallery, Hero, HowItWorks, Packages, Stories, VenueHelp, WhyUs } from "../components/Sections";
+import { Footer, Nav, WhatsAppButton } from "../components/SiteChrome";
 
 export default function Home() {
   return (
@@ -14,12 +14,16 @@ export default function Home() {
         <Functions />
         <HowItWorks />
         <Packages />
+        <Gallery />
         <VenueHelp />
+        <About />
         <WhyUs />
+        <Stories />
         <EnquiryForm />
         <Faq />
       </main>
       <Footer />
+      <WhatsAppButton />
     </>
   );
 }

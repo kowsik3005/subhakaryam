@@ -1,16 +1,17 @@
-import { Menu, X } from "lucide-react";
+import { Instagram, Menu, MessageCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { BUSINESS } from "../content/site";
+import { BUSINESS, GALLERY, instagramUrl } from "../content/site";
 import { Logo } from "./FunctionIcon";
 
-const LINKS = [
+const LINKS: (readonly [string, string])[] = [
   ["#functions", "Functions"],
   ["#how", "How we work"],
   ["#packages", "Packages"],
+  ...(GALLERY.length ? ([["#work", "Our work"]] as const) : []),
   ["#venue", "Venues"],
-  ["#why", "Why us"],
+  ["#about", "About"],
   ["#faq", "FAQ"],
-] as const;
+];
 
 export function Nav() {
   const [open, setOpen] = useState(false);
@@ -89,6 +90,11 @@ export function Footer() {
             <br />
             {BUSINESS.hours}
           </p>
+          {BUSINESS.instagram && (
+            <a href={instagramUrl()} target="_blank" rel="noopener" className="mt-3 inline-flex items-center gap-2 opacity-80 underline-offset-4 hover:underline hover:opacity-100">
+              <Instagram className="h-4 w-4" /> @{BUSINESS.instagram}
+            </a>
+          )}
         </div>
       </div>
       <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-sm opacity-70">
@@ -100,5 +106,22 @@ export function Footer() {
         )}
       </div>
     </footer>
+  );
+}
+
+/** Always-visible WhatsApp button, so a visitor can message us from anywhere on the page. */
+export function WhatsAppButton() {
+  const text = encodeURIComponent(`Namaskaram, I would like to know more about ${BUSINESS.name}.`);
+  return (
+    <a
+      href={`https://wa.me/${BUSINESS.whatsapp}?text=${text}`}
+      target="_blank"
+      rel="noopener"
+      aria-label="Message us on WhatsApp"
+      className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#1f8f4e] px-5 py-3.5 font-bold text-white shadow-lift transition hover:-translate-y-0.5 hover:bg-[#17743f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <MessageCircle className="h-5 w-5" />
+      <span className="hidden sm:inline">WhatsApp us</span>
+    </a>
   );
 }

@@ -1,6 +1,6 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Instagram, Quote } from "lucide-react";
 import { useState } from "react";
-import { FAQ, FUNCTIONS, PACKAGES, STEPS, VENUE_POINTS, WHY } from "../content/site";
+import { ABOUT, BUSINESS, FAQ, FUNCTIONS, GALLERY, PACKAGES, STEPS, STORIES, VENUE_POINTS, WHY, instagramUrl } from "../content/site";
 import { FunctionIcon } from "./FunctionIcon";
 import { MandapamScene } from "./MandapamScene";
 import { Reveal } from "./Reveal";
@@ -223,6 +223,90 @@ export function Faq() {
             );
           })}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Photos of our functions. Hidden until GALLERY has a photo. */
+export function Gallery() {
+  if (GALLERY.length === 0) return null;
+  return (
+    <section id="work" className="band">
+      <div className="wrap">
+        <SectionHead kicker="Our work" title="Functions we have planned" lead="Real functions we arranged for families in and around Kavali." />
+        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          {GALLERY.map((g, i) => (
+            <Reveal key={g.src} delay={(i % 6) * 60}>
+              <figure className="group overflow-hidden rounded-3xl bg-tint">
+                <img src={g.src} alt={g.alt} loading="lazy" decoding="async" className="aspect-[4/5] w-full object-cover transition duration-500 group-hover:scale-105" />
+                {g.caption && <figcaption className="px-4 py-3 text-sm font-semibold text-soft">{g.caption}</figcaption>}
+              </figure>
+            </Reveal>
+          ))}
+        </div>
+        {BUSINESS.instagram && (
+          <Reveal delay={200}>
+            <a href={instagramUrl()} target="_blank" rel="noopener" className="btn-ghost mt-10">
+              <Instagram className="h-4 w-4" /> More on Instagram
+            </a>
+          </Reveal>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** What families said. Hidden until STORIES has one. */
+export function Stories() {
+  if (STORIES.length === 0) return null;
+  return (
+    <section id="stories" className="band bg-tint">
+      <div className="wrap">
+        <SectionHead kicker="Families we planned for" title="In their words" />
+        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {STORIES.map((t, i) => (
+            <Reveal key={t.name + i} delay={i * 80} className="h-full">
+              <figure className="card flex h-full flex-col gap-4 p-7">
+                <Quote className="h-7 w-7 text-accent" />
+                <blockquote className="flex-1 text-[17px] leading-relaxed">{t.quote}</blockquote>
+                <figcaption className="text-sm font-semibold text-soft">
+                  {t.name} · {t.fn}
+                </figcaption>
+              </figure>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function About() {
+  return (
+    <section id="about" className="band">
+      <div className="wrap grid items-center gap-10 lg:grid-cols-2">
+        <Reveal>
+          <p className="kicker">About us</p>
+          <h2 className="h2">{ABOUT.title}</h2>
+        </Reveal>
+        <Reveal delay={100}>
+          {ABOUT.paras.map((p) => (
+            <p key={p.slice(0, 24)} className="lead mb-4">
+              {p}
+            </p>
+          ))}
+          <ul className="mt-6 grid gap-3">
+            {ABOUT.points.map((t) => (
+              <li key={t} className="flex items-center gap-3 font-semibold">
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-kumkum text-white">
+                  <Check className="h-3.5 w-3.5" strokeWidth={4} />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

@@ -11,7 +11,36 @@ export const BUSINESS = {
   address: ["Kavali, SPSR Nellore district", "Andhra Pradesh 524201"],
   hours: "9 am to 9 pm, every day",
   deskUrl: (env.VITE_DESK_URL as string) || "",
+  /** Instagram handle without the @. Empty hides every Instagram link. */
+  instagram: ((env.VITE_INSTAGRAM as string) || "").trim().replace(/^@/, ""),
 };
+
+export const instagramUrl = (handle = BUSINESS.instagram) => (handle ? `https://www.instagram.com/${encodeURIComponent(handle)}/` : "");
+
+/** Who we are, shown in the About section. Edit freely. */
+export const ABOUT = {
+  title: "A local team that stays with you on the day",
+  paras: [
+    "Nandan Events is a family function planning team from Kavali. We started because families here were running between hall managers, decorators, photographers and caterers, with no one person responsible for the whole day.",
+    "Now one team does that work for you. We check halls and vendors, put every service and amount in writing, and one of us stays from setup until the last guest leaves.",
+  ],
+  points: ["Based in Kavali", "Written quote before any advance", "Checked local vendors, with backups"],
+};
+
+/** Where a visitor heard about us. Stored with each enquiry so we can see which marketing works. */
+export const SOURCES = ["Instagram", "WhatsApp", "Friend or family", "Google", "Saw one of our functions", "Other"] as const;
+
+/**
+ * Photos of our functions. Put each file in public/gallery/ and list it here, best first.
+ * The section stays hidden until there is at least one photo.
+ */
+export const GALLERY: { src: string; alt: string; caption?: string }[] = [];
+
+/**
+ * What families said about us, in their words and with their permission.
+ * The section stays hidden until there is at least one.
+ */
+export const STORIES: { quote: string; name: string; fn: string }[] = [];
 
 export type IconKey = "ring" | "heart" | "cake" | "bloom" | "cradle" | "house" | "lamp";
 
