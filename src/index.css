@@ -3,59 +3,135 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * ============================== BRAND ==============================
+   * Colours and fonts from the Nandan Events logo: cream, gold and bronze.
+   * Each colour is "red green blue" (0-255). Change a line here and the whole
+   * site follows. Fonts are loaded in index.html.
+   */
   :root {
-    --bg: 255 251 245;
-    --surface: 255 255 255;
-    --ink: 43 20 16;
-    --soft: 110 82 73;
-    --line: 240 226 214;
-    --tint: 255 246 223;
-    --accent: 179 18 46;
+    --cream: 253 246 227;      /* logo background */
+    --gold: 201 151 63;        /* main gold */
+    --gold-light: 236 200 120; /* highlights */
+    --gold-deep: 144 84 0;     /* deep gold, buttons and links */
+    --bronze: 96 48 0;         /* darkest bronze */
+    --night: 20 13 8;          /* dark sections */
+    --night-2: 36 24 14;
+
+    --font-display: "Cormorant Garamond", Georgia, serif;
+    --font-caps: "Cinzel", "Cormorant Garamond", Georgia, serif;
+    --font-body: "Manrope", system-ui, sans-serif;
+
+    /* Page colours built from the brand colours above. */
+    --bg: var(--cream);
+    --surface: 255 252 244;
+    --ink: 40 26 12;
+    --soft: 112 88 60;
+    --line: 233 218 186;
+    --tint: 248 237 208;
+    --accent: var(--gold-deep);
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: 22 10 10;
-      --surface: 35 18 17;
-      --ink: 251 238 228;
-      --soft: 212 184 170;
-      --line: 61 34 32;
-      --tint: 44 20 18;
-      --accent: 240 107 128;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: 22 10 10;
-    --surface: 35 18 17;
-    --ink: 251 238 228;
-    --soft: 212 184 170;
-    --line: 61 34 32;
-    --tint: 44 20 18;
-    --accent: 240 107 128;
-    color-scheme: dark;
-  }
-  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  /* ================================================================== */
+
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-tap-highlight-color: transparent; }
   body { @apply bg-bg text-ink font-sans antialiased; overflow-x: clip; }
   h1, h2, h3 { text-wrap: balance; }
-  :focus-visible { outline: 3px solid #4f9a3a; outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: rgb(var(--gold-light) / .55); color: rgb(var(--night)); }
+  :focus-visible { outline: 2px solid rgb(var(--gold)); outline-offset: 3px; border-radius: 6px; }
+  img { -webkit-user-drag: none; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
     html { scroll-behavior: auto; }
   }
 }
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
-  .band { @apply py-16 sm:py-24; }
-  .kicker { @apply mb-3 inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.14em] text-accent; }
-  .h2 { @apply font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl; }
-  .lead { @apply text-lg leading-relaxed text-soft sm:text-xl; }
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold transition duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60; }
-  .btn-primary { @apply btn bg-kumkum text-white shadow-[0_10px_24px_-8px_rgba(179,18,46,.6)] hover:bg-kumkum-600; }
-  .btn-ghost { @apply btn border-2 border-current bg-transparent; }
+  .wrap { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .band { @apply py-20 sm:py-28; }
+  .kicker { @apply mb-4 inline-flex items-center gap-3 font-caps text-xs font-semibold uppercase tracking-[0.32em] text-gold-deep; }
+  .kicker::before { content: ""; @apply h-px w-10 bg-gradient-to-r from-transparent to-gold; }
+  .h2 { @apply font-display text-[40px] font-semibold leading-[1.02] tracking-tight sm:text-6xl; }
+  .lead { @apply text-[17px] leading-relaxed text-soft sm:text-lg; }
+
+  /* Gold foil text that slowly shimmers. */
+  .text-foil {
+    background: linear-gradient(100deg, #8a5a12 0%, #c9973f 18%, #f6dc98 32%, #fff4d2 40%, #d9a94e 52%, #9a6516 68%, #e7bf6a 84%, #8a5a12 100%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    @apply animate-shimmer;
+  }
+
+  .btn { @apply relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-full px-7 text-[15px] font-bold tracking-wide transition duration-300 ease-silk hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98] disabled:pointer-events-none disabled:opacity-60; }
+  .btn-gold, .btn-primary {
+    @apply btn text-night shadow-glow;
+    background: linear-gradient(120deg, #b8862f, #f1d48a 38%, #d4a24c 62%, #a8741f);
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+  }
+  .btn-gold:hover, .btn-primary:hover { background-position: 100% 50%; }
+  /* A sweep of light across gold buttons on hover. */
+  .btn-gold::after, .btn-primary::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.65) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform .8s cubic-bezier(.16,1,.3,1);
+  }
+  .btn-gold:hover::after, .btn-primary:hover::after { transform: translateX(120%); }
+  .btn-line { @apply btn border border-current bg-transparent hover:bg-gold/10; }
+  .btn-ghost { @apply btn border border-current bg-transparent hover:bg-gold/10; }
+  .btn-dark { @apply btn bg-night text-cream hover:bg-night-2; }
   .btn-sm { @apply min-h-10 px-5 text-sm; }
-  .card { @apply rounded-3xl border border-line bg-surface; }
-  .field { @apply grid gap-1.5 text-sm font-semibold text-soft; }
-  .input { @apply min-h-12 w-full rounded-xl border-[1.5px] border-line bg-bg px-4 text-base font-normal text-ink transition placeholder:text-soft/60 focus:border-accent focus:outline-none; }
+
+  .card { @apply rounded-[28px] border border-line bg-surface; }
+  .field { @apply grid gap-1.5 text-[13px] font-bold uppercase tracking-wider text-soft; }
+  .input { @apply min-h-12 w-full rounded-2xl border border-line bg-bg px-4 text-base font-normal normal-case tracking-normal text-ink transition duration-300 placeholder:text-soft/50 focus:border-gold focus:bg-surface focus:outline-none focus:ring-4 focus:ring-gold/15; }
+
+  /* Thin gold hairline that fades out at both ends. */
+  .hairline { @apply h-px w-full bg-gradient-to-r from-transparent via-gold/60 to-transparent; }
 }
+
+@layer utilities {
+  /* Scroll reveal. JS adds .is-in when the element enters the screen. */
+  .reveal { transition: opacity 1s cubic-bezier(.16,1,.3,1), transform 1.1s cubic-bezier(.16,1,.3,1), filter 1s ease, clip-path 1.3s cubic-bezier(.16,1,.3,1); will-change: opacity, transform; }
+  .reveal[data-fx="up"]:not(.is-in) { opacity: 0; transform: translateY(42px); }
+  .reveal[data-fx="left"]:not(.is-in) { opacity: 0; transform: translateX(-56px); }
+  .reveal[data-fx="right"]:not(.is-in) { opacity: 0; transform: translateX(56px); }
+  .reveal[data-fx="zoom"]:not(.is-in) { opacity: 0; transform: scale(.9); }
+  .reveal[data-fx="blur"]:not(.is-in) { opacity: 0; filter: blur(14px); transform: translateY(16px); }
+  .reveal[data-fx="clip"]:not(.is-in) { clip-path: inset(100% 0 0 0 round 28px); transform: scale(1.04); }
+  .reveal[data-fx="clip"].is-in { clip-path: inset(0 0 0 0 round 28px); }
+
+  /* Headline words rising one after another. */
+  .word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+  .word > span { display: inline-block; animation: rise 1.1s cubic-bezier(.16,1,.3,1) both; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  .grain::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Featured package: a gold border that keeps travelling around the card. */
+@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.ring-travel { position: relative; isolation: isolate; }
+.ring-travel::before {
+  content: ""; position: absolute; inset: -1.5px; border-radius: inherit; z-index: -1;
+  background: conic-gradient(from var(--angle), rgb(var(--gold-deep)), #f6dc98, rgb(var(--gold)), rgb(var(--bronze)), #f6dc98, rgb(var(--gold-deep)));
+  animation: travel 6s linear infinite;
+}
+@keyframes travel { to { --angle: 360deg; } }
+
+/* Card spotlight that follows the pointer (set by useSpotlight). */
+.spot { position: relative; isolation: isolate; }
+.spot::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s ease; z-index: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--gold-light) / .22), transparent 45%);
+}
+.spot:hover::after { opacity: 1; }

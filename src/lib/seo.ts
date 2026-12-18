@@ -40,10 +40,11 @@ export function structuredData(i: SeoInput) {
     name: i.name,
     description: i.description,
     url,
-    logo: url ? `${url}/favicon.svg` : undefined,
+    logo: url ? `${url}/icon-512.png` : undefined,
     image: url ? `${url}/og.png` : undefined,
     telephone: realPhone(i.phone) || undefined,
     sameAs: i.instagramUrl ? [i.instagramUrl] : undefined,
+    slogan: "Your Celebration, Our Responsibility.",
     priceRange: "₹₹",
     areaServed: [
       { "@type": "City", name: i.town },

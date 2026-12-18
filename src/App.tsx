@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import Home from "./pages/Home";
 
 const Track = lazy(() => import("./pages/Track"));
@@ -13,15 +13,19 @@ function LegacyTrack() {
 }
 
 export default function App() {
+  const location = useLocation();
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
-      <Routes>
+    <Suspense fallback={<div className="min-h-screen bg-night" />}>
+      {/* Each page fades in when you move between pages. */}
+      <div key={location.pathname} className="animate-page">
+      <Routes location={location}>
         <Route path="/" element={<Home />} />
         <Route path="/track/:token" element={<Track />} />
         <Route path="/t" element={<LegacyTrack />} />
         <Route path="/t/" element={<LegacyTrack />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </div>
     </Suspense>
   );
 }
