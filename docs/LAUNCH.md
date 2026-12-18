@@ -30,3 +30,16 @@
 - **Weekly (30 min):** enquiries won/lost, payments due, vendor dues, next 3 events' checklists.
 - **Growth:** collect 3 testimonials, build 2 to 3 vendors per category, partner with halls, photographers and florists for referrals, then add paid Instagram ads before wedding season.
 - **Business basics:** separate business bank account, written agreement for every booking, GST/registration as advised by your accountant.
+
+## Filling in the website (config.js)
+Everything below is in `config.js`, under `business`. Each section stays hidden until you fill it in.
+- **city / areas:** your home city and the places you cover. Shown at the top of the site and given to Google.
+- **instagram:** your handle without @. Adds the Instagram link in the contact area, footer and gallery.
+- **packages:** set `from` to a starting price in rupees for each package. With 0 the site shows "Custom quote".
+- **gallery:** put your own event photos in `assets/gallery/` (JPG, about 1200 px wide) and list them with a short caption.
+- **testimonials:** a line or two from happy families, only with their permission.
+
+## Using the desk day to day
+- **Enquiries:** every website enquiry lands under New. Add phone, Instagram and walk-in enquiries with "Add enquiry". Move each one along: Contacted, Quote sent, Booked or Lost, and set the next follow-up date. Today shows who to follow up.
+- **Calendar:** events, hall holds, enquiry dates and follow-ups by month. Tap a free date to start a booking on it.
+- **Money > Profit per event:** billed amount, vendor costs and other costs for each event. Record transport, staff food and similar costs with "Other cost" on the event page.

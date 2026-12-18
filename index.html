@@ -65,6 +65,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:none}te
 details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointer;font:700 22px "Cormorant Garamond",serif;color:var(--brown);list-style:none;display:flex;justify-content:space-between;gap:12px}summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--gold);font-size:26px;line-height:1}details[open] summary::after{content:"–"}details p{color:var(--soft);margin:8px 0 0}
 footer{background:var(--brown);color:#f3e4b8;padding:48px 0 28px;text-align:center}footer a{color:#f3e4b8}footer .brand{justify-content:center;color:#f3e4b8;margin:0 0 6px}
 footer small{display:block;margin-top:22px;opacity:.7}
+.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:34px;align-items:stretch}
+.pkc{background:var(--card);border:1px solid var(--line);padding:28px;display:flex;flex-direction:column;gap:8px;position:relative}
+.pkc.pop{border:2px solid var(--gold);box-shadow:var(--sh)}.pkc .tag{position:absolute;top:-13px;left:24px;background:var(--gold);color:#fff;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:3px 12px}
+.pkc h3{font-variant:small-caps;font-size:28px}.pkc .for{color:var(--soft);font-size:15.5px;margin:0}
+.pkc .price{font:600 30px "Cormorant Garamond",serif;color:var(--gold);margin:6px 0}.pkc .price small{display:block;font:500 13px Mukta,sans-serif;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+.pkc ul{list-style:none;margin:0 0 14px;padding:0;font-size:15.5px;color:var(--ink);flex:1}.pkc li{padding:4px 0 4px 18px;position:relative}.pkc li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+.pknote{color:var(--soft);font-size:15px;margin-top:18px;text-align:center}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px;margin-top:30px}
+.gal figure{margin:0;background:var(--card);border:1px solid var(--line)}.gal img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.gal figcaption{padding:8px 12px;font-size:14px;color:var(--soft)}
+.tst{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:30px}
+.tst blockquote{margin:0;background:var(--card);border:1px solid var(--line);padding:26px;font:italic 500 21px/1.45 "Cormorant Garamond",serif;color:var(--brown)}
+.tst blockquote::before{content:"\201C";display:block;font-size:54px;line-height:.6;color:var(--gold2)}
+.tst cite{display:block;margin-top:14px;font:600 15px Mukta,sans-serif;color:var(--soft);font-style:normal}
 .wafab{position:fixed;right:16px;bottom:16px;z-index:30;background:#1f8f4a;color:#fff;border-radius:99px;padding:12px 20px;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 @media(max-width:860px){nav{display:none}.pillars,.steps{grid-template-columns:1fr 1fr}.req{grid-template-columns:1fr}}
 @media(max-width:560px){.pillars,.steps,form{grid-template-columns:1fr}.sc ul{columns:1}header .btn{display:none}}
@@ -74,14 +87,14 @@ footer small{display:block;margin-top:22px;opacity:.7}
 <body>
 <header><div class="wrap">
  <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="44" height="44">NANDAN</a>
- <nav aria-label="Main"><a href="#how">How we work</a><a href="#services">Services</a><a href="#why">Why Nandan</a><a href="#faq">FAQ</a></nav>
+ <nav aria-label="Main"><a href="#how">How we work</a><a href="#services">Services</a><a href="#packages">Packages</a><a href="#why">Why Nandan</a><a href="#faq">FAQ</a></nav>
  <a class="btn sm" href="#contact">Plan my event</a>
 </div></header>
 
 <section class="hero" id="top"><div class="wrap">
  <img src="assets/logo.png" alt="Nandan Events logo" width="340" height="340">
  <h1>Your Celebration, Our Responsibility.</h1>
- <p class="lead">Weddings, engagements and family functions, planned end to end with one trusted team. Venue, decoration, food, photography, makeup and rituals, arranged by us and managed on the day.</p>
+ <p class="lead">Weddings, engagements and family functions<span id="hcity"></span>, planned end to end with one trusted team. Venue, decoration, food, photography, makeup and rituals, arranged by us and managed on the day.</p>
  <div class="btns"><a class="btn" href="#contact">Get a free planning call</a><a class="btn line" href="#services">See our services</a></div>
  <div class="pillars">
   <div class="pillar"><h3>One written quote</h3><p>Every service and amount listed before you pay any advance.</p></div>
@@ -105,17 +118,34 @@ footer small{display:block;margin-top:22px;opacity:.7}
  <div class="svc" id="svc"></div>
 </div></section>
 
-<section class="band" id="functions"><div class="wrap">
+<section class="band" id="packages"><div class="wrap">
+ <div class="eyebrow" style="text-align:center">Packages</div><h2 style="text-align:center">Start with a package, shape it your way</h2>
+ <div class="pk" id="pk"></div>
+ <p class="pknote">Every package can be changed. You get one written quote with each service and amount before you pay any advance.</p>
+</div></section>
+
+<section class="band alt" id="gallery" hidden><div class="wrap">
+ <div class="eyebrow">Our work</div><h2>Celebrations we have looked after</h2>
+ <div class="gal" id="gal"></div>
+ <p style="margin-top:18px" id="galig"></p>
+</div></section>
+
+<section class="band" id="stories" hidden><div class="wrap">
+ <div class="eyebrow">Families say</div><h2>In their words</h2>
+ <div class="tst" id="tst"></div>
+</div></section>
+
+<section class="band alt" id="functions"><div class="wrap">
  <div class="eyebrow">Functions we plan</div><h2>Every occasion, big or small</h2>
  <div class="funcs" id="funcs"></div>
 </div></section>
 
-<section class="band alt" id="why"><div class="wrap">
+<section class="band" id="why"><div class="wrap">
  <div class="eyebrow">The Nandan difference</div><h2>Why families trust us with their biggest days</h2>
  <div class="why" id="whyg"></div>
 </div></section>
 
-<section class="band" id="contact"><div class="wrap req">
+<section class="band alt" id="contact"><div class="wrap req">
  <div>
   <div class="eyebrow">Plan your celebration</div><h2>Let us make it unforgettable</h2>
   <p class="lead" style="margin-top:12px">Tell us about your function. We reply within 2 hours, and your first planning call is free. We plan celebrations wherever you are.</p>
@@ -129,13 +159,15 @@ footer small{display:block;margin-top:22px;opacity:.7}
   <label>Date (if fixed)<input id="rDate" type="date"></label>
   <label>Guests (approx.)<input id="rGuests" type="number" min="1" max="99999"></label>
   <label>Place / city<input id="rPlace" maxlength="80"></label>
+  <label>Package<select id="rPack"><option value="">Not sure yet</option></select></label>
+  <label>How did you find us?<select id="rHeard"><option value="">Choose</option><option>Instagram</option><option>Friend or family</option><option>Google</option><option>WhatsApp</option><option>Attended our event</option><option>Other</option></select></label>
   <label class="full">What do you need?<textarea id="rNeeds" maxlength="600" placeholder="Hall, decoration, catering, photography..."></textarea></label>
   <button class="btn full" type="submit" id="go">Send my enquiry</button>
   <div id="ok" role="status"></div>
  </form>
 </div></section>
 
-<section class="band alt" id="faq"><div class="wrap" style="max-width:820px">
+<section class="band" id="faq"><div class="wrap" style="max-width:820px">
  <div class="eyebrow">Questions</div><h2 style="margin-bottom:18px">Families often ask</h2>
  <details open><summary>Do you own the halls and equipment?</summary><p>No. We work with checked local halls and vendors and manage them for you. You deal only with us, and one agreement covers everything.</p></details>
  <details><summary>How do payments work?</summary><p>An advance at booking and the rest in parts before the function. Every payment gets a receipt, and the schedule is written in your agreement.</p></details>
@@ -176,6 +208,23 @@ $("#funcs").innerHTML=FUNCS.map(f=>`<span>${f}</span>`).join("");
 $("#rEvent").innerHTML=FUNCS.map(f=>`<option>${f}</option>`).join("")+"<option>Other</option>";
 const WHY=[["End-to-end planning","Budget, vendors, timings and a coordinator, handled by one team."],["Live tracking link","Follow your event on your phone: team, payments and checklist, updated live."],["Muhurtham dates first","We track auspicious dates and secure halls and vendors months ahead."],["Family abroad included","Video updates, live streaming and online payments for relatives far away."],["No-surprise billing","The final bill matches your agreement. Changes only with your approval."],["Eco-friendly options","Plastic-free decoration, and leftover food shared with those in need."],["Backup for every vendor","If anyone fails on the day, our backup steps in at no extra cost to you."]];
 $("#whyg").innerHTML=WHY.map(([t,d],i)=>`<div><i><b>${i+1}</b></i><section><h3>${t}</h3><p>${d}</p></section></div>`).join("");
+// city, packages, gallery, testimonials
+const CITY=B.city||"";if(CITY)$("#hcity").textContent=" in "+CITY+(B.areas?" and "+B.areas:"");
+const PK=B.packages||[];
+if(PK.length){$("#pk").innerHTML=PK.map((p,i)=>`<article class="pkc${p.popular?" pop":""}">${p.popular?'<span class="tag">Most chosen</span>':""}<h3>${esc(p.name)}</h3><p class="for">${esc(p.for||"")}</p><div class="price">${+p.from?"₹"+Number(p.from).toLocaleString("en-IN")+"<small>starting from</small>":"Custom quote<small>priced for your guest count</small>"}</div><ul>${(p.includes||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><a class="btn${p.popular?"":" line"}" href="#contact" data-pk="${i}">Choose ${esc(p.name)}</a></article>`).join("");
+ $("#rPack").innerHTML+=PK.map(p=>`<option>${esc(p.name)}</option>`).join("");
+ document.querySelectorAll("[data-pk]").forEach(a=>a.addEventListener("click",()=>{$("#rPack").value=PK[+a.dataset.pk].name}))}
+else $("#packages").hidden=true;
+const GAL=(B.gallery||[]).filter(g=>g&&g.src);
+if(GAL.length){$("#gallery").hidden=false;$("#gal").innerHTML=GAL.map(g=>`<figure><img src="${esc(g.src)}" alt="${esc(g.caption||"Nandan Events celebration")}" loading="lazy">${g.caption?`<figcaption>${esc(g.caption)}</figcaption>`:""}</figure>`).join("");
+ if(B.instagram)$("#galig").innerHTML=`More on <a href="https://instagram.com/${esc(B.instagram)}" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">Instagram @${esc(B.instagram)}</a>`}
+const TST=(B.testimonials||[]).filter(t=>t&&t.text);
+if(TST.length){$("#stories").hidden=false;$("#tst").innerHTML=TST.map(t=>`<blockquote>${esc(t.text)}<cite>${esc(t.name||"")}${t.event?" · "+esc(t.event):""}</cite></blockquote>`).join("")}
+// tell Google who we are
+{const ld={"@context":"https://schema.org","@type":"LocalBusiness","name":B.name||"Nandan Events","description":"Wedding and family function planners","url":location.origin+"/","image":location.origin+"/assets/logo.png","email":B.email||undefined,"telephone":B.people&&B.people[0]?"+"+B.people[0].tel:undefined,"priceRange":"₹₹"};
+ if(CITY){ld.address={"@type":"PostalAddress","addressLocality":CITY,"addressCountry":"IN"};ld.areaServed=[CITY,...String(B.areas||"").split(/,| and /).map(x=>x.trim()).filter(Boolean)]}
+ if(B.instagram)ld.sameAs=["https://instagram.com/"+B.instagram];
+ const sc=document.createElement("script");sc.type="application/ld+json";sc.textContent=JSON.stringify(ld);document.head.appendChild(sc)}
 // contacts
 const WA=B.whatsapp||"";
 $("#people").innerHTML=(B.people||[]).map(p=>`<div class="person"><b>${esc(p.name)}</b><br><a href="tel:+${esc(p.tel)}">${esc(p.phone)}</a><small style="color:var(--soft)">Call · WhatsApp</small></div>`).join("");
@@ -187,8 +236,8 @@ $("#fab").href="https://wa.me/"+WA+"?text="+encodeURIComponent("Namaskaram, I wo
 const live=!!(C.supabaseUrl&&C.supabaseAnonKey&&window.supabase);
 const client=live?window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey):null;
 $("#f").addEventListener("submit",async e=>{e.preventDefault();const v=id=>$("#"+id).value.trim();
- const q={name:v("rName"),phone:v("rPhone"),type:v("rEvent"),date:v("rDate"),guests:v("rGuests"),place:v("rPlace"),needs:v("rNeeds")};
- const msg=`Namaskaram, I would like to plan a function with Nandan Events.\n\nName: ${q.name}\nPhone: ${q.phone}\nFunction: ${q.type}\nDate: ${q.date||"not fixed"}\nGuests: ${q.guests||"-"}\nPlace: ${q.place||"-"}\nNeeds: ${q.needs||"-"}`;
+ const q={name:v("rName"),phone:v("rPhone"),type:v("rEvent"),date:v("rDate"),guests:v("rGuests"),place:v("rPlace"),needs:v("rNeeds"),pack:v("rPack"),heard:v("rHeard")};
+ const msg=`Namaskaram, I would like to plan a function with Nandan Events.\n\nName: ${q.name}\nPhone: ${q.phone}\nFunction: ${q.type}\nDate: ${q.date||"not fixed"}\nGuests: ${q.guests||"-"}\nPlace: ${q.place||"-"}\nPackage: ${q.pack||"not sure"}\nNeeds: ${q.needs||"-"}`;
  const go=$("#go");go.disabled=true;let saved=false;
  if(client){try{const{error}=await client.rpc("submit_enquiry",{p:q});saved=!error}catch(_){}}
  const wa="https://wa.me/"+WA+"?text="+encodeURIComponent(msg);
