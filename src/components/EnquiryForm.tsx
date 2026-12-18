@@ -1,6 +1,6 @@
-import { CheckCircle2, Copy, MapPin, MessageCircle } from "lucide-react";
+import { CheckCircle2, Copy, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { BUSINESS, FUNCTIONS, HALL_CHOICES } from "../content/site";
+import { BUSINESS, FUNCTIONS, HALL_CHOICES, PACKAGES, SOURCES, instagramUrl } from "../content/site";
 import { enquiryMessage, enquirySchema, type Enquiry } from "../lib/enquiry";
 import { Reveal } from "./Reveal";
 
@@ -69,6 +69,20 @@ export function EnquiryForm() {
                 </span>
               </div>
             </div>
+            {BUSINESS.instagram && (
+              <div className="flex gap-4">
+                <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-tint text-accent">
+                  <Instagram className="h-5 w-5" />
+                </span>
+                <div>
+                  <b>See our work</b>
+                  <br />
+                  <a className="text-soft hover:underline" href={instagramUrl()} target="_blank" rel="noopener">
+                    @{BUSINESS.instagram} on Instagram
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
         </Reveal>
 
@@ -146,6 +160,24 @@ export function EnquiryForm() {
                 <select className="input" name="hall" defaultValue={HALL_CHOICES[0]}>
                   {HALL_CHOICES.map((h) => (
                     <option key={h}>{h}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Package
+                <select className="input" name="pack" defaultValue="">
+                  <option value="">Not sure yet</option>
+                  {PACKAGES.map((p) => (
+                    <option key={p.name}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                How did you hear about us?
+                <select className="input" name="heard" defaultValue="">
+                  <option value="">Choose one</option>
+                  {SOURCES.map((s) => (
+                    <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>

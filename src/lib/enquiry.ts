@@ -17,6 +17,10 @@ export const enquirySchema = z.object({
   area: z.string().trim().max(80).default(""),
   hall: z.enum(["Yes, please find a hall", "No, we have our own place", "Not sure yet"]).default("Not sure yet"),
   needs: z.string().trim().max(2000).default(""),
+  /** Which package they are interested in, if any. */
+  pack: z.string().trim().max(40).default(""),
+  /** Where they heard about us (Instagram, a friend…), so we can see which marketing works. */
+  heard: z.string().trim().max(40).default(""),
   /** Honeypot. Real people never fill it. */
   website: z.string().max(0).optional().or(z.literal("")),
 });
@@ -35,9 +39,12 @@ export function enquiryMessage(e: Enquiry, business: string): string {
     `Guests: ${e.guests}`,
     `Place: ${e.area || "-"}`,
     `Hall needed: ${e.hall}`,
+    ...(e.pack ? [`Package: ${e.pack}`] : []),
     `Needs: ${e.needs || "-"}`,
+    ...(e.heard ? [`Heard about you: ${e.heard}`] : []),
   ].join("\n");
 }
 
 /** What the team sees in the enquiry's "needs" field: the hall answer first, then the visitor's note. */
-export const storedNeeds = (e: Enquiry) => [`Hall: ${e.hall}`, e.needs].filter(Boolean).join("\n");
+export const storedNeeds = (e: Enquiry) =>
+  [`Hall: ${e.hall}`, e.pack && `Package: ${e.pack}`, e.heard && `Heard about us: ${e.heard}`, e.needs].filter(Boolean).join("\n");
