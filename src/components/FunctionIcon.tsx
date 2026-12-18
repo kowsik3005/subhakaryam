@@ -61,6 +61,7 @@ export function Logo({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
       <circle cx="20" cy="20" r="19" fill="#b3122e" />
+      <circle cx="20" cy="20" r="17.2" fill="none" stroke="#f4b400" strokeOpacity=".6" />
       <path d="M20 8c4 6 4 10 0 14-4-4-4-8 0-14z" fill="#f4b400" />
       <path d="M11 26h18l-2 5H13z" fill="#f4b400" />
     </svg>

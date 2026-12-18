@@ -11,5 +11,5 @@
     "types": ["node"],
     "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "api", "src/lib/enquiry.ts", "src/domain"]
+  "include": ["vite.config.ts", "api", "src/lib/enquiry.ts", "src/domain", "src/lib/seo.ts", "src/content/site.ts"]
 }
