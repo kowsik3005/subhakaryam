@@ -352,7 +352,7 @@ export function Services() {
             })}
           </div>
           <div id="svc-panel" role="tabpanel" aria-labelledby={`svc-tab-${open}`} className="relative">
-            <div key={open} onPointerMove={spotlight} className="spot sticky top-28 animate-pop rounded-[32px] border border-gold/30 bg-white/[.04] p-10">
+            <div key={open} onPointerMove={spotlight} className="spot animate-pop rounded-[32px] border border-gold/30 bg-white/[.04] p-10">
               <Icon className="h-10 w-10 text-gold-light" strokeWidth={1.4} />
               <p className="mt-6 font-caps text-xs tracking-[0.3em] text-gold">
                 {String(open + 1).padStart(2, "0")} · {g.items.length} SERVICES

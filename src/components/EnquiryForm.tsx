@@ -12,9 +12,8 @@ function ContactRow({ label, name, phone, digits }: { label: string; name: strin
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4">
       <div className="min-w-0 flex-1">
         <span className="block font-caps text-[10px] font-semibold tracking-[0.3em] text-gold-deep">{label.toUpperCase()}</span>
-        <span className="mt-0.5 block font-semibold">
-          {name} · <span className="whitespace-nowrap">{phone}</span>
-        </span>
+        <span className="mt-0.5 block font-semibold">{name}</span>
+        <span className="block whitespace-nowrap text-soft">{phone}</span>
       </div>
       <div className="flex gap-2">
         <a href={telUrl(phone)} aria-label={`Call ${name} on ${phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-night px-4 text-sm font-bold text-gold-light transition hover:-translate-y-0.5">
@@ -70,7 +69,7 @@ export function EnquiryForm() {
     <section id="contact" className="band relative overflow-hidden bg-tint/60">
       <div aria-hidden className="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-gold-light/30 blur-[100px]" />
       <div className="wrap relative grid items-start gap-12 lg:grid-cols-[.85fr_1.15fr]">
-        <Reveal fx="left" className="lg:sticky lg:top-28">
+        <Reveal fx="left">
           <p className="kicker">Contact us</p>
           <h2 className="h2">Tell us about your function</h2>
           <p className="lead mt-5">Call, WhatsApp or send the form. {BUSINESS.reply}, between 9 am and 9 pm.</p>

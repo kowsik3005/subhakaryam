@@ -137,7 +137,7 @@ export function Nav() {
           solid ? "border-b border-gold/20 bg-cream/85 text-ink shadow-[0_10px_30px_-20px_rgba(60,35,10,.5)] backdrop-blur-xl" : "text-cream"
         }`}
       >
-        <div className={`wrap flex items-center gap-6 transition-[height] duration-500 ${solid ? "h-[68px]" : "h-20"}`}>
+        <div className={`wrap flex items-center gap-3 transition-[height] lg:gap-5 duration-500 ${solid ? "h-[68px]" : "h-20"}`}>
           <a href="#top" onClick={() => setOpen(false)} className="group mr-auto flex items-center gap-3" aria-label={`${BUSINESS.short} home`}>
             <MonogramSmall className="h-10 w-auto transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-110" />
             <Wordmark className={solid ? "text-gold-deep" : "text-gold-light"} />
@@ -146,7 +146,7 @@ export function Nav() {
             {LINKS.map(([href, label]) => {
               const on = active === href.slice(1);
               return (
-                <a key={href} href={href} aria-current={on ? "true" : undefined} className={`group relative rounded-full px-3 py-2 text-[14px] font-semibold transition-colors ${on ? (solid ? "text-gold-deep" : "text-gold-light") : "hover:text-gold"}`}>
+                <a key={href} href={href} aria-current={on ? "true" : undefined} className={`group relative whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-semibold transition-colors ${on ? (solid ? "text-gold-deep" : "text-gold-light") : "hover:text-gold"}`}>
                   {label}
                   <span className={`absolute inset-x-3 -bottom-0 h-px origin-left bg-gradient-to-r from-gold-deep to-gold-light transition-transform duration-500 ease-silk ${on ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`} />
                 </a>
@@ -156,13 +156,13 @@ export function Nav() {
           <a
             href={telUrl()}
             aria-label={`Call ${BUSINESS.phoneDisplay}`}
-            className={`hidden h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold transition-colors sm:inline-flex ${solid ? "border-gold/40 text-gold-deep hover:bg-gold/10" : "border-white/30 text-cream hover:border-gold-light hover:text-gold-light"}`}
+            className={`hidden h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-bold transition-colors sm:inline-flex ${solid ? "border-gold/40 text-gold-deep hover:bg-gold/10" : "border-white/30 text-cream hover:border-gold-light hover:text-gold-light"}`}
           >
             <Phone className="h-4 w-4" />
-            <span className="hidden xl:inline">{BUSINESS.phoneDisplay}</span>
-            <span className="xl:hidden">Call</span>
+            <span className="hidden 2xl:inline">{BUSINESS.phoneDisplay}</span>
+            <span className="2xl:hidden">Call</span>
           </a>
-          <a href="#contact" className="btn-gold btn-sm hidden sm:inline-flex">
+          <a href="#contact" className="btn-gold btn-sm hidden whitespace-nowrap sm:inline-flex">
             Check your date
           </a>
           <button
