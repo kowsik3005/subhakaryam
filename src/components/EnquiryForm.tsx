@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, Copy, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { BUSINESS, CONTACTS, FUNCTIONS, HALL_CHOICES, PACKAGES, SERVICE_GROUPS, SOURCES, instagramUrl, telUrl, whatsappUrl } from "../content/site";
+import { BUSINESS, FUNCTIONS, HALL_CHOICES, PACKAGES, SERVICE_GROUPS, SOURCES, instagramUrl, telUrl, whatsappUrl } from "../content/site";
 import { enquiryMessage, enquirySchema, type Enquiry } from "../lib/enquiry";
 import { Diamond } from "./Brand";
 import { Reveal } from "./Reveal";
@@ -74,10 +74,7 @@ export function EnquiryForm() {
           <h2 className="h2">Tell us about your function</h2>
           <p className="lead mt-5">Call, WhatsApp or send the form. {BUSINESS.reply}, between 9 am and 9 pm.</p>
           <div className="mt-8 grid gap-3">
-            <ContactRow label="Main line" name={BUSINESS.short} phone={BUSINESS.phoneDisplay} digits={BUSINESS.whatsapp} />
-            {CONTACTS.map((c) => (
-              <ContactRow key={c.name} label="Talk to" name={c.name} phone={c.phoneDisplay} digits={c.digits} />
-            ))}
+            <ContactRow label="Call or WhatsApp" name={BUSINESS.short} phone={BUSINESS.phoneDisplay} digits={BUSINESS.whatsapp} />
           </div>
           <ul className="mt-6 grid gap-3 text-[15px]">
             <li>
