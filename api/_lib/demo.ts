@@ -10,7 +10,7 @@ const iso = (d: number) => {
 export function demoTracking(): TrackingView {
   return {
     status: "ok",
-    business: { name: process.env.VITE_BUSINESS_NAME || "Nandan Events", phone: process.env.VITE_WHATSAPP || "910000000000", address: "Kavali" },
+    business: { name: process.env.VITE_BUSINESS_NAME || "Nandan Events", phone: process.env.VITE_WHATSAPP || "916301727020", address: "Kavali" },
     code: "NE-DEMO-001",
     type: "Wedding functions",
     date: iso(45),

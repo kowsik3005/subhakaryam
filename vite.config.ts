@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { BUSINESS, FAQ, FUNCTIONS } from "./src/content/site";
+import { BUSINESS, FAQ, FUNCTIONS, SERVICE_GROUPS, SITE_URL } from "./src/content/site";
 import { cleanUrl, headTags, robots, sitemap, type SeoInput } from "./src/lib/seo";
 
 /**
@@ -10,20 +10,27 @@ import { cleanUrl, headTags, robots, sitemap, type SeoInput } from "./src/lib/se
  * structured data (local business, services, FAQ), sitemap.xml and robots.txt. The site address
  * comes from VITE_SITE_URL, or from Vercel's production domain when that is not set.
  */
+const DESCRIPTION =
+  "Event planners in Kavali, SPSR Nellore district: weddings, engagements, receptions, sangeet, half-saree functions, seemantham, upanayanam, housewarmings, vratham and poojas, birthdays and corporate events. Halls, decoration, catering, photography, makeup, purohit, mangala vadyam and wedding cars, planned by one trusted team.";
+
+/** The catalogue PDF, if it is in public/. The site shows its download button only then. */
+const CATALOGUE = existsSync(resolve("public/nandan-events-catalogue.pdf")) ? "/nandan-events-catalogue.pdf" : "";
+
 function seo(): Plugin {
   const input = (): SeoInput => {
     const e = process.env;
     const insta = (e.VITE_INSTAGRAM || BUSINESS.instagram).trim().replace(/^@/, "");
     return {
-      siteUrl: cleanUrl(e.VITE_SITE_URL || e.VERCEL_PROJECT_PRODUCTION_URL || ""),
+      siteUrl: cleanUrl(e.VITE_SITE_URL || e.VERCEL_PROJECT_PRODUCTION_URL || SITE_URL),
       name: e.VITE_BUSINESS_NAME || "Nandan Events",
-      description: "Weddings, engagements, birthdays, seemantham, housewarmings and every family function in Kavali and around Nellore, planned by one trusted team: decor, makeup, mehendi, photography, DJ and halls.",
+      description: DESCRIPTION,
       phone: e.VITE_PHONE_DISPLAY || BUSINESS.phoneDisplay,
+      email: BUSINESS.email,
       instagramUrl: insta ? `https://www.instagram.com/${encodeURIComponent(insta)}/` : "",
       town: "Kavali",
       region: "SPSR Nellore district",
       postalCode: "524201",
-      services: FUNCTIONS,
+      services: [...SERVICE_GROUPS.map((g) => ({ title: g.title, text: `${g.sub}: ${g.items.join(", ")}.` })), ...FUNCTIONS],
       faq: FAQ,
       built: new Date().toISOString().slice(0, 10),
     };
@@ -98,6 +105,7 @@ export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ""));
   return {
     plugins: [react(), vercelApiDev(), seo()],
+    define: { __CATALOGUE__: JSON.stringify(CATALOGUE) },
     build: { target: "es2020", sourcemap: false },
     test: { environment: "node", include: ["src/**/*.test.ts", "api/**/*.test.ts"] },
   } as never;

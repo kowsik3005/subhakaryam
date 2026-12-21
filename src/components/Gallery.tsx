@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, Expand, Instagram, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Instagram, MessageCircle, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BUSINESS, GALLERY, LOOKS, instagramUrl } from "../content/site";
+import { BUSINESS, GALLERY, LOOKS, instagramUrl, whatsappUrl } from "../content/site";
 import { useTilt } from "../lib/motion";
 import { Diamond } from "./Brand";
 import { Reveal } from "./Reveal";
@@ -114,7 +114,7 @@ function LookArt({ look, big = false }: { look: Look; big?: boolean }) {
   );
 }
 
-type Item = { key: string; title: string; sub: string; text?: string; includes?: string[]; art: (big: boolean) => ReactNode; alt?: string };
+type Item = { key: string; title: string; sub: string; text?: string; includes?: string[]; art: (big: boolean) => ReactNode; alt?: string; idea?: boolean };
 
 /** Full-screen viewer: arrow keys, swipe, Esc to close. */
 function Lightbox({ items, index, onClose, onGo }: { items: Item[]; index: number; onClose: () => void; onGo: (i: number) => void }) {
@@ -181,10 +181,17 @@ function Lightbox({ items, index, onClose, onGo }: { items: Item[]; index: numbe
               ))}
             </ul>
           )}
+          {it.idea && <p className="text-sm text-cream/50">An idea we can set up for you, drawn here as an illustration. It is not a photo of a past function.</p>}
           <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-            <a href="#contact" onClick={onClose} className="btn-gold btn-sm">
-              Ask for this look
-            </a>
+            {it.idea ? (
+              <a href={whatsappUrl(`Namaskaram, I would like the "${it.title}" idea for my ${it.sub.toLowerCase()} from ${BUSINESS.name}.`)} target="_blank" rel="noopener" className="btn-gold btn-sm">
+                <MessageCircle className="h-4 w-4" /> Ask about this idea
+              </a>
+            ) : (
+              <a href="#contact" onClick={onClose} className="btn-gold btn-sm">
+                Ask about this
+              </a>
+            )}
             <span className="text-sm text-cream/50">
               {index + 1} / {items.length}
             </span>
@@ -216,7 +223,7 @@ function Tile({ item, i, onOpen, span }: { item: Item; i: number; onOpen: () => 
         <div className="absolute inset-0 transition-transform duration-[1.2s] ease-silk group-hover:scale-110">{item.art(false)}</div>
         <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 z-[1] translate-y-2 p-5 text-cream transition-transform duration-500 ease-silk group-hover:translate-y-0 sm:p-6">
-          <p className="font-caps text-[10px] tracking-[0.3em] text-gold-light">{item.sub.toUpperCase()}</p>
+          <p className="font-caps text-[10px] tracking-[0.3em] text-gold-light">{item.idea ? `IDEA · ${item.sub.toUpperCase()}` : item.sub.toUpperCase()}</p>
           <p className="mt-1 font-display text-xl font-semibold leading-tight sm:text-[28px]">{item.title}</p>
         </div>
         <span className="absolute right-4 top-4 z-[1] grid h-10 w-10 scale-75 place-items-center rounded-full bg-cream/90 text-night opacity-0 transition duration-500 ease-silk group-hover:scale-100 group-hover:opacity-100">
@@ -238,7 +245,7 @@ export function Gallery() {
         alt: g.alt,
         art: (big: boolean) => <img src={g.src} alt={g.alt} loading="lazy" decoding="async" className={`h-full w-full ${big ? "object-contain bg-night" : "object-cover"}`} />,
       }))
-    : LOOKS.map((l) => ({ key: l.title, title: l.title, sub: l.fn, text: l.text, includes: l.includes, art: (big: boolean) => <LookArt look={l} big={big} /> }));
+    : LOOKS.map((l) => ({ key: l.title, title: l.title, sub: l.fn, text: l.text, includes: l.includes, idea: true, art: (big: boolean) => <LookArt look={l} big={big} /> }));
   const [open, setOpen] = useState<number | null>(null);
   if (!items.length) return null;
   return (
@@ -246,10 +253,14 @@ export function Gallery() {
       <div className="wrap">
         <Reveal className="grid items-end gap-6 md:grid-cols-2">
           <div>
-            <p className="kicker">{photos ? "Our work" : "Gallery"}</p>
-            <h2 className="h2">{photos ? "Functions we have planned" : "Looks we create"}</h2>
+            <p className="kicker">{photos ? "Our work" : "Ideas"}</p>
+            <h2 className="h2">{photos ? "Functions we have planned" : "Ideas for your function"}</h2>
           </div>
-          <p className="lead">{photos ? "Real functions we arranged for families in and around Kavali. Tap any photo to see it full size." : "A few of the styles we set up for families. Tap a look to see what it includes, then ask us to make it yours."}</p>
+          <p className="lead">
+            {photos
+              ? "Real functions we arranged for families in and around Kavali. Tap any photo to see it full size."
+              : "Styles we can set up for you, shown as simple drawings, not photos of past functions. Tap an idea to see what it includes, then ask us to make it yours."}
+          </p>
         </Reveal>
         <div className="mt-12 grid grid-flow-dense auto-rows-[200px] grid-cols-2 gap-3 sm:auto-rows-[260px] sm:gap-5 lg:grid-cols-3">
           {items.map((it, i) => (
@@ -257,9 +268,10 @@ export function Gallery() {
           ))}
         </div>
         {BUSINESS.instagram && (
-          <Reveal delay={150} className="mt-10 flex justify-center">
+          <Reveal delay={150} className="mt-10 flex flex-col items-center gap-3 text-center">
+            <p className="text-soft">Want to see real photos and reels from our functions?</p>
             <a href={instagramUrl()} target="_blank" rel="noopener" className="btn-ghost text-gold-deep">
-              <Instagram className="h-4 w-4" /> See our latest work on Instagram
+              <Instagram className="h-4 w-4" /> See our work on Instagram @{BUSINESS.instagram}
             </a>
           </Reveal>
         )}

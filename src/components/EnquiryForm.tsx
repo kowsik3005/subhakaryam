@@ -1,8 +1,31 @@
-import { CheckCircle2, Copy, Instagram, MapPin, MessageCircle } from "lucide-react";
+import { CheckCircle2, Clock, Copy, Instagram, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { BUSINESS, FUNCTIONS, HALL_CHOICES, PACKAGES, SOURCES, instagramUrl } from "../content/site";
+import { BUSINESS, CONTACTS, FUNCTIONS, HALL_CHOICES, PACKAGES, SERVICE_GROUPS, SOURCES, instagramUrl, telUrl, whatsappUrl } from "../content/site";
 import { enquiryMessage, enquirySchema, type Enquiry } from "../lib/enquiry";
+import { Diamond } from "./Brand";
 import { Reveal } from "./Reveal";
+import { CatalogueButton } from "./Sections";
+
+/** One person to reach, with Call and WhatsApp buttons. */
+function ContactRow({ label, name, phone, digits }: { label: string; name: string; phone: string; digits: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4">
+      <div className="min-w-0 flex-1">
+        <span className="block font-caps text-[10px] font-semibold tracking-[0.3em] text-gold-deep">{label.toUpperCase()}</span>
+        <span className="mt-0.5 block font-semibold">{name}</span>
+        <span className="block whitespace-nowrap text-soft">{phone}</span>
+      </div>
+      <div className="flex gap-2">
+        <a href={telUrl(phone)} aria-label={`Call ${name} on ${phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-night px-4 text-sm font-bold text-gold-light transition hover:-translate-y-0.5">
+          <Phone className="h-4 w-4" /> Call
+        </a>
+        <a href={whatsappUrl(`Namaskaram ${name}, I would like to plan a function with ${BUSINESS.name}.`, digits)} target="_blank" rel="noopener" aria-label={`WhatsApp ${name} on ${phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1f8f4e] px-4 text-sm font-bold text-white transition hover:-translate-y-0.5">
+          <MessageCircle className="h-4 w-4" /> WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done"; msg: string; stored: boolean };
 
@@ -14,7 +37,12 @@ export function EnquiryForm() {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const raw = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const form = new FormData(e.currentTarget);
+    const picked = form.getAll("svc").map(String);
+    const raw = Object.fromEntries(form) as Record<string, string>;
+    delete raw.svc;
+    // Ticked service groups go at the top of "What you need", so the API and the team see them as before.
+    raw.needs = [picked.length ? `Services: ${picked.join(", ")}` : "", (raw.needs || "").trim()].filter(Boolean).join("\n");
     const parsed = enquirySchema.safeParse(raw);
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -41,38 +69,41 @@ export function EnquiryForm() {
     <section id="contact" className="band relative overflow-hidden bg-tint/60">
       <div aria-hidden className="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-gold-light/30 blur-[100px]" />
       <div className="wrap relative grid items-start gap-12 lg:grid-cols-[.85fr_1.15fr]">
-        <Reveal fx="left" className="lg:sticky lg:top-28">
-          <p className="kicker">Check a date</p>
+        <Reveal fx="left">
+          <p className="kicker">Contact us</p>
           <h2 className="h2">Tell us about your function</h2>
-          <p className="lead mt-5">Share the details and we reply on WhatsApp within two hours, between 9 am and 9 pm.</p>
-          <div className="mt-9 grid gap-3">
-            {[
-              { icon: MessageCircle, label: "WhatsApp", value: BUSINESS.phoneDisplay, href: `https://wa.me/${BUSINESS.whatsapp}`, ext: true },
-              { icon: MapPin, label: "We serve", value: `${BUSINESS.town} and nearby towns, ${BUSINESS.region}` },
-              ...(BUSINESS.instagram ? [{ icon: Instagram, label: "See our work", value: `@${BUSINESS.instagram} on Instagram`, href: instagramUrl(), ext: true }] : []),
-            ].map(({ icon: Icon, label, value, href, ext }) => {
-              const body = (
-                <>
-                  <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-night text-gold-light transition-transform duration-500 ease-silk group-hover:-rotate-6 group-hover:scale-105">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block font-caps text-[10px] font-semibold tracking-[0.3em] text-gold-deep">{label.toUpperCase()}</span>
-                    <span className="mt-0.5 block font-semibold">{value}</span>
-                  </span>
-                </>
-              );
-              return href ? (
-                <a key={label} href={href} target={ext ? "_blank" : undefined} rel="noopener" className="group flex items-center gap-4 rounded-2xl p-2 transition-colors hover:bg-surface">
-                  {body}
-                </a>
-              ) : (
-                <div key={label} className="group flex items-center gap-4 p-2">
-                  {body}
-                </div>
-              );
-            })}
+          <p className="lead mt-5">Call, WhatsApp or send the form. {BUSINESS.reply}, between 9 am and 9 pm.</p>
+          <div className="mt-8 grid gap-3">
+            <ContactRow label="Main line" name={BUSINESS.short} phone={BUSINESS.phoneDisplay} digits={BUSINESS.whatsapp} />
+            {CONTACTS.map((c) => (
+              <ContactRow key={c.name} label="Talk to" name={c.name} phone={c.phoneDisplay} digits={c.digits} />
+            ))}
           </div>
+          <ul className="mt-6 grid gap-3 text-[15px]">
+            <li>
+              <a href={`mailto:${BUSINESS.email}`} className="group flex items-center gap-3 transition-colors hover:text-gold-deep">
+                <Mail className="h-5 w-5 flex-none text-gold-deep" /> <span className="break-all font-semibold">{BUSINESS.email}</span>
+              </a>
+            </li>
+            {BUSINESS.instagram && (
+              <li>
+                <a href={instagramUrl()} target="_blank" rel="noopener" className="group flex items-center gap-3 transition-colors hover:text-gold-deep">
+                  <Instagram className="h-5 w-5 flex-none text-gold-deep" /> <span className="font-semibold">@{BUSINESS.instagram}</span> <span className="text-soft">on Instagram</span>
+                </a>
+              </li>
+            )}
+            <li className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-5 w-5 flex-none text-gold-deep" />
+              <span>
+                <span className="font-semibold">{BUSINESS.address.join(", ")}</span>
+                <span className="block text-soft">{BUSINESS.reach}.</span>
+              </span>
+            </li>
+            <li className="flex items-center gap-3">
+              <Clock className="h-5 w-5 flex-none text-gold-deep" /> <span className="font-semibold">{BUSINESS.hours}</span>
+            </li>
+          </ul>
+          <CatalogueButton className="btn-ghost mt-7 text-gold-deep" />
         </Reveal>
 
         <Reveal delay={120} fx="right">
@@ -172,9 +203,22 @@ export function EnquiryForm() {
                   ))}
                 </select>
               </label>
+              <fieldset className="field sm:col-span-2">
+                <legend className="mb-1.5">Services you need (tick any)</legend>
+                <div className="flex flex-wrap gap-2">
+                  {SERVICE_GROUPS.map((g) => (
+                    <label key={g.title} className="cursor-pointer">
+                      <input type="checkbox" name="svc" value={g.title} className="peer sr-only" />
+                      <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-bg px-3.5 text-[13px] font-semibold normal-case tracking-normal text-ink transition peer-checked:border-gold peer-checked:bg-gold/15 peer-checked:text-gold-deep peer-focus-visible:ring-4 peer-focus-visible:ring-gold/25">
+                        <Diamond className="h-2.5 w-2.5 text-gold" /> {g.title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <label className="field sm:col-span-2">
-                What you need
-                <textarea className="input min-h-28 py-3" name="needs" placeholder="Functions (haldi, mehendi, reception…), decoration, photography, food…" />
+                Anything else you need
+                <textarea className="input min-h-28 py-3" name="needs" placeholder="Functions (haldi, mehendi, reception…), purohit, mangala vadyam, wedding cars, menu ideas…" />
               </label>
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
               <button className="btn-gold mt-1 sm:col-span-2" disabled={state.kind === "sending"}>

@@ -1,21 +1,34 @@
 import {
   Baby,
+  BookOpen,
+  Briefcase,
   Building2,
   Cake,
   Camera,
-  Disc3,
+  Car,
+  Crown,
+  Flame,
+  Flower,
   Flower2,
   Gem,
+  Gift,
   HeartHandshake,
   House,
   Lamp,
-  Lightbulb,
+  Music,
   Paintbrush,
+  Printer,
+  ShieldCheck,
+  Sparkle,
   Sparkles,
+  Speaker,
+  Sun,
+  Tent,
+  Users,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import type { IconKey, SERVICES } from "../content/site";
+import type { IconKey, ServiceIcon } from "../content/site";
 
 /** The gold NE monogram from the Nandan Events logo, on a transparent background. */
 export function Monogram({ className = "h-10 w-auto", eager = false }: { className?: string; eager?: boolean }) {
@@ -55,17 +68,29 @@ export const FUNCTION_ICONS: Record<IconKey, LucideIcon> = {
   cradle: Baby,
   house: House,
   lamp: Lamp,
+  sparkle: Sparkle,
+  sun: Sun,
+  music: Music,
+  crown: Crown,
+  thread: BookOpen,
+  pooja: Flower,
+  work: Briefcase,
+  people: Users,
 };
 
-export const SERVICE_ICONS: Record<(typeof SERVICES)[number]["icon"], LucideIcon> = {
-  decor: Sparkles,
-  makeup: Paintbrush,
-  mehendi: Flower2,
-  photo: Camera,
-  dj: Disc3,
-  food: UtensilsCrossed,
+export const SERVICE_ICONS: Record<ServiceIcon, LucideIcon> = {
   hall: Building2,
-  light: Lightbulb,
+  decor: Sparkles,
+  food: UtensilsCrossed,
+  photo: Camera,
+  makeup: Paintbrush,
+  ritual: Flame,
+  tent: Tent,
+  sound: Speaker,
+  print: Printer,
+  gift: Gift,
+  car: Car,
+  support: ShieldCheck,
 };
 
 /** A small gold diamond, like the one under the logo. */
