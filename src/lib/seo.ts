@@ -8,6 +8,8 @@ export interface SeoInput {
   name: string;
   description: string;
   phone: string;
+  /** Contact email, optional. */
+  email?: string;
   instagramUrl: string;
   town: string;
   region: string;
@@ -43,12 +45,14 @@ export function structuredData(i: SeoInput) {
     logo: url ? `${url}/icon-512.png` : undefined,
     image: url ? `${url}/og.png` : undefined,
     telephone: realPhone(i.phone) || undefined,
+    email: i.email || undefined,
     sameAs: i.instagramUrl ? [i.instagramUrl] : undefined,
     slogan: "Your Celebration, Our Responsibility.",
     priceRange: "₹₹",
     areaServed: [
       { "@type": "City", name: i.town },
       { "@type": "AdministrativeArea", name: i.region },
+      { "@type": "State", name: "Andhra Pradesh" },
     ],
     address: { "@type": "PostalAddress", addressLocality: i.town, addressRegion: "Andhra Pradesh", postalCode: i.postalCode, addressCountry: "IN" },
     openingHoursSpecification: [

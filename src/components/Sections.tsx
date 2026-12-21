@@ -1,6 +1,6 @@
-import { ArrowRight, Check, ChevronDown, MessageCircle, Quote, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, FileDown, MessageCircle, Phone, Quote, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ABOUT, BUSINESS, FAQ, FUNCTIONS, HERO_WORDS, PACKAGES, RIBBON, SERVICES, STEPS, STORIES, VENUE_POINTS, WHY, whatsappUrl } from "../content/site";
+import { ABOUT, BUSINESS, CATALOGUE_PDF, FAQ, FUNCTIONS, HERO_WORDS, PACKAGES, PROMISES, RIBBON, SERVICE_GROUPS, STEPS, STORIES, VENUE_POINTS, WHY, telUrl, whatsappUrl } from "../content/site";
 import { prefersReducedMotion, spotlight, useScrollProgress, useTilt } from "../lib/motion";
 import { Diamond, Divider, FUNCTION_ICONS, FullLogo, Monogram, SERVICE_ICONS } from "./Brand";
 import { Reveal, Words } from "./Reveal";
@@ -90,7 +90,7 @@ export function Hero() {
               <RotatingWord />
             </span>
             <span className="mt-2 block">
-              Decor, makeup, mehendi, photography, DJ, food and the hall, planned and run by one trusted team, with one written quote and one of us beside you all day.
+              Hall, decoration, food, photography, makeup, purohit, mangala vadyam and wedding cars, planned and run by one trusted team, with one written quote and one of us beside you all day.
             </span>
           </p>
           <div className="mt-9 flex animate-rise flex-wrap justify-center gap-3 lg:justify-start" style={after(850)}>
@@ -98,11 +98,17 @@ export function Hero() {
               Check your date <ArrowRight className="h-4 w-4" />
             </a>
             <a href={whatsappUrl(`Namaskaram, I would like to plan a function with ${BUSINESS.name}.`)} target="_blank" rel="noopener" className="btn-line text-cream hover:text-gold-light">
-              <MessageCircle className="h-4 w-4" /> WhatsApp us
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </a>
+            <a href={telUrl()} className="btn-line text-cream hover:text-gold-light">
+              <Phone className="h-4 w-4" /> Call
             </a>
           </div>
-          <ul className="mt-10 flex animate-rise flex-wrap justify-center gap-x-7 gap-y-3 text-sm font-semibold text-cream/80 lg:justify-start" style={after(1000)}>
-            {["Written quote first", "Receipt for every rupee", "Backup for every vendor"].map((t) => (
+          <p className="mt-5 animate-rise text-sm font-semibold text-gold-light/90" style={after(920)}>
+            {BUSINESS.reply}
+          </p>
+          <ul className="mt-8 flex animate-rise flex-wrap justify-center gap-x-7 gap-y-3 text-sm font-semibold text-cream/80 lg:justify-start" style={after(1000)}>
+            {PROMISES.map((p) => p.title).map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <Diamond className="h-3 w-3 text-gold" />
                 {t}
@@ -134,7 +140,7 @@ export function Hero() {
         </div>
       </div>
 
-      <a href="#services" aria-label="Scroll down" style={{ animation: "fadein 1s ease both", ...after(1500) }} className="absolute bottom-7 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] font-semibold tracking-[0.35em] text-cream/60 sm:flex">
+      <a href="#functions" aria-label="Scroll down" style={{ animation: "fadein 1s ease both", ...after(1500) }} className="absolute bottom-7 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] font-semibold tracking-[0.35em] text-cream/60 sm:flex">
         <span className="flex h-10 w-6 justify-center rounded-full border border-cream/40 pt-2">
           <span className="h-2 w-1 animate-scrolldot rounded-full bg-gold-light" />
         </span>
@@ -178,40 +184,51 @@ function SectionHead({ kicker, title, lead, light = false, center = false }: { k
 
 /* ------------------------------------------------------------------ What we plan */
 
-function FunctionCard({ f, i }: { f: (typeof FUNCTIONS)[number]; i: number }) {
+/** How many function cards a phone shows before "Show all". */
+const PHONE_FUNCTIONS = 6;
+
+function FunctionCard({ f, i, hideOnPhone }: { f: (typeof FUNCTIONS)[number]; i: number; hideOnPhone: boolean }) {
   const tilt = useTilt<HTMLElement>(7);
   const Icon = FUNCTION_ICONS[f.icon];
   return (
-    <Reveal delay={(i % 4) * 90} className="h-full">
-      <article {...tilt} className="spot card group relative h-full overflow-hidden p-7 transition-[transform,box-shadow,border-color] duration-500 ease-silk hover:border-gold/50 hover:shadow-lift">
-        <span aria-hidden className="absolute right-5 top-3 font-display text-[88px] font-semibold leading-none text-gold/10 transition-colors duration-500 group-hover:text-gold/20">
+    <Reveal delay={(i % 4) * 90} className={`h-full ${hideOnPhone ? "hidden sm:block" : ""}`}>
+      <article {...tilt} className="spot card group relative flex h-full gap-4 overflow-hidden p-5 transition-[transform,box-shadow,border-color] duration-500 ease-silk hover:border-gold/50 hover:shadow-lift sm:block sm:p-7">
+        <span aria-hidden className="absolute right-4 top-2 font-display text-[64px] font-semibold leading-none text-gold/10 transition-colors duration-500 group-hover:text-gold/20 sm:right-5 sm:top-3 sm:text-[80px]">
           {String(i + 1).padStart(2, "0")}
         </span>
-        <div className="relative mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-gold-light/40 to-gold/20 text-gold-deep ring-1 ring-gold/30 transition-transform duration-500 ease-silk group-hover:-rotate-6 group-hover:scale-110">
+        <div className="relative grid h-12 w-12 flex-none place-items-center rounded-2xl bg-gradient-to-br from-gold-light/40 to-gold/20 text-gold-deep ring-1 ring-gold/30 transition-transform duration-500 ease-silk group-hover:-rotate-6 group-hover:scale-110 sm:mb-6 sm:h-14 sm:w-14">
           <Icon className="h-6 w-6" strokeWidth={1.6} />
         </div>
-        <h3 className="relative font-display text-[28px] font-semibold leading-tight">{f.title}</h3>
-        <p className="relative mt-2 text-[15px] leading-relaxed text-soft">{f.text}</p>
-        <span className="relative mt-5 inline-flex h-px w-10 bg-gold transition-all duration-500 ease-silk group-hover:w-20" />
+        <div className="relative">
+          <h3 className="font-display text-[24px] font-semibold leading-tight sm:text-[26px]">{f.title}</h3>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-soft sm:mt-2">{f.text}</p>
+          <span className="mt-5 hidden h-px w-10 bg-gold transition-all duration-500 ease-silk group-hover:w-20 sm:inline-flex" />
+        </div>
       </article>
     </Reveal>
   );
 }
 
 export function Functions() {
+  const [all, setAll] = useState(false);
   return (
-    <section id="services" className="band relative">
+    <section id="functions" className="band relative">
       <div className="wrap">
-        <SectionHead kicker="What we plan" title="Every function, beautifully handled" lead="Each function gets a written plan with the hall, vendors, timings and every rupee listed, before you pay an advance." />
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHead kicker="Functions we plan" title="Every function, beautifully handled" lead="From weddings and upanayanam to birthdays and corporate events: each function gets a written plan with the hall, vendors, timings and every rupee listed, before you pay an advance." />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {FUNCTIONS.map((f, i) => (
-            <FunctionCard key={f.title} f={f} i={i} />
+            <FunctionCard key={f.title} f={f} i={i} hideOnPhone={!all && i >= PHONE_FUNCTIONS} />
           ))}
+          {!all && (
+            <button type="button" onClick={() => setAll(true)} className="btn-ghost text-gold-deep sm:hidden">
+              Show all {FUNCTIONS.length} functions <ChevronDown className="h-4 w-4" />
+            </button>
+          )}
           <Reveal delay={270} className="h-full">
-            <a href="#contact" className="group relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-[28px] bg-night p-7 text-cream transition duration-500 ease-silk hover:-translate-y-1.5 hover:shadow-lift">
+            <a href="#contact" className="group relative flex h-full min-h-[200px] flex-col justify-between overflow-hidden rounded-[28px] bg-night p-7 text-cream transition duration-500 ease-silk hover:-translate-y-1.5 hover:shadow-lift">
               <div aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-gold/30 blur-3xl transition-transform duration-700 group-hover:scale-150" />
               <span className="relative font-display text-[28px] font-semibold leading-tight">
-                Something else? <span className="italic text-gold-light">Upanayanam, half-saree, corporate…</span>
+                A different occasion? <span className="italic text-gold-light">We plan that too.</span>
               </span>
               <span className="relative mt-6 inline-flex items-center gap-2 font-bold text-gold-light">
                 Tell us about it <ArrowRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-1.5" />
@@ -226,26 +243,134 @@ export function Functions() {
 
 /* ------------------------------------------------------------------ Services */
 
-export function Services() {
+type Group = (typeof SERVICE_GROUPS)[number];
+
+const askAbout = (g: Group) => whatsappUrl(`Namaskaram, I would like to know about ${g.title} from ${BUSINESS.name}.`);
+
+/** Every item in one service group, with a WhatsApp button for it. */
+function GroupItems({ g }: { g: Group }) {
   return (
-    <section id="under-one-roof" className="grain relative overflow-hidden bg-night py-20 text-cream sm:py-28">
+    <>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {g.items.map((it) => (
+          <li key={it} className="flex items-start gap-3 text-[15px] leading-snug text-cream/85">
+            <Diamond className="mt-1 h-2.5 w-2.5 flex-none text-gold" />
+            {it}
+          </li>
+        ))}
+      </ul>
+      <a href={askAbout(g)} target="_blank" rel="noopener" className="btn-gold btn-sm mt-7">
+        <MessageCircle className="h-4 w-4" /> Ask about this
+      </a>
+    </>
+  );
+}
+
+/** A button for the catalogue PDF. Hidden when the PDF is not in public/. */
+export function CatalogueButton({ className = "" }: { className?: string }) {
+  if (!CATALOGUE_PDF) return null;
+  return (
+    <a href={CATALOGUE_PDF} download="Nandan-Events-Catalogue.pdf" className={className}>
+      <FileDown className="h-4 w-4" /> Download our catalogue
+    </a>
+  );
+}
+
+export function Services() {
+  const [open, setOpen] = useState(0);
+  const total = SERVICE_GROUPS.reduce((n, g) => n + g.items.length, 0);
+  const g = SERVICE_GROUPS[open];
+  const Icon = SERVICE_ICONS[g.icon];
+  return (
+    <section id="services" className="grain relative overflow-hidden bg-night py-20 text-cream sm:py-28">
       <div aria-hidden className="absolute right-0 top-0 h-96 w-96 rounded-full bg-gold/15 blur-[100px]" />
       <div className="wrap relative">
-        <SectionHead light kicker="Under one roof" title="Everything your function needs" lead="No running between vendors. We bring checked artists and suppliers, and one coordinator keeps them on time." />
-        <div className="no-scrollbar -mx-5 mt-14 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-          {SERVICES.map((s, i) => {
-            const Icon = SERVICE_ICONS[s.icon];
+        <SectionHead
+          light
+          kicker="Our services"
+          title="Choose everything, or only what you need"
+          lead={`${SERVICE_GROUPS.length} groups and ${total} services under one roof. No running between vendors: we bring checked artists and suppliers, and one coordinator keeps them on time.`}
+        />
+
+        {/* Phones and tablets: a list that opens one group at a time. */}
+        <div className="mt-12 grid gap-2.5 lg:hidden">
+          {SERVICE_GROUPS.map((x, i) => {
+            const XIcon = SERVICE_ICONS[x.icon];
+            const isOpen = open === i;
             return (
-              <Reveal key={s.title} fx="zoom" delay={(i % 4) * 90} className="w-[72%] flex-none snap-start sm:w-auto">
-                <div onPointerMove={spotlight} className="spot group h-full rounded-[24px] border border-white/10 bg-white/[.03] p-6 transition duration-500 ease-silk hover:-translate-y-1 hover:border-gold/40 hover:bg-white/[.06]">
-                  <Icon className="h-8 w-8 text-gold-light transition-transform duration-500 group-hover:scale-110" strokeWidth={1.4} />
-                  <h3 className="mt-6 font-display text-2xl font-semibold">{s.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-cream/65">{s.text}</p>
+              <div key={x.title} className={`rounded-[22px] border transition-colors duration-500 ${isOpen ? "border-gold/50 bg-white/[.06]" : "border-white/10 bg-white/[.03]"}`}>
+                <h3>
+                  <button type="button" className="flex w-full items-center gap-4 px-4 py-4 text-left sm:px-5" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : i)}>
+                    <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-gold/15 text-gold-light">
+                      <XIcon className="h-5 w-5" strokeWidth={1.6} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-caps text-[10px] tracking-[0.3em] text-gold">{String(i + 1).padStart(2, "0")} · {x.items.length} SERVICES</span>
+                      <span className="mt-0.5 block font-display text-[22px] font-semibold leading-tight">{x.title}</span>
+                    </span>
+                    <span className={`grid h-8 w-8 flex-none place-items-center rounded-full transition-all duration-500 ease-silk ${isOpen ? "rotate-180 bg-gold text-night" : "bg-white/10 text-gold-light"}`}>
+                      <ChevronDown className="h-4 w-4" />
+                    </span>
+                  </button>
+                </h3>
+                <div className={`grid transition-[grid-template-rows] duration-500 ease-silk ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-6 sm:px-5">
+                      <p className="mb-4 font-display text-lg italic text-gold-light">{x.sub}</p>
+                      <GroupItems g={x} />
+                    </div>
+                  </div>
                 </div>
-              </Reveal>
+              </div>
             );
           })}
         </div>
+
+        {/* Computers: the groups on the left, the chosen group's services on the right. */}
+        <div className="mt-14 hidden gap-8 lg:grid lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.3fr)]">
+          <div role="tablist" aria-label="Service groups" aria-orientation="vertical" className="grid gap-1.5">
+            {SERVICE_GROUPS.map((x, i) => {
+              const XIcon = SERVICE_ICONS[x.icon];
+              const on = open === i;
+              return (
+                <button
+                  key={x.title}
+                  type="button"
+                  role="tab"
+                  id={`svc-tab-${i}`}
+                  aria-selected={on}
+                  aria-controls="svc-panel"
+                  onClick={() => setOpen(i)}
+                  className={`group flex items-center gap-4 rounded-2xl px-4 py-3 text-left transition duration-300 ease-silk ${on ? "bg-gradient-to-r from-gold/25 to-transparent text-cream" : "text-cream/70 hover:bg-white/[.05] hover:text-cream"}`}
+                >
+                  <span className={`font-caps text-xs tracking-[0.2em] ${on ? "text-gold-light" : "text-gold/60"}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <XIcon className={`h-5 w-5 flex-none ${on ? "text-gold-light" : "text-gold/70"}`} strokeWidth={1.6} />
+                  <span className="flex-1 font-display text-[22px] font-semibold leading-tight">{x.title}</span>
+                  <span className={`text-xs font-semibold ${on ? "text-gold-light" : "text-cream/40"}`}>{x.items.length}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div id="svc-panel" role="tabpanel" aria-labelledby={`svc-tab-${open}`} className="relative">
+            <div key={open} onPointerMove={spotlight} className="spot sticky top-28 animate-pop rounded-[32px] border border-gold/30 bg-white/[.04] p-10">
+              <Icon className="h-10 w-10 text-gold-light" strokeWidth={1.4} />
+              <p className="mt-6 font-caps text-xs tracking-[0.3em] text-gold">
+                {String(open + 1).padStart(2, "0")} · {g.items.length} SERVICES
+              </p>
+              <h3 className="mt-2 font-display text-5xl font-semibold leading-tight">{g.title}</h3>
+              <p className="mt-2 font-display text-xl italic text-gold-light">{g.sub}</p>
+              <Divider className="my-7" />
+              <GroupItems g={g} />
+            </div>
+          </div>
+        </div>
+
+        <Reveal className="mt-12 flex flex-wrap items-center justify-center gap-3">
+          <CatalogueButton className="btn-line text-gold-light" />
+          <a href="#contact" className="btn-line text-cream hover:text-gold-light">
+            Get a written quote <ArrowRight className="h-4 w-4" />
+          </a>
+        </Reveal>
       </div>
     </section>
   );
@@ -258,7 +383,7 @@ export function HowItWorks() {
   return (
     <section id="how" className="band relative bg-tint/60">
       <div className="wrap">
-        <SectionHead center kicker="How we work" title="Four calm steps to your big day" />
+        <SectionHead center kicker="How we work" title="Four calm steps to your big day" lead="Tell us, we plan, you approve, we deliver." />
         <ol ref={ref} className="relative mx-auto mt-16 max-w-4xl">
           {/* The gold line fills in as you scroll. */}
           <span aria-hidden className="absolute bottom-0 left-7 top-0 w-px bg-gold/20 md:left-1/2" />
@@ -307,7 +432,7 @@ export function Packages() {
               >
                 {p.featured && (
                   <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-gold-deep via-gold-light to-gold-deep px-4 py-1.5 font-caps text-[10px] font-bold tracking-[0.25em] text-night shadow-glow">
-                    MOST CHOSEN
+                    RECOMMENDED
                   </span>
                 )}
                 <p className={`font-caps text-xs tracking-[0.3em] ${p.featured ? "text-gold-light" : "text-gold-deep"}`}>PACKAGE {String(i + 1).padStart(2, "0")}</p>
@@ -345,7 +470,7 @@ export function VenueHelp() {
         <div>
           <SectionHead center={false} kicker="Kalyana mandapams and halls" title="We find and book the hall for you" />
           <Reveal delay={120}>
-            <p className="lead mt-5 max-w-lg">No hunting from hall to hall. We check which halls are free on your dates and book the right one for your guest count and budget.</p>
+            <p className="lead mt-5 max-w-lg">No hunting from hall to hall. Kalyana mandapams, function and convention halls, gardens, temple and resort venues, or your own home or terrace: we check what is free on your dates and book the right place for your guest count and budget.</p>
             <a href="#contact" className="btn-gold mt-8">
               Tell us your dates <ArrowRight className="h-4 w-4" />
             </a>
@@ -376,12 +501,12 @@ export function WhyUs() {
     <section id="why" className="grain relative overflow-hidden bg-night py-20 text-cream sm:py-28">
       <Sparkles density={0.5} />
       <div className="wrap relative">
-        <SectionHead light kicker="Why families choose us" title="We solve what usually goes wrong" />
-        <div className="mt-14 grid gap-px overflow-hidden rounded-[32px] border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionHead light kicker="The Nandan difference" title="Why families trust us with their biggest days" />
+        <div className="mt-14 grid gap-px overflow-hidden rounded-[32px] border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
           {WHY.map((w, i) => (
-            <Reveal key={w.title} delay={(i % 3) * 100} fx="blur" className="h-full">
-              <div onPointerMove={spotlight} className="spot group h-full bg-night p-8 transition-colors duration-500 hover:bg-night-2">
-                <span className="text-foil font-display text-6xl font-semibold leading-none">{String(i + 1).padStart(2, "0")}</span>
+            <Reveal key={w.title} delay={(i % 4) * 100} fx="blur" className="h-full">
+              <div onPointerMove={spotlight} className="spot group h-full bg-night p-7 transition-colors duration-500 hover:bg-night-2 sm:p-8">
+                <span className="text-foil font-display text-5xl font-semibold leading-none sm:text-6xl">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-5 font-display text-2xl font-semibold">{w.title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-cream/65">{w.text}</p>
               </div>
@@ -492,12 +617,16 @@ export function CtaBand() {
             Let's plan your <span className="text-foil italic">celebration</span>
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-lg text-cream/70">Good muhurtham dates fill up early. Tell us yours and we will check halls and vendors today.</p>
+          <p className="mt-3 font-semibold text-gold-light">{BUSINESS.reply}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <a href="#contact" className="btn-gold">
               Check your date <ArrowRight className="h-4 w-4" />
             </a>
             <a href={whatsappUrl(`Namaskaram, I would like to plan a function with ${BUSINESS.name}.`)} target="_blank" rel="noopener" className="btn-line text-cream hover:text-gold-light">
-              <MessageCircle className="h-4 w-4" /> {BUSINESS.phoneDisplay}
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </a>
+            <a href={telUrl()} className="btn-line text-cream hover:text-gold-light">
+              <Phone className="h-4 w-4" /> Call {BUSINESS.phoneDisplay}
             </a>
           </div>
         </Reveal>
@@ -516,7 +645,7 @@ export function Faq() {
         <Reveal>
           <p className="kicker">Questions</p>
           <h2 className="h2">Families often ask</h2>
-          <p className="lead mt-5">Anything else? Message us on WhatsApp and we will answer the same day.</p>
+          <p className="lead mt-5">Anything else? Call or WhatsApp us on {BUSINESS.phoneDisplay} and we reply within 2 hours, 9 am to 9 pm.</p>
         </Reveal>
         <div className="grid gap-3">
           {FAQ.map((f, i) => {
