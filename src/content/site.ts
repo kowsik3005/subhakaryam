@@ -28,12 +28,6 @@ export const BUSINESS = {
 /** Public address of the live site, used for search tags when Vercel does not give one. */
 export const SITE_URL = "https://nandan-events.vercel.app";
 
-/** The two people named in the catalogue. Each takes calls and WhatsApp messages. */
-export const CONTACTS = [
-  { name: "Kowsik", phoneDisplay: "+91 90147 60259", digits: "919014760259" },
-  { name: "Mano Sravya", phoneDisplay: "+91 83411 21915", digits: "918341121915" },
-];
-
 declare const __CATALOGUE__: string | undefined;
 /** The catalogue PDF in public/, or empty when the file is not there (then no download button shows). */
 export const CATALOGUE_PDF: string = typeof __CATALOGUE__ === "string" ? __CATALOGUE__ : "";

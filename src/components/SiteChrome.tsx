@@ -1,6 +1,6 @@
 import { ArrowUp, Instagram, Mail, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { BUSINESS, CONTACTS, GALLERY, LOOKS, STORIES, instagramUrl, telUrl, whatsappUrl } from "../content/site";
+import { BUSINESS, GALLERY, LOOKS, STORIES, instagramUrl, telUrl, whatsappUrl } from "../content/site";
 import { prefersReducedMotion } from "../lib/motion";
 import { Diamond, FullLogo, Monogram, MonogramSmall, Wordmark } from "./Brand";
 
@@ -263,16 +263,6 @@ export function Footer() {
                 <MessageCircle className="h-3.5 w-3.5 text-gold" /> WhatsApp
               </a>
             </span>
-            {CONTACTS.map((c) => (
-              <span key={c.name} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a className="inline-flex items-center gap-2 transition-colors hover:text-gold-light" href={telUrl(c.phoneDisplay)}>
-                  <Phone className="h-4 w-4 text-gold" /> {c.name} · {c.phoneDisplay}
-                </a>
-                <a className="inline-flex items-center gap-1.5 text-sm text-cream/60 transition-colors hover:text-gold-light" href={whatsappUrl(undefined, c.digits)} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.name}`}>
-                  <MessageCircle className="h-3.5 w-3.5 text-gold" /> WhatsApp
-                </a>
-              </span>
-            ))}
             <a className="inline-flex items-center gap-2 break-all transition-colors hover:text-gold-light" href={`mailto:${BUSINESS.email}`}>
               <Mail className="h-4 w-4 flex-none text-gold" /> {BUSINESS.email}
             </a>
