@@ -277,7 +277,10 @@ export function CatalogueButton({ className = "" }: { className?: string }) {
 }
 
 export function Services() {
+  // Computers show one group's services beside the list, so a group is always chosen there.
   const [open, setOpen] = useState(0);
+  // Phones and tablets: every group starts closed until it is tapped.
+  const [mOpen, setMOpen] = useState(-1);
   const total = SERVICE_GROUPS.reduce((n, g) => n + g.items.length, 0);
   const g = SERVICE_GROUPS[open];
   const Icon = SERVICE_ICONS[g.icon];
@@ -296,11 +299,11 @@ export function Services() {
         <div className="mt-12 grid gap-2.5 lg:hidden">
           {SERVICE_GROUPS.map((x, i) => {
             const XIcon = SERVICE_ICONS[x.icon];
-            const isOpen = open === i;
+            const isOpen = mOpen === i;
             return (
               <div key={x.title} className={`rounded-[22px] border transition-colors duration-500 ${isOpen ? "border-gold/50 bg-white/[.06]" : "border-white/10 bg-white/[.03]"}`}>
                 <h3>
-                  <button type="button" className="flex w-full items-center gap-4 px-4 py-4 text-left sm:px-5" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : i)}>
+                  <button type="button" className="flex w-full items-center gap-4 px-4 py-4 text-left sm:px-5" aria-expanded={isOpen} onClick={() => setMOpen(isOpen ? -1 : i)}>
                     <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-gold/15 text-gold-light">
                       <XIcon className="h-5 w-5" strokeWidth={1.6} />
                     </span>
