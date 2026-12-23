@@ -101,3 +101,10 @@ that day is marked when you assign them; you can still choose them.
   red on **Today** and on the event.
 - They only see your message when they open their page, so use **Tell them on WhatsApp** after writing.
 - Messages can't be edited or deleted. Chats close when the event is finished or cancelled.
+
+## 9. Latest updates on the client's page
+- The tracking page starts with **Latest updates**: vendors confirmed, money received or returned,
+  checklist items done, services added or removed after the agreement, and changes to date, time,
+  place or the day plan.
+- It writes itself when you save the event. Undo something and it leaves the list.
+- Checklist items marked as not for the client, costs, notes and staff names never appear.
