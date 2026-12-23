@@ -1,9 +1,10 @@
-import { Check, Copy, ExternalLink, FileText, Link2, MessageCircle, Pencil, Phone, Plus, RotateCcw } from "lucide-react";
+import { Check, Copy, ExternalLink, FileText, Link2, MessageCircle, MessagesSquare, Pencil, Phone, Plus, RotateCcw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useOps } from "../../data/ops";
 import { bookingPayments, list, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
+import { eventThreads, linkOf, linkState, LINK_STATE } from "../../domain/chat";
 import { EXPENSE_CATEGORIES, EXPENSE_STATUS, KIND_LABEL, PRIORITY_LABEL, VENDOR_STATUS } from "../../domain/constants";
 import type { EventFinance, VendorAccount } from "../../domain/finance";
 import { fmtDate, fmtShort, rupees, today, waLink } from "../../domain/format";
@@ -19,6 +20,7 @@ import { bookingInfo, useRunAction } from "../shared";
 import { ConfirmedSheet } from "../quote/ConfirmedSheet";
 import { QuoteCard } from "../quote/QuoteCard";
 import { EventCatalogue } from "../quote/EventCatalogue";
+import { JobLinkButton } from "../chat/JobLinkButton";
 import { ProgrammeCard } from "./ProgrammeCard";
 
 export type Open =
@@ -455,8 +457,26 @@ export function ServicesTab({ b, f, open }: TabProps) {
 
 /* ============================== Vendors ============================== */
 
+/** What the vendor said on their own page, and the buttons to ask or chat. */
+function VendorAnswer({ b, vendorId }: { b: Booking; vendorId: string }) {
+  const { db } = useStore();
+  const st = linkState(b, vendorId, linkOf(db, b.id, vendorId));
+  const unread = eventThreads(db, b).find((t) => t.vendorId === vendorId)?.unread || 0;
+  return (
+    <div className={cx("mb-3 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2", st === "no" || st === "again" ? "bg-bad-soft" : "bg-raised")}>
+      <span className="min-w-0 flex-1 text-[13.5px] font-medium">
+        {st === "no" ? "They said they can't come. Assign someone else." : st === "again" ? "The date changed after they answered. Send the link again." : LINK_STATE[st].label}
+      </span>
+      <JobLinkButton b={b} vendorId={vendorId} primary={st === "none" || st === "again"} />
+      <Link to={`/messages?e=${b.id}&v=${vendorId}`} className="flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium hover:border-gold">
+        <MessagesSquare className="h-4 w-4" /> Chat{unread > 0 && ` (${unread} new)`}
+      </Link>
+    </div>
+  );
+}
+
 export function VendorsTab({ b, f, open }: TabProps) {
-  const { db, canMoney } = useStore();
+  const { db, repo, canMoney } = useStore();
   const nameOf = (v: VendorAccount) => (v.kind === "hall" ? db.halls[v.payeeId]?.name : db.vendors[v.payeeId]?.name) || "Removed vendor";
   const phoneOf = (v: VendorAccount) => (v.kind === "hall" ? db.halls[v.payeeId]?.phone : db.vendors[v.payeeId]?.phone) || "";
   const statusOf = (v: VendorAccount) => {
@@ -493,6 +513,7 @@ export function VendorsTab({ b, f, open }: TabProps) {
               }
               action={<Pill tone={st.tone}>{st.label}</Pill>}
             >
+              {repo.features.chat && v.kind === "vendor" && !b.draft && b.items.some((i) => i.vendorId === v.payeeId) && <VendorAnswer b={b} vendorId={v.payeeId} />}
               <div className="tabular grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-5">
                 <Fig label="Agreed" value={v.agreed} />
                 <Fig label="Advance paid" value={advance} />

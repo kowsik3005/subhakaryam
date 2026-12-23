@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_SETTINGS } from "../domain/constants";
-import type { Booking, CatalogueItem, Client, Collection, DB, Enquiry, Expense, Hall, Hold, Note, Payment, Role, Settings, TeamMember, Vendor, VendorPayment } from "../domain/types";
+import type { Booking, CatalogueItem, Client, Collection, DB, Enquiry, Expense, Hall, Hold, Message, Note, Payment, Role, Settings, TeamMember, Vendor, VendorLink, VendorPayment } from "../domain/types";
 import { EMPTY_DB, type Change, type Repository, type SessionUser } from "./repository";
 
 type Row = Record<string, unknown>;
@@ -81,6 +81,16 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
     from: (r): Enquiry => ({ id: s(r.id), name: s(r.name), phone: s(r.phone), eventType: s(r.event_type), eventDate: s(r.event_date), guests: n(r.guests), area: s(r.area), needs: s(r.needs), status: r.status as Enquiry["status"], createdAt: s(r.created_at), source: s(r.source) || "website" }),
     to: (x) => ({ id: x.id, status: x.status }),
   },
+  messages: {
+    table: "messages",
+    from: (r): Message => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), side: r.side as Message["side"], text: s(r.body), by: s(r.author), at: s(r.created_at), readAt: s(r.read_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId || null, side: x.side, body: x.text, author: x.by }),
+  },
+  links: {
+    table: "vendor_links",
+    from: (r): VendorLink => ({ id: s(r.id), bookingId: s(r.booking_id), vendorId: s(r.vendor_id), token: s(r.token), reply: s(r.reply) as VendorLink["reply"], repliedAt: s(r.replied_at), repliedDates: Array.isArray(r.replied_dates) ? (r.replied_dates as string[]) : [], openedAt: s(r.opened_at) }),
+    to: (x) => ({ id: x.id, booking_id: x.bookingId, vendor_id: x.vendorId, token: x.token }),
+  },
 };
 
 /** Every column of a new enquiry the team adds by hand. */
@@ -124,7 +134,7 @@ function samePageLock() {
 
 export class SupabaseRepository implements Repository {
   readonly mode = "live" as const;
-  features = { vendorServices: false, levelPrices: false };
+  features = { vendorServices: false, levelPrices: false, chat: false };
   readonly client: SupabaseClient;
 
   constructor(url: string, anonKey: string) {
@@ -224,15 +234,20 @@ export class SupabaseRepository implements Repository {
     }
   }
 
+  /** Tables this database has. Asking for (or listening to) a missing one would fail everything. */
+  private collections() {
+    return (Object.keys(TABLES) as Collection[]).filter((c) => this.features.chat || (c !== "messages" && c !== "links"));
+  }
+
   async load(): Promise<DB> {
     const { data: srow, error } = await this.client.from("business_settings").select("*").eq("id", 1).maybeSingle();
     if (error) throw new Error(error.message);
     const has = async (table: string, column: string) => !(await this.client.from(table).select(column).limit(1)).error;
-    const [vendorServices, levelPrices] = await Promise.all([has("vendors", "services"), has("catalogue_items", "prices")]);
-    this.features = { vendorServices, levelPrices };
+    const [vendorServices, levelPrices, messages, links] = await Promise.all([has("vendors", "services"), has("catalogue_items", "prices"), has("messages", "id"), has("vendor_links", "id")]);
+    this.features = { vendorServices, levelPrices, chat: messages && links };
     const db = EMPTY_DB(fromSettingsRow(srow as Row | null));
     await Promise.all(
-      (Object.keys(TABLES) as Collection[]).map(async (col) => {
+      this.collections().map(async (col) => {
         const t = TABLES[col];
         const rows = await this.all(t.table);
         const bag = db[col] as Record<string, unknown>;
@@ -247,7 +262,7 @@ export class SupabaseRepository implements Repository {
 
   subscribe(cb: (c: Change) => void) {
     const ch = this.client.channel("desk");
-    for (const col of Object.keys(TABLES) as Collection[]) {
+    for (const col of this.collections()) {
       const t = TABLES[col];
       ch.on("postgres_changes", { event: "*", schema: "public", table: t.table }, (p) => {
         if (p.eventType === "DELETE") {
@@ -260,8 +275,34 @@ export class SupabaseRepository implements Repository {
       });
     }
     ch.on("postgres_changes", { event: "*", schema: "public", table: "business_settings" }, (p) => cb({ col: "settings", rec: fromSettingsRow(p.new as Row) }));
-    ch.subscribe();
+    // Phones pause pages in the background and live updates can be missed. On return (or after a
+    // dropped connection) fetch what changed meanwhile, so chats are complete and a vendor's
+    // answer is never overwritten by an old copy of the event.
+    let since = Date.now();
+    let joined = false;
+    const catchUp = async () => {
+      const from = new Date(since - 2 * 60_000).toISOString();
+      const started = Date.now();
+      const asks: [Collection, string][] = [["bookings", "updated_at"]];
+      if (this.features.chat) asks.push(["messages", "created_at"], ["messages", "read_at"], ["links", "replied_at"], ["links", "opened_at"]);
+      const got = await Promise.all(asks.map(async ([col, at]) => ({ col, ...(await this.client.from(TABLES[col].table).select("*").gte(at, from).limit(1000)) })));
+      if (got.some((g) => g.error)) return; // offline: try again next time, from the same point
+      since = started;
+      for (const g of got)
+        for (const r of g.data as Row[]) {
+          const rec = TABLES[g.col].from(r) as { id: string };
+          cb({ col: g.col, id: rec.id, rec });
+        }
+    };
+    const onShow = () => (document.hidden ? void (since = Math.min(since, Date.now())) : void catchUp());
+    document.addEventListener("visibilitychange", onShow);
+    ch.subscribe((status) => {
+      if (status !== "SUBSCRIBED") return;
+      if (joined) void catchUp();
+      joined = true;
+    });
     return () => {
+      document.removeEventListener("visibilitychange", onShow);
       this.client.removeChannel(ch);
     };
   }
@@ -280,6 +321,18 @@ export class SupabaseRepository implements Repository {
       const upd = await this.client.from(t.table).update(row).eq("hall_id", row.hall_id).eq("hold_date", row.hold_date).eq("booking_id", row.booking_id).select("hall_id");
       if (upd.error) throw new Error(friendly(upd.error.message, upd.error.code));
       if (!upd.data?.length) throw new Error("That hall is already held for that date.");
+      return;
+    }
+    if (col === "messages") {
+      // Ours are only ever added; theirs are only ever marked as read.
+      const m = rec as Message;
+      const { error } = m.side === "team" ? await this.client.from(t.table).insert(row) : await this.client.from(t.table).update({ read_at: m.readAt }).eq("id", m.id);
+      if (error) throw new Error(friendly(error.message, error.code));
+      return;
+    }
+    if (col === "links") {
+      const { error } = await this.client.from(t.table).insert(row);
+      if (error) throw new Error(error.code === "23505" ? "Someone else just made this vendor's link. Refresh the page and send it again." : friendly(error.message, error.code));
       return;
     }
     if (col === "enquiries") {

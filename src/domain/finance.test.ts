@@ -116,7 +116,7 @@ describe("eventFinance", () => {
 
 describe("businessFinance and monthly", () => {
   const db = (): DB => ({
-    settings: DEFAULT_SETTINGS, halls: {}, vendors: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {}, clients: {},
+    settings: DEFAULT_SETTINGS, halls: {}, vendors: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {}, messages: {}, links: {}, clients: {},
     bookings: {
       b: booking([item("A", 10000, 6000, "v1")]),
       d: booking([item("Draft", 99999, 0)], { id: "d", draft: true }),

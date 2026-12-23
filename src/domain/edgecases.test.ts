@@ -19,7 +19,7 @@ const exp = (amount: number, status: Expense["status"] = "paid", bookingId = "b"
 
 const ON = "2026-12-06";
 const dbWith = (bookings: Booking[], payments: Payment[] = [], vpayments: VendorPayment[] = [], expenses: Expense[] = []): DB => ({
-  settings: DEFAULT_SETTINGS, halls: {}, vendors: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {}, clients: {},
+  settings: DEFAULT_SETTINGS, halls: {}, vendors: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {}, messages: {}, links: {}, clients: {},
   bookings: Object.fromEntries(bookings.map((b) => [b.id, b])),
   payments: Object.fromEntries(payments.map((p) => [p.id, p])),
   vpayments: Object.fromEntries(vpayments.map((p) => [p.id, p])),

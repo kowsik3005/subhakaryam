@@ -36,8 +36,10 @@ describe("existing desk data in this browser", () => {
     vi.stubGlobal("localStorage", ls);
     const { LocalRepository } = await import("./localRepo");
     const db = await new LocalRepository().load();
-    expect(db).toEqual(OLD);
-    expect(JSON.parse(ls.map.get("ne-desk-v3")!)).toEqual(OLD);
+    // Nothing stored is changed; collections added since then start empty.
+    const now = { ...OLD, messages: {}, links: {} };
+    expect(db).toEqual(now);
+    expect(JSON.parse(ls.map.get("ne-desk-v3")!)).toEqual(now);
   });
 
   it("keeps a copy before a reset", async () => {

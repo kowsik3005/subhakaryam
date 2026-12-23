@@ -52,8 +52,8 @@ export function Card({ title, action, children, className, id }: { title?: React
     <section id={id} className={cx("card p-4 sm:p-5", id && "scroll-mt-28", className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center gap-2">
-          {title && <h3 className="flex flex-1 items-center gap-2 text-[15px] font-semibold tracking-tight [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-mute">{title}</h3>}
-          {action && <div className="flex gap-2">{action}</div>}
+          {title && <h3 className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold tracking-tight [&>span]:min-w-0 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-mute">{title}</h3>}
+          {action && <div className="flex flex-none gap-2">{action}</div>}
         </header>
       )}
       {children}

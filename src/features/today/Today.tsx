@@ -1,9 +1,10 @@
-import { AlertTriangle, ArrowRight, CalendarPlus, Check, HandCoins, ListPlus, MapPin, MessageCircle, MessageSquarePlus, Phone, Truck } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarPlus, Check, HandCoins, ListPlus, MapPin, MessageCircle, MessagesSquare, MessageSquarePlus, Phone, Truck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useOps } from "../../data/ops";
 import { activeBookings } from "../../data/selectors";
 import { useStore } from "../../data/store";
+import { unreadTotal, vendorProblems } from "../../domain/chat";
 import { addDays, fmtDate, fmtShort, rupees, today, waLink } from "../../domain/format";
 import { todayPlan } from "../../domain/today";
 import type { Booking } from "../../domain/types";
@@ -30,7 +31,7 @@ function dueLabel(due: string, on: string) {
  * It only reads the stored records; every change goes through the same actions the event page uses.
  */
 export default function Today() {
-  const { db, canEdit, canMoney, put, member, me } = useStore();
+  const { db, repo, canEdit, canMoney, put, member, me } = useStore();
   const ops = useOps();
   const quick = useQuick();
   const nav = useNavigate();
@@ -53,7 +54,9 @@ export default function Today() {
 
   const collectTotal = plan.collect.reduce((s, r) => s + (r.overdue || r.due), 0);
   const payTotal = plan.pay.reduce((s, p) => s + p.amount, 0);
-  const nothing = !plan.ground.length && !plan.tasks.length && !plan.collect.length && !plan.pay.length && !plan.call.length && !plan.unready.length && !plan.clashes.length;
+  const unread = repo.features.chat ? unreadTotal(db) : 0;
+  const problems = repo.features.chat ? vendorProblems(db) : [];
+  const nothing = !unread && !problems.length && !plan.ground.length && !plan.tasks.length && !plan.collect.length && !plan.pay.length && !plan.call.length && !plan.unready.length && !plan.clashes.length;
 
   return (
     <div className="animate-rise pb-6">
@@ -82,8 +85,22 @@ export default function Today() {
         {!canMoney && <Count href="#call" n={plan.call.length} label="New enquiries" />}
       </div>
 
-      {(plan.clashes.length > 0 || plan.unready.length > 0) && (
+      {(plan.clashes.length > 0 || plan.unready.length > 0 || unread > 0 || problems.length > 0) && (
         <div className="mt-4 grid gap-2 px-4 sm:px-6">
+          {unread > 0 && (
+            <Link to="/messages" className="flex items-center gap-2 rounded-xl bg-info-soft px-4 py-3 text-[14px] font-semibold text-info">
+              <MessagesSquare className="h-4 w-4 flex-none" />
+              <span className="flex-1">{unread} new message{unread === 1 ? "" : "s"} from clients and vendors</span>
+              <ArrowRight className="h-4 w-4 flex-none" />
+            </Link>
+          )}
+          {problems.map((p) => (
+            <Link key={`${p.b.id}${p.vendorId}`} to={`/event/${p.b.id}?tab=vendors`} className="flex items-center gap-2 rounded-xl bg-bad-soft px-4 py-3 text-[14px] font-semibold text-bad">
+              <AlertTriangle className="h-4 w-4 flex-none" />
+              <span className="flex-1">{p.state === "no" ? `${p.name} can't come` : `Date changed: ask ${p.name} again`} · {nameOf(p.b)}</span>
+              <ArrowRight className="h-4 w-4 flex-none" />
+            </Link>
+          ))}
           {plan.clashes.length > 0 && (
             <Link to="/work?tab=clashes" className="flex items-center gap-2 rounded-xl bg-bad-soft px-4 py-3 text-[14px] font-semibold text-bad">
               <AlertTriangle className="h-4 w-4 flex-none" />

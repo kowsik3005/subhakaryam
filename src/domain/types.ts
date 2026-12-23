@@ -295,6 +295,34 @@ export interface TeamMember {
   role: Role;
 }
 
+/** One chat message. The client and vendors write from their private pages ("guest"). */
+export interface Message {
+  id: ID;
+  bookingId: ID;
+  /** "" for the chat with the client. */
+  vendorId: ID | "";
+  side: "team" | "guest";
+  text: string;
+  /** Who on our team wrote it. Never shown to the client or vendor. */
+  by: string;
+  at: string;
+  /** When the other side saw it; "" until then. */
+  readAt: string;
+}
+
+/** A vendor's private page for one event, and what they answered there. */
+export interface VendorLink {
+  id: ID;
+  bookingId: ID;
+  vendorId: ID;
+  token: string;
+  reply: "" | "yes" | "no";
+  repliedAt: string;
+  /** The job dates they answered for. */
+  repliedDates: ISODate[];
+  openedAt: string;
+}
+
 export interface DB {
   settings: Settings;
   clients: Record<ID, Client>;
@@ -308,6 +336,8 @@ export interface DB {
   notes: Record<ID, Note>;
   holds: Record<ID, Hold>;
   enquiries: Record<ID, Enquiry>;
+  messages: Record<ID, Message>;
+  links: Record<ID, VendorLink>;
 }
 
 export type Collection = Exclude<keyof DB, "settings">;

@@ -106,13 +106,27 @@ function seed(): DB {
   db.enquiries = {
     e1: { id: "e1", name: "Suresh (sample)", phone: "9800000000", eventType: "Housewarmings", eventDate: iso(40), guests: 150, area: "Sample area North", needs: "Pooja decoration, photographer", status: "new", createdAt: new Date().toISOString() },
   };
+  const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  db.messages = {
+    m1: { id: "m1", bookingId: "b1", vendorId: "", side: "guest", text: "Can we add a flower swing for Haldi?", by: "", at: at(95), readAt: at(90) },
+    m2: { id: "m2", bookingId: "b1", vendorId: "", side: "team", text: "Yes, we can. We will send two designs this evening.", by: "Demo", at: at(88), readAt: at(80) },
+    m3: { id: "m3", bookingId: "b1", vendorId: "", side: "guest", text: "Thank you. Please keep it yellow and white.", by: "", at: at(12), readAt: "" },
+    m4: { id: "m4", bookingId: "b1", vendorId: "v3", side: "guest", text: "Is the plate count 600 final?", by: "", at: at(40), readAt: "" },
+  };
+  const dates = [iso(76), iso(77)];
+  db.links = {
+    l1: { id: "l1", bookingId: "b1", vendorId: "v1", token: newTrackToken(), reply: "yes", repliedAt: at(3000), repliedDates: dates, openedAt: at(3100) },
+    l2: { id: "l2", bookingId: "b1", vendorId: "v3", token: newTrackToken(), reply: "", repliedAt: "", repliedDates: [], openedAt: at(45) },
+    l3: { id: "l3", bookingId: "b1", vendorId: "v6", token: newTrackToken(), reply: "no", repliedAt: at(200), repliedDates: dates, openedAt: at(210) },
+  };
   return db;
 }
 
 function read(): DB | null {
   try {
     const s = localStorage.getItem(KEY);
-    return s ? (JSON.parse(s) as DB) : null;
+    // Data saved before a collection existed gets an empty one.
+    return s ? { ...EMPTY_DB(DEFAULT_SETTINGS), ...(JSON.parse(s) as DB) } : null;
   } catch {
     return null;
   }
@@ -132,7 +146,7 @@ function demoRole(): Role {
 
 export class LocalRepository implements Repository {
   readonly mode = "demo" as const;
-  readonly features = { vendorServices: true, levelPrices: true };
+  readonly features = { vendorServices: true, levelPrices: true, chat: true };
   private db: DB = read() || seed();
 
   private save() {

@@ -2,12 +2,14 @@ import type { Collection, DB, Role, Settings, TeamMember } from "../domain/types
 
 export type Change = { col: Collection; id: string; rec: unknown | null } | { col: "settings"; rec: Settings };
 
-/** Added by migration 20261223000100. Until it has run, the matching fields are hidden and never sent. */
+/** Added by migrations 20261223000100 and 20261224000100. Until they have run, the matching parts are hidden and never sent. */
 export interface Features {
   /** vendors.services */
   vendorServices: boolean;
   /** catalogue_items.prices */
   levelPrices: boolean;
+  /** Tables messages and vendor_links, added by migration 20261224000100. */
+  chat: boolean;
 }
 
 export interface SessionUser {
@@ -63,4 +65,6 @@ export const EMPTY_DB = (settings: Settings): DB => ({
   notes: {},
   holds: {},
   enquiries: {},
+  messages: {},
+  links: {},
 });

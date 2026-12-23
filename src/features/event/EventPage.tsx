@@ -7,6 +7,8 @@ import { EVENT_STATUS, eventStatus } from "../../domain/eventStatus";
 import { financeOf, PAYMENT_STATUS_LABEL, paymentStatus } from "../../domain/finance";
 import { daysUntil, fmtShort, rupees, waLink } from "../../domain/format";
 import { Empty, Pill, cx } from "../../ui/kit";
+import { eventThreads } from "../../domain/chat";
+import { EventChat } from "../chat/EventChat";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 import { AgreementSheet, DetailsSheet, FinishSheet, FunctionSheet, PaySheet, PayVendorSheet, PlanSheet, RunSheet, ServiceSheet, TaskSheet } from "./sheets";
 import { ExpensesTab, PaymentsTab, PnlTab, ServicesTab, SummaryTab, TasksTab, VendorsTab, type Open } from "./tabs";
@@ -14,6 +16,7 @@ import { ExpensesTab, PaymentsTab, PnlTab, ServicesTab, SummaryTab, TasksTab, Ve
 /** One page, in the order a planner works through an event. Each name is also a jump link. */
 const TABS = [
   ["summary", "Overview"],
+  ["messages", "Messages"],
   ["tasks", "Tasks"],
   ["payments", "Client payments"],
   ["vendors", "Vendors"],
@@ -40,7 +43,7 @@ const DEEP: Record<string, { tab: Tab; open?: Open["kind"] }> = {
 export default function EventPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const { db, canMoney, canEdit } = useStore();
+  const { db, repo, canMoney, canEdit } = useStore();
   const [open, setOpen] = useState<Open | null>(null);
   const b = db.bookings[id];
   const [tab, setTabState] = useState<Tab>("summary");
@@ -99,6 +102,8 @@ export default function EventPage() {
       </div>
     );
 
+  const chat = repo.features.chat && !b.draft;
+  const unread = chat ? eventThreads(db, b).reduce((s, t) => s + t.unread, 0) : 0;
   const st = eventStatus(b);
   const ps = paymentStatus(f);
   const n = daysUntil(b.date);
@@ -185,7 +190,7 @@ export default function EventPage() {
 
       <nav aria-label="Jump to a section" className="sticky top-0 z-20 mt-4 border-b border-line bg-bg/95 backdrop-blur">
         <div className="flex gap-1 overflow-x-auto px-4 sm:px-6">
-          {TABS.map(([t, label]) => (
+          {TABS.filter(([t]) => t !== "messages" || chat).map(([t, label]) => (
             <button
               key={t}
               type="button"
@@ -194,14 +199,16 @@ export default function EventPage() {
               className={cx("relative whitespace-nowrap px-2.5 py-3 text-[14px] font-medium transition", tab === t ? "text-ink" : "text-mute hover:text-ink")}
             >
               {label}
+              {t === "messages" && unread > 0 && ` (${unread})`}
               {tab === t && <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-gold" />}
             </button>
           ))}
         </div>
       </nav>
 
-      <div className="grid gap-6 px-4 pb-10 pt-4 sm:px-6">
+      <div className="grid grid-cols-1 gap-6 px-4 pb-10 pt-4 sm:px-6">
         <Block id="summary" title="Overview"><SummaryTab b={b} f={f} open={setOpen} /></Block>
+        {chat && <Block id="messages" title="Messages"><EventChat key={params.get("chat") ?? ""} b={b} /></Block>}
         <Block id="tasks" title="Tasks"><TasksTab b={b} f={f} open={setOpen} /></Block>
         <Block id="payments" title="Client payments"><PaymentsTab b={b} f={f} open={setOpen} /></Block>
         <Block id="vendors" title="Vendors"><VendorsTab b={b} f={f} open={setOpen} /></Block>

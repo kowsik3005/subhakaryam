@@ -4,7 +4,7 @@ import type { Clash } from "../domain/jobs";
 import type { Payable } from "../domain/ledger";
 import { bookingTotal } from "../domain/money";
 import { desiredHolds, newId, newTrackToken, standardTasks } from "../domain/planning";
-import type { Booking, Client, Expense, LineItem, Payment, PaymentMode, VendorPayment, VendorStatus } from "../domain/types";
+import type { Booking, Client, Expense, LineItem, Message, Payment, PaymentMode, VendorPayment, VendorStatus } from "../domain/types";
 import { useToast } from "../ui/toast";
 import { bookingPayments, hallBusy, holdKey, list } from "./selectors";
 import { useStore } from "./store";
@@ -251,6 +251,25 @@ export function useOps() {
         const total = bookingTotal(b);
         if (b.agreement.quotedTotal === total && b.agreement.quotedAt?.slice(0, 10) === new Date().toISOString().slice(0, 10)) return;
         if (await update(b, (x) => void (x.agreement = { ...x.agreement, quotedAt: new Date().toISOString(), quotedTotal: total }), true)) await note(b.id, `Quote given: about ${rupees(total)}`);
+      },
+
+      async sendMessage(b: Booking, vendorId: string, text: string) {
+        const t = text.trim();
+        if (!t) return false;
+        return put("messages", { id: newId(), bookingId: b.id, vendorId, side: "team", text: t, by: me, at: new Date().toISOString(), readAt: "" }, { quiet: true });
+      },
+
+      async markRead(msgs: Message[]) {
+        const readAt = new Date().toISOString();
+        await Promise.all(msgs.filter((m) => m.side === "guest" && !m.readAt).map((m) => put("messages", { ...m, readAt }, { quiet: true })));
+      },
+
+      /** Gives a vendor their private page for this event. */
+      async addVendorLink(b: Booking, vendorId: string, token: string) {
+        if (Object.values(db.links).some((l) => l.bookingId === b.id && l.vendorId === vendorId)) return true;
+        const ok = await put("links", { id: newId(), bookingId: b.id, vendorId, token, reply: "", repliedAt: "", repliedDates: [], openedAt: "" }, { quiet: true });
+        if (ok) await note(b.id, `Job link made for ${db.vendors[vendorId]?.name || "vendor"}`);
+        return ok;
       },
 
       async createChecklist(b: Booking) {

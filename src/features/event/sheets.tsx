@@ -13,6 +13,7 @@ import { trackingUrl } from "../../lib/env";
 import { agreementPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, CategoryPicker, Chip, ConfirmButton, DataList, Field, Input, LinkButton, Option, Select, Sheet, Textarea, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
+import { useJobLink } from "../chat/JobLinkButton";
 import { HallPicker, PlanEditor, VendorPicker } from "./editors";
 
 type P = { b: Booking; open: boolean; onClose: () => void };
@@ -311,11 +312,12 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
 
   const fnInfo = b.functions.find((f) => f.name === i.fn);
   const forWhat = i.fn === "Whole event" ? b.type || "event" : `${i.fn} (${b.type || "event"})`;
+  const job = useJobLink(b, vendor ? i.vendorId : "");
   const waTarget = hall ? { phone: hall.phone, name: hall.contact || hall.name } : vendor ? { phone: vendor.phone, name: vendor.name } : undefined;
   const waText = hall
     ? `Namaskaram ${hall.contact || ""} garu. ${db.settings.name} would like to book ${hall.name} for ${forWhat}.\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nGuests: about ${guests || "-"}\nPlease confirm the date and rent.`
     : vendor
-      ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${forWhat}\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nVenue: ${placeOf(db, b, i.fn) || "to be confirmed"}${i.arrive ? `\nPlease arrive by: ${i.arrive}` : ""}${i.lead ? `\nOur person there: ${i.lead}` : ""}\nAmount: ${rupees(i.cost)}\nPlease confirm.`
+      ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${forWhat}\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nVenue: ${placeOf(db, b, i.fn) || "to be confirmed"}${i.arrive ? `\nPlease arrive by: ${i.arrive}` : ""}${i.lead ? `\nOur person there: ${i.lead}` : ""}\nAmount: ${rupees(i.cost)}\n${job.on ? `Please confirm here: ${job.url}` : "Please confirm."}`
       : "";
 
   return (
@@ -454,7 +456,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
             href={waLink(waTarget.phone, waText)}
             onClick={async () => {
               const x = commit();
-              if (x) await ops.save(x, true);
+              if (x && (await ops.save(x, true))) await job.save();
             }}
           >
             <MessageCircle /> Save and send details to {waTarget.name}

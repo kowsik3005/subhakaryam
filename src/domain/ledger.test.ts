@@ -18,7 +18,7 @@ const exp = (amount: number, status: Expense["status"] = "paid", bookingId = "b"
 
 const client = { id: "c1", name: "Rahul", phone: "+91 98480 12345", email: "", address: "", notes: "", createdAt: "2026-01-01" };
 const db = (): DB => ({
-  settings: DEFAULT_SETTINGS, halls: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {},
+  settings: DEFAULT_SETTINGS, halls: {}, catalogue: {}, notes: {}, holds: {}, enquiries: {}, messages: {}, links: {},
   vendors: { v1: { id: "v1", name: "Deco", cat: "Decoration", phone: "", area: "", rate: 0, unit: "event", score: 0, backup: false, notes: "", contact: "", address: "", payDetails: "" } },
   clients: { c1: client },
   bookings: {

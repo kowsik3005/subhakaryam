@@ -89,3 +89,15 @@ guess, not our rate: save our own price before quoting it.
 
 **Vendors > Who does what** lists every service with the vendors who give it. A vendor already booked
 that day is marked when you assign them; you can still choose them.
+
+## 8. Messages and vendor answers
+- **Clients** write from the chat on their live tracking link. **Vendors** write from their job link.
+- Every chat is in **Messages** in the menu, and inside each event. New ones show a number, and a line
+  on **Today**. Opening a chat marks it as read for the whole team.
+- **Send job link** (on the event, under Vendors) sends a vendor their own page on WhatsApp: the work,
+  date, place, their amount, and **Yes, I confirm** or **I can't come**. They never see the client's
+  prices or phone number, or other vendors.
+- Yes marks their services Confirmed. "Can't come", or a date that moved after they answered, shows in
+  red on **Today** and on the event.
+- They only see your message when they open their page, so use **Tell them on WhatsApp** after writing.
+- Messages can't be edited or deleted. Chats close when the event is finished or cancelled.

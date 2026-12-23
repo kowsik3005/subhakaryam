@@ -7,7 +7,7 @@ import {
   ChevronsRight,
   LayoutDashboard,
   ListChecks,
-  MessageSquare,
+  MessagesSquare,
   Sun,
   LogOut,
   Menu,
@@ -16,16 +16,19 @@ import {
   Search,
   Settings,
   Store,
+  UserPlus,
   Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useStore } from "../data/store";
+import { isUnread, unreadTotal } from "../domain/chat";
 import { ROLE_INFO } from "../domain/constants";
 import { QuickProvider, useQuick } from "../features/quick/QuickActions";
 import { Sheet, cx } from "../ui/kit";
+import { useToast } from "../ui/toast";
 
 interface NavItem {
   to: string;
@@ -41,7 +44,8 @@ export const NAV: NavItem[] = [
   { to: "/", label: "Today", icon: Sun, end: true },
   { to: "/events", label: "Events", icon: CalendarDays, also: ["/event/", "/new"] },
   { to: "/work", label: "Work plan", icon: ClipboardList },
-  { to: "/enquiries", label: "Enquiries", icon: MessageSquare },
+  { to: "/messages", label: "Messages", icon: MessagesSquare },
+  { to: "/enquiries", label: "Enquiries", icon: UserPlus },
   { to: "/calendar", label: "Calendar", icon: CalendarRange },
   { to: "/finance", label: "Money", icon: Wallet, also: ["/money"] },
   { to: "/vendors", label: "Vendors", icon: Store, also: ["/vendor/", "/people"] },
@@ -55,11 +59,11 @@ export const MORE: NavItem[] = [
   { to: "/overview", label: "Business overview", icon: LayoutDashboard },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
-const ALL = [...NAV, ...MORE];
+const EVERY = [...NAV, ...MORE];
 const MOBILE_MAIN = ["/", "/events", "/finance"];
 
 const inSection = (n: NavItem, path: string) => (n.end ? path === n.to : path.startsWith(n.to)) || !!n.also?.some((a) => path.startsWith(a));
-const nav = (to: string) => ALL.find((x) => x.to === to)!;
+const nav = (to: string) => EVERY.find((x) => x.to === to)!;
 
 export function Mark({ className = "h-9 w-9" }: { className?: string }) {
   return <img src="/icon-192.png" alt="" width={36} height={36} className={cx("flex-none rounded-lg bg-cream object-cover ring-1 ring-gold/40", className)} />;
@@ -84,12 +88,27 @@ function readCollapsed() {
 function Frame({ children }: { children: ReactNode }) {
   const { repo, db, member, role, me, canEdit } = useStore();
   const quick = useQuick();
+  const toast = useToast();
   const loc = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [more, setMore] = useState(false);
   const newEnq = Object.values(db.enquiries).filter((e) => e.status === "new").length;
+  const chat = repo.features.chat;
+  const ALL = EVERY.filter((n) => chat || n.to !== "/messages");
+  const unread = chat ? unreadTotal(db) : 0;
   const inWizard = loc.pathname.startsWith("/new");
   useEffect(() => setMore(false), [loc.pathname]);
+  // Say so when someone writes while the desk is open, unless their chat is already on screen.
+  const known = useRef(new Set(Object.keys(db.messages)));
+  useEffect(() => {
+    for (const m of Object.values(db.messages)) {
+      if (known.current.has(m.id)) continue;
+      known.current.add(m.id);
+      const b = db.bookings[m.bookingId];
+      if (isUnread(m) && b && !loc.pathname.startsWith("/messages")) toast(`New message from ${m.vendorId ? db.vendors[m.vendorId]?.name || "a vendor" : b.customer.name || "a client"}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db.messages]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -111,7 +130,7 @@ function Frame({ children }: { children: ReactNode }) {
       }
       return !c;
     });
-  const badge = (to: string) => (to === "/enquiries" ? newEnq : 0);
+  const badge = (to: string) => (to === "/enquiries" ? newEnq : to === "/messages" ? unread : 0);
   const who = member?.name || me || member?.email || "";
 
   return (
@@ -149,7 +168,7 @@ function Frame({ children }: { children: ReactNode }) {
           )}
         </button>
         <nav className="grid grid-cols-1 gap-0.5" aria-label="Main">
-          {NAV.map((n) => (
+          {NAV.filter((n) => ALL.includes(n)).map((n) => (
             <SideLink key={n.to} n={n} active={inSection(n, loc.pathname)} collapsed={collapsed} count={badge(n.to)} big />
           ))}
           <div className={cx("mb-1 mt-4 text-[11px] font-semibold uppercase tracking-wider text-white/35", collapsed ? "text-center" : "px-2.5")}>{collapsed ? "···" : "More"}</div>
@@ -193,7 +212,7 @@ function Frame({ children }: { children: ReactNode }) {
           >
             <Menu className="h-[22px] w-[22px]" />
             More
-            {newEnq > 0 && <span className="absolute right-[calc(50%-18px)] top-0.5 h-2 w-2 rounded-full bg-brand" />}
+            {newEnq + unread > 0 && <span className="absolute right-[calc(50%-18px)] top-0.5 h-2 w-2 rounded-full bg-brand" />}
           </button>
         </nav>
       )}
