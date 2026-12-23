@@ -110,5 +110,5 @@ export function sitemap(i: SeoInput): string {
 }
 
 export function robots(i: SeoInput): string {
-  return ["User-agent: *", "Allow: /", "Disallow: /track/", "Disallow: /t", "Disallow: /api/", ...(i.siteUrl ? ["", `Sitemap: ${i.siteUrl}/sitemap.xml`] : []), ""].join("\n");
+  return ["User-agent: *", "Allow: /", "Disallow: /track/", "Disallow: /job/", "Disallow: /t", "Disallow: /api/", ...(i.siteUrl ? ["", `Sitemap: ${i.siteUrl}/sitemap.xml`] : []), ""].join("\n");
 }

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-rou
 import Home from "./pages/Home";
 
 const Track = lazy(() => import("./pages/Track"));
+const Job = lazy(() => import("./pages/Job"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 /** Links sent before v2 look like /t/?k=<token>. */
@@ -24,6 +25,7 @@ export default function App() {
       <Routes location={location}>
         <Route path="/" element={<Home />} />
         <Route path="/track/:token" element={<Track />} />
+        <Route path="/job/:token" element={<Job />} />
         <Route path="/t" element={<LegacyTrack />} />
         <Route path="/t/" element={<LegacyTrack />} />
         <Route path="*" element={<NotFound />} />

@@ -2,6 +2,7 @@ import { CalendarDays, Check, MapPin, MessageCircle, Users } from "lucide-react"
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Logo } from "../components/Brand";
+import { Chat } from "../components/Chat";
 import { daysUntil, fmtLong, rupees, waNumber } from "../domain/format";
 import type { TrackingView } from "../domain/types";
 import { fetchTracking, isReady, summarize } from "../lib/tracking";
@@ -189,6 +190,8 @@ export default function Track() {
             })}
           </ol>
         </Card>
+
+        <Chat token={token} business={biz.name || "us"} hint="Ask us anything about your event. Our reply comes here." />
 
         <Card title={d.functions?.length ? "Your functions" : "Your services and team"}>
           {groups.map((g) => (
