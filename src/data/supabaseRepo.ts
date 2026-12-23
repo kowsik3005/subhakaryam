@@ -212,10 +212,11 @@ export class SupabaseRepository implements Repository {
     return !error && data === true;
   }
 
+  /** Reads a whole table in pages. The fixed order matters: without it, pages can overlap or skip rows. */
   private async all(table: string): Promise<Row[]> {
     const out: Row[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await this.client.from(table).select("*").range(from, from + 999);
+      const { data, error } = await this.client.from(table).select("*").order(table === "hall_holds" ? "hall_id" : "id").order(table === "hall_holds" ? "hold_date" : "id").range(from, from + 999);
       if (error) throw new Error(`${table}: ${error.message}`);
       out.push(...(data as Row[]));
       if (data.length < 1000) return out;

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarPlus, Check, HandCoins, ListPlus, MapPin, MessageCircle, MessageSquarePlus, Phone, Truck } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarPlus, Check, HandCoins, ListPlus, MapPin, MessageCircle, MessageSquarePlus, Phone, Truck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useOps } from "../../data/ops";
@@ -53,7 +53,7 @@ export default function Today() {
 
   const collectTotal = plan.collect.reduce((s, r) => s + (r.overdue || r.due), 0);
   const payTotal = plan.pay.reduce((s, p) => s + p.amount, 0);
-  const nothing = !plan.ground.length && !plan.tasks.length && !plan.collect.length && !plan.pay.length && !plan.call.length;
+  const nothing = !plan.ground.length && !plan.tasks.length && !plan.collect.length && !plan.pay.length && !plan.call.length && !plan.unready.length && !plan.clashes.length;
 
   return (
     <div className="animate-rise pb-6">
@@ -81,6 +81,25 @@ export default function Today() {
         {canMoney && <Count href="#pay" n={rupees(payTotal)} label="To pay vendors" />}
         {!canMoney && <Count href="#call" n={plan.call.length} label="New enquiries" />}
       </div>
+
+      {(plan.clashes.length > 0 || plan.unready.length > 0) && (
+        <div className="mt-4 grid gap-2 px-4 sm:px-6">
+          {plan.clashes.length > 0 && (
+            <Link to="/work?tab=clashes" className="flex items-center gap-2 rounded-xl bg-bad-soft px-4 py-3 text-[14px] font-semibold text-bad">
+              <AlertTriangle className="h-4 w-4 flex-none" />
+              <span className="flex-1">{plan.clashes.length === 1 ? `${plan.clashes[0].name} is on more than one event on ${fmtShort(plan.clashes[0].date)}` : `${plan.clashes.length} vendor clashes: same vendor, same day, different events`}</span>
+              <ArrowRight className="h-4 w-4 flex-none" />
+            </Link>
+          )}
+          {plan.unready.length > 0 && (
+            <Link to="/work?tab=jobs" className="flex items-center gap-2 rounded-xl bg-warn-soft px-4 py-3 text-[14px] font-semibold text-warn">
+              <Truck className="h-4 w-4 flex-none" />
+              <span className="flex-1">{plan.unready.length} vendor job{plan.unready.length === 1 ? "" : "s"} in the next 2 weeks not confirmed</span>
+              <ArrowRight className="h-4 w-4 flex-none" />
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="mt-5 grid gap-4 px-4 sm:px-6 lg:grid-cols-2">
         <Section id="ground" title="On the ground" sub="Today and tomorrow" empty="No event or function today or tomorrow.">
@@ -175,7 +194,7 @@ export default function Today() {
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-[15px] font-semibold">{p.name}</b>
                   <p className="truncate text-[13px] text-soft">
-                    {[p.services, p.b ? nameOf(p.b) : "General", p.date ? fmtShort(p.date) : ""].filter(Boolean).join(" · ")}
+                    {[p.services, p.b ? nameOf(p.b) : "General", p.due ? fmtShort(p.due) : ""].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <b className="tabular flex-none text-[15px]">{rupees(p.amount)}</b>

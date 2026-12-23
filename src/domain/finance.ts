@@ -90,7 +90,8 @@ export interface EventFinance {
   final: boolean;
 }
 
-function vendorKey(i: LineItem): { id: string; kind: "vendor" | "hall" } | null {
+/** The outside vendor or hall paid for a service, or null when it is ours or unassigned. */
+export function payeeOf(i: LineItem): { id: string; kind: "vendor" | "hall" } | null {
   if (i.cat === "Hall") return i.hallId ? { id: i.hallId, kind: "hall" } : null;
   return i.vendorId && i.vendorId !== "self" ? { id: i.vendorId, kind: "vendor" } : null;
 }
@@ -108,7 +109,7 @@ export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorP
 
   const accounts = new Map<string, VendorAccount & { agreedP: number; paidP: number }>();
   for (const i of b.items || []) {
-    const k = vendorKey(i);
+    const k = payeeOf(i);
     if (!k) continue;
     const key = `${k.kind}:${k.id}`;
     const a = accounts.get(key) || { payeeId: k.id, kind: k.kind, services: [], agreed: 0, paid: 0, balance: 0, overpaid: 0, payments: [], agreedP: 0, paidP: 0 };
@@ -135,7 +136,7 @@ export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorP
   const vendorCostP = vendors.reduce((s, v) => s + Math.max(toP(v.agreed), toP(v.paid)), 0);
 
   const inHouseP = cancelled ? 0 : sumP((b.items || []).filter((i) => i.vendorId === "self" && i.cat !== "Hall"), (i) => i.cost);
-  const unassignedP = cancelled ? 0 : sumP((b.items || []).filter((i) => !vendorKey(i) && i.vendorId !== "self"), (i) => i.cost);
+  const unassignedP = cancelled ? 0 : sumP((b.items || []).filter((i) => !payeeOf(i) && i.vendorId !== "self"), (i) => i.cost);
 
   const estP = cancelled ? 0 : sumP(exps.filter((e) => e.status === "estimate"), (e) => e.amount);
   const unpaidP = sumP(exps.filter((e) => e.status === "unpaid"), (e) => e.amount);
@@ -183,8 +184,36 @@ export function eventFinance(b: Booking, payments: Payment[], vpayments: VendorP
   };
 }
 
-/** Finance for one booking straight from the in-memory database. */
-export const financeOf = (db: DB, b: Booking, on?: string): EventFinance => eventFinance(b, Object.values(db.payments), Object.values(db.vpayments), Object.values(db.expenses), on);
+type Bag<T> = Record<string, T>;
+const EMPTY: never[] = [];
+const groups = new WeakMap<object, Map<string, unknown[]>>();
+/**
+ * One booking's rows from a collection, without scanning the whole collection each time. The store
+ * replaces a collection whenever anything in it changes, so its identity is a safe cache key.
+ */
+export function rowsFor<T extends { bookingId: string }>(bag: Bag<T>, bookingId: string): T[] {
+  let g = groups.get(bag) as Map<string, T[]> | undefined;
+  if (!g) {
+    g = new Map();
+    for (const r of Object.values(bag)) {
+      const a = g.get(r.bookingId);
+      if (a) a.push(r);
+      else g.set(r.bookingId, [r]);
+    }
+    groups.set(bag, g);
+  }
+  return g.get(bookingId) || EMPTY;
+}
+
+const cache = new WeakMap<Booking, { p: unknown; v: unknown; e: unknown; on: string; f: EventFinance }>();
+/** Finance for one booking straight from the in-memory database, worked out once until something changes. */
+export function financeOf(db: DB, b: Booking, on: string = today()): EventFinance {
+  const c = cache.get(b);
+  if (c && c.p === db.payments && c.v === db.vpayments && c.e === db.expenses && c.on === on) return c.f;
+  const f = eventFinance(b, rowsFor(db.payments, b.id), rowsFor(db.vpayments, b.id), rowsFor(db.expenses, b.id), on);
+  cache.set(b, { p: db.payments, v: db.vpayments, e: db.expenses, on, f });
+  return f;
+}
 
 export type PaymentStatus = "paid" | "partial" | "unpaid" | "overpaid" | "none";
 export function paymentStatus(f: Pick<EventFinance, "contract" | "received">): PaymentStatus {

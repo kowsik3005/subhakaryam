@@ -4,7 +4,7 @@
  * derived from financeOf, so these pages always agree with the event workspace and Overview.
  */
 import { KIND_LABEL } from "./constants";
-import { financeOf, type EventFinance, type VendorAccount } from "./finance";
+import { financeOf, payeeOf, type EventFinance, type VendorAccount } from "./finance";
 import { rupees, today } from "./format";
 import { lineTotal, scheduleStatus } from "./money";
 import type { Booking, Client, DB, ISODate } from "./types";
@@ -233,7 +233,10 @@ export interface Payable {
   b?: Booking;
   services: string;
   amount: number;
+  /** Event date, or the expense's date. */
   date: string;
+  /** When it must be paid: the date promised on the service, else `date`. */
+  due: string;
 }
 
 export function payables(db: DB): Payable[] {
@@ -242,14 +245,66 @@ export function payables(db: DB): Payable[] {
     for (const v of f.vendors) {
       if (v.balance <= 0) continue;
       const name = (v.kind === "hall" ? db.halls[v.payeeId]?.name : db.vendors[v.payeeId]?.name) || "Unknown";
-      rows.push({ key: `${b.id}:${v.kind}:${v.payeeId}`, type: v.kind, id: v.payeeId, name, b, services: v.services.join(", "), amount: v.balance, date: b.date });
+      rows.push({ key: `${b.id}:${v.kind}:${v.payeeId}`, type: v.kind, id: v.payeeId, name, b, services: v.services.join(", "), amount: v.balance, date: b.date, due: promised(b, v.payeeId, v.kind) || b.date });
     }
   }
   for (const e of Object.values(db.expenses)) {
     if (e.status !== "unpaid" || (e.bookingId && db.bookings[e.bookingId]?.draft)) continue;
-    rows.push({ key: `exp:${e.id}`, type: "expense", id: e.id, name: e.paidTo || e.title || e.category, b: e.bookingId ? db.bookings[e.bookingId] : undefined, services: `${e.title || e.category} (${e.category})`, amount: e.amount, date: e.date });
+    rows.push({ key: `exp:${e.id}`, type: "expense", id: e.id, name: e.paidTo || e.title || e.category, b: e.bookingId ? db.bookings[e.bookingId] : undefined, services: `${e.title || e.category} (${e.category})`, amount: e.amount, date: e.date, due: e.date });
   }
-  return rows.sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
+  return rows.sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+}
+
+/** Earliest payment date promised to this vendor or hall on this event, or "". */
+const promised = (b: Booking, id: string, kind: "vendor" | "hall"): string =>
+  b.items
+    .filter((i) => i.payBy && payeeOf(i)?.id === id && payeeOf(i)?.kind === kind)
+    .map((i) => i.payBy as string)
+    .sort()[0] || "";
+
+export interface PayeeDues {
+  key: string;
+  type: Payable["type"];
+  id: string;
+  name: string;
+  rows: Payable[];
+  amount: number;
+  /** Part of `amount` whose due date has passed. */
+  overdue: number;
+  nextDue: string;
+}
+
+/** Unpaid bills gathered per vendor or hall, most urgent first. Each unpaid expense stays on its own. */
+export function duesByPayee(rows: Payable[], on: ISODate = today()): PayeeDues[] {
+  const m = new Map<string, Payable[]>();
+  for (const r of rows) {
+    const k = `${r.type}:${r.id}`;
+    m.set(k, [...(m.get(k) || []), r]);
+  }
+  return [...m.entries()]
+    .map(([key, rs]) => ({
+      key,
+      type: rs[0].type,
+      id: rs[0].id,
+      name: rs[0].name,
+      rows: rs,
+      amount: sum(rs, (r) => r.amount),
+      overdue: sum(rs.filter((r) => !!r.due && r.due < on), (r) => r.amount),
+      nextDue: rs.map((r) => r.due).filter(Boolean).sort()[0] || "",
+    }))
+    .sort((a, b) => (a.nextDue || "9").localeCompare(b.nextDue || "9") || b.amount - a.amount);
+}
+
+/** Shares one payment over several bills, earliest due first, never more than each bill. `left` is what no bill needs. */
+export function spreadPayment(rows: Payable[], amount: number): { parts: { row: Payable; amount: number }[]; left: number } {
+  let left = Math.max(0, P(amount));
+  const parts: { row: Payable; amount: number }[] = [];
+  for (const row of [...rows].sort((a, b) => (a.due || "9").localeCompare(b.due || "9"))) {
+    const take = Math.min(left, P(row.amount));
+    if (take > 0) parts.push({ row, amount: R(take) });
+    left -= take;
+  }
+  return { parts, left: R(left) };
 }
 
 /* ---------- Reports ---------- */

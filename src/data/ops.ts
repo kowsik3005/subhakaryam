@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import { fmtDate, rupees, today } from "../domain/format";
+import type { Clash } from "../domain/jobs";
+import type { Payable } from "../domain/ledger";
 import { bookingTotal } from "../domain/money";
 import { desiredHolds, newId, newTrackToken, standardTasks } from "../domain/planning";
-import type { Booking, Client, Expense, Payment, VendorPayment } from "../domain/types";
+import type { Booking, Client, Expense, LineItem, Payment, PaymentMode, VendorPayment, VendorStatus } from "../domain/types";
 import { useToast } from "../ui/toast";
 import { bookingPayments, hallBusy, holdKey, list } from "./selectors";
 import { useStore } from "./store";
@@ -115,6 +117,52 @@ export function useOps() {
         toast(p.hallId ? "Hall payment saved" : "Vendor payment saved");
         await note(b.id, `${rupees(p.amount)} paid to ${(p.hallId ? db.halls[p.hallId]?.name : db.vendors[p.vendorId]?.name) || "vendor"}${p.note ? ` (${p.note})` : ""}`);
         return true;
+      },
+
+      /**
+       * One payment to a vendor or hall shared over several events: each event gets its own entry.
+       * Stops at the first one that fails and says how much was saved, so nothing is assumed paid.
+       */
+      async payAcross(parts: { row: Payable; amount: number; id: string }[], how: { date: string; mode: PaymentMode; ref: string }) {
+        let saved = 0;
+        let paidP = 0;
+        for (const { row, amount, id } of parts) {
+          const b = row.b && db.bookings[row.b.id];
+          if (!b || row.type === "expense") continue;
+          const hall = row.type === "hall";
+          const kind = amount >= row.amount ? "final" : "part";
+          const rec: VendorPayment = { id, bookingId: b.id, vendorId: hall ? "" : row.id, hallId: hall ? row.id : undefined, amount, ...how, ref: how.ref.trim(), kind, note: parts.length > 1 ? `Part of one payment for ${parts.length} events` : "", by: me, at: new Date().toISOString() };
+          if (!(await put("vpayments", rec, { quiet: true }))) break;
+          saved++;
+          paidP += Math.round(amount * 100);
+          const mine = (i: LineItem) => (hall ? i.cat === "Hall" && i.hallId === row.id : i.vendorId === row.id);
+          if (b.items.some((i) => mine(i) && ["asked", "confirmed"].includes(i.vstatus))) await update(b, (x) => x.items.forEach((i) => mine(i) && ["asked", "confirmed"].includes(i.vstatus) && (i.vstatus = "advance")), true);
+          await note(b.id, `${rupees(amount)} paid to ${row.name}`);
+        }
+        if (saved === parts.length) toast(`${rupees(paidP / 100)} saved across ${saved} event${saved === 1 ? "" : "s"}`);
+        else toast(`Only ${rupees(paidP / 100)} was saved (${saved} of ${parts.length} events). Check the balance and record the rest again.`, true);
+        return saved === parts.length;
+      },
+
+      /** Changes one service's status, unless the service was edited or moved since the screen was drawn. */
+      async setJobStatus(b: Booking, index: number, was: LineItem, vstatus: VendorStatus) {
+        const x = fresh(b);
+        const it = x.items[index];
+        if (!it || it.name !== was.name || it.vendorId !== was.vendorId || it.hallId !== was.hallId) return toast("This service was just changed. Look again before updating it.", true);
+        it.vstatus = vstatus;
+        await save(x);
+      },
+
+      /** Marks a same-day clash as checked: the vendor has enough people for every one of these events. */
+      async acceptClash(c: Clash) {
+        for (const id of new Set(c.jobs.map((j) => j.b.id))) {
+          const b = db.bookings[id];
+          if (!b) continue;
+          const ok = await update(b, (x) => x.items.forEach((i) => i.vendorId === c.vendorId && !i.clashOk?.includes(c.key) && (i.clashOk = [...(i.clashOk || []), c.key])), true);
+          if (!ok) return;
+          await note(id, `${c.name} checked: can handle more than one event on ${fmtDate(c.date)}`);
+        }
+        toast("Marked as fine");
       },
 
       payeeNameOf(p: VendorPayment) {

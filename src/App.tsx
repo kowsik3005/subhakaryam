@@ -25,6 +25,7 @@ const EventPage = lazy(() => import("./features/event/EventPage"));
 const NewBooking = lazy(() => import("./features/newbooking/NewBooking"));
 const Finance = lazy(() => import("./features/finance/Finance"));
 const Calendar = lazy(() => import("./features/calendar/Calendar"));
+const Work = lazy(() => import("./features/work/Work"));
 const Reports = lazy(() => import("./features/reports/Reports"));
 const Tasks = lazy(() => import("./features/tasks/Tasks"));
 const Vendors = lazy(() => import("./features/vendors/Vendors"));
@@ -130,6 +131,7 @@ export default function App() {
                   <Route path="/new" element={<NewBooking />} />
                   <Route path="/finance" element={<Finance />} />
                   <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/work" element={<Work />} />
                   <Route path="/reports" element={<Reports />} />
                   <Route path="/tasks" element={<Tasks />} />
                   <Route path="/vendors" element={<Vendors />} />

@@ -2,7 +2,8 @@ import { Building2, Check, Plus, Search, UserRound, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useOps } from "../../data/ops";
-import { list, vendorBusy } from "../../data/selectors";
+import { list } from "../../data/selectors";
+import { vendorBusyOn } from "../../domain/jobs";
 import { useStore } from "../../data/store";
 import { EXPENSE_CATEGORIES, SUGGEST_EVENTS } from "../../domain/constants";
 import { fmtDate, fmtShort, rupees, today } from "../../domain/format";
@@ -554,7 +555,7 @@ export default function NewBooking() {
                   const price = lineTotal(it);
                   const same = list(db, "vendors").filter((v) => v.cat === it.cat);
                   const others = list(db, "vendors").filter((v) => v.cat !== it.cat);
-                  const busy = it.vendorId && it.vendorId !== "self" ? vendorBusy(db, it.vendorId, dateOf(it.fn), id) : [];
+                  const busy = it.vendorId && it.vendorId !== "self" ? vendorBusyOn(db, it.vendorId, fnOf(it.fn) ? [dateOf(it.fn)] : [d.date, ...fnNames.map(dateOf)].filter(Boolean), id) : [];
                   return (
                     <section key={k} className="card grid grid-cols-1 gap-2 p-3.5 sm:grid-cols-[1fr_200px_130px] sm:items-center">
                       <span className="min-w-0">

@@ -61,3 +61,15 @@ The dark **Your next step** card always tells you what to do next. The 8 steps a
   "Vendors and halls: cost · due · your margin".
 - **Money** tab: this month in and out, what customers owe, what you owe vendors and halls,
   a six-month chart and CSV export.
+
+## 6. Many events, many vendors: the **Work plan**
+- **Day by day:** pick a date to see every event that day together, with functions, places, times
+  and who does what. Switch to **By vendor** to WhatsApp one vendor all their jobs for the day in
+  one message (no prices in it), or **By our person** to see who on your team looks after what.
+- **All vendor jobs:** every service of every event. Filter to **Nobody assigned** or **Not
+  confirmed**, assign or change the status there, or download as CSV.
+- **Clashes:** the same vendor on two events on one day, function days included. Change one, or tap
+  **They can do all** if they have enough people. Adding another event that day shows it again.
+- On each service you can set **Arrive by**, **Our person in charge** and **Pay the vendor by**.
+- **Money > To pay > By vendor:** what each vendor is owed across all events. **Pay** records one
+  payment and shares it over their events, the bill due first. Untick events it does not cover.

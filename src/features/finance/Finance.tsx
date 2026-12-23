@@ -6,7 +6,7 @@ import { useStore } from "../../data/store";
 import { EXPENSE_STATUS, KIND_LABEL, MODES } from "../../domain/constants";
 import { businessFinance, monthRange, monthly } from "../../domain/finance";
 import { fmtShort, rupees, today, waLink } from "../../domain/format";
-import { inRange, payables, periodRange, receivables, transactions, txTotals, type PeriodKey, type Range } from "../../domain/ledger";
+import { duesByPayee, inRange, payables, periodRange, receivables, transactions, txTotals, type PayeeDues, type PeriodKey, type Range } from "../../domain/ledger";
 import type { Expense, ExpenseStatus, Payment, VendorPayment } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
 import { MoneyOverview } from "./MoneyOverview";
@@ -16,12 +16,13 @@ import { MonthlyChart } from "../../ui/charts";
 import { Button, Card, Chip, Empty, Pill, Select, cx } from "../../ui/kit";
 import { PeriodPicker, SearchBox, StatStrip, Table, Tabs, periodLabel, useTab } from "../../ui/page";
 import { PaySheet, PayVendorSheet } from "../event/sheets";
+import { SettleSheet } from "../vendors/SettleSheet";
 import { ExpenseSheet } from "../expenses/ExpenseSheet";
 import { useQuick } from "../quick/QuickActions";
 
 const TABS = ["overview", "receivables", "payables", "income", "expenses", "transactions", "summary"] as const;
 const LABEL: Record<(typeof TABS)[number], string> = { overview: "At a glance", receivables: "To collect", payables: "To pay", income: "Money in", expenses: "Money out", transactions: "All entries", summary: "Monthly report" };
-type Edit = { kind: "payment"; p: Payment } | { kind: "vpayment"; p: VendorPayment } | { kind: "expense"; e: Expense } | { kind: "payVendor"; bookingId: string; payeeId: string } | null;
+type Edit = { kind: "payment"; p: Payment } | { kind: "vpayment"; p: VendorPayment } | { kind: "expense"; e: Expense } | { kind: "payVendor"; bookingId: string; payeeId: string } | { kind: "settle"; dues: PayeeDues } | null;
 const P = (x: number) => Math.round((Number(x) || 0) * 100);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((s, r) => s + P(f(r)), 0) / 100;
@@ -89,6 +90,7 @@ export default function Finance() {
       {edit?.kind === "payment" && db.bookings[edit.p.bookingId] && <PaySheet b={db.bookings[edit.p.bookingId]} payment={edit.p} open onClose={() => setEdit(null)} />}
       {edit?.kind === "vpayment" && db.bookings[edit.p.bookingId] && <PayVendorSheet b={db.bookings[edit.p.bookingId]} payment={edit.p} open onClose={() => setEdit(null)} />}
       {edit?.kind === "payVendor" && db.bookings[edit.bookingId] && <PayVendorSheet b={db.bookings[edit.bookingId]} payeeId={edit.payeeId} open onClose={() => setEdit(null)} />}
+      {edit?.kind === "settle" && <SettleSheet dues={edit.dues} onClose={() => setEdit(null)} />}
       {edit?.kind === "expense" && <ExpenseSheet expense={edit.e} onClose={() => setEdit(null)} />}
     </div>
   );
@@ -444,12 +446,40 @@ function Receivables({ match }: { match: (...x: (string | undefined)[]) => boole
 
 function Payables({ match, onPay }: { match: (...x: (string | undefined)[]) => boolean; onPay: (e: Edit) => void }) {
   const { db, canMoney } = useStore();
+  const [by, setBy] = useState<"payee" | "event">("payee");
   const rows = payables(db).filter((x) => match(x.name, x.services, x.b?.customer.name, x.b?.code));
-  const csv = () => downloadCsv(`payables-${today()}`, [["Pay to", "Type", "For", "Event", "Event date", "Amount"], ...rows.map((x) => [x.name, x.type, x.services, x.b ? `${x.b.customer.name} (${x.b.code})` : "General", x.date, x.amount])]);
+  const groups = duesByPayee(rows);
+  const late = sum(groups, (g) => g.overdue);
+  const csv = () => downloadCsv(`payables-${today()}`, [["Pay to", "Type", "For", "Event", "Event date", "Pay by", "Amount"], ...rows.map((x) => [x.name, x.type, x.services, x.b ? `${x.b.customer.name} (${x.b.code})` : "General", x.date, x.due, x.amount])]);
   return (
     <>
-      <ExportBar count={rows.length} onCsv={csv} total={<> · to pay <b className="tabular text-ink">{rupees(sum(rows, (x) => x.amount))}</b></>} />
-      {rows.length ? (
+      <ExportBar count={rows.length} onCsv={csv} total={<> · to pay <b className="tabular text-ink">{rupees(sum(rows, (x) => x.amount))}</b>{late > 0 && <> · late <b className="tabular text-bad">{rupees(late)}</b></>}</>}>
+        <Chip active={by === "payee"} onClick={() => setBy("payee")}>By vendor</Chip>
+        <Chip active={by === "event"} onClick={() => setBy("event")}>Each bill</Chip>
+      </ExportBar>
+      {rows.length && by === "payee" ? (
+        <div className="grid grid-cols-1 gap-2">
+          {groups.map((g) => (
+            <div key={g.key} className="card flex min-w-0 flex-wrap items-center gap-3 p-3.5">
+              <span className="min-w-0 flex-1">
+                {g.type === "expense" ? <b className="block truncate font-medium">{g.name}</b> : <Link to={`/vendor/${g.id}`} className="block truncate font-medium hover:underline">{g.name}</Link>}
+                <span className="block text-xs text-mute">
+                  {g.type === "expense" ? g.rows[0].services : g.rows.map((r) => `${r.b?.customer.name || "Event"} ${rupees(r.amount)}`).join(" · ")}
+                </span>
+              </span>
+              <span className="text-right">
+                <b className="tabular block font-semibold">{rupees(g.amount)}</b>
+                <span className={cx("block text-xs", g.overdue > 0 ? "text-bad" : "text-mute")}>{g.overdue > 0 ? `${rupees(g.overdue)} late` : g.nextDue ? `pay by ${fmtShort(g.nextDue)}` : "no date"}</span>
+              </span>
+              {canMoney && (
+                <Button size="sm" variant="line" className="max-sm:w-full" onClick={() => onPay(g.type === "expense" ? { kind: "expense", e: db.expenses[g.id] } : { kind: "settle", dues: g })}>
+                  {g.type === "expense" ? "Mark paid" : "Pay"}
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : rows.length ? (
         <div className="grid grid-cols-1 gap-2">
           {rows.map((x) => (
             <div key={x.key} className="card flex min-w-0 flex-wrap items-center gap-3 p-3.5">

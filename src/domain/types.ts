@@ -62,6 +62,14 @@ export interface LineItem {
   /** Total we pay the vendor for this line. */
   cost: number;
   vstatus: VendorStatus;
+  /** When they must be at the place, HH:MM. Older records have none: the function's time is used. */
+  arrive?: string;
+  /** Our own person looking after this service. */
+  lead?: string;
+  /** When we promised to pay the vendor or hall. Without it, the event date is used. */
+  payBy?: ISODate | "";
+  /** "vendorId|date" of same-day clashes someone has checked and accepted. */
+  clashOk?: string[];
 }
 
 export interface Instalment {

@@ -1,10 +1,11 @@
 import { FileText, MessageCircle, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useOps } from "../../data/ops";
-import { bookingVendorLines, list, pending, received, vendorBusy, venueName } from "../../data/selectors";
+import { bookingVendorLines, list, pending, received, venueName } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { DEF_CATS, MODES, PAYMENT_KINDS, PRIORITY_LABEL, SUGGEST_EVENTS, SUGGEST_FUNCS, VENDOR_STATUS } from "../../domain/constants";
 import { amountWords, fmtDate, fmtShort, rupees, rupeesPlain, today, waLink } from "../../domain/format";
+import { jobDates, placeOf, vendorBusyOn } from "../../domain/jobs";
 import { bookingTotal, scheduleStatus, subtotal } from "../../domain/money";
 import { itemDate, itemGuests, newId, rentNumber, standardRunsheet } from "../../domain/planning";
 import type { Booking, EventFunction, LineItem, Payment, PaymentKind, PaymentMode, RunRow, Task, TaskPriority, VendorPayment, VendorStatus } from "../../domain/types";
@@ -227,7 +228,7 @@ const HALL_STATUS: [VendorStatus, string][] = [
 ];
 
 export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }: P & { index: number; fn?: string; template?: Partial<LineItem>; insertAt?: number }) {
-  const { db } = useStore();
+  const { db, me } = useStore();
   const ops = useOps();
   const toast = useToast();
   const isNew = index < 0 || !b.items[index];
@@ -240,10 +241,11 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
   const date = itemDate(b, i);
   const guests = itemGuests(b, i);
   const lineT = (i.qty || 0) * (i.rate || 0);
+  const leads = [...new Set([me, ...list(db, "bookings").flatMap((x) => [...x.items.map((l) => l.lead || ""), ...x.tasks.map((t) => t.assignee || "")])].filter(Boolean))].sort();
 
   function pickVendor(id: string) {
     const v = db.vendors[id];
-    if (date && id !== i.vendorId && warned !== id && vendorBusy(db, id, date, b.id).length) {
+    if (date && id !== i.vendorId && warned !== id && vendorBusyOn(db, id, jobDates(b, i), b.id).length) {
       setWarned(id);
       return toast("This vendor is busy that day. Tap again to assign anyway.", true);
     }
@@ -276,7 +278,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
       return null;
     }
     const x = ops.fresh(b);
-    const it: LineItem = { ...i, name: i.name.trim(), cat: i.cat.trim() || "Other", desc: i.desc.trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, cost: Number(i.cost) || 0 };
+    const it: LineItem = { ...i, name: i.name.trim(), cat: i.cat.trim() || "Other", desc: i.desc.trim(), lead: (i.lead || "").trim(), qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, cost: Number(i.cost) || 0 };
     if (it.cat === "Hall") {
       it.vendorId = "";
       if (!it.hallId) it.vstatus = "unassigned";
@@ -313,7 +315,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
   const waText = hall
     ? `Namaskaram ${hall.contact || ""} garu. ${db.settings.name} would like to book ${hall.name} for ${forWhat}.\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nGuests: about ${guests || "-"}\nPlease confirm the date and rent.`
     : vendor
-      ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${forWhat}\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nVenue: ${venueName(db, b) || "to be confirmed"}\nAmount: ${rupees(i.cost)}\nPlease confirm.`
+      ? `Namaskaram ${vendor.name} garu. Booking from ${db.settings.name}:\n${i.name} for ${forWhat}\nDate: ${fmtDate(date)}${fnInfo?.time ? ` at ${fnInfo.time}` : ""}\nVenue: ${placeOf(db, b, i.fn) || "to be confirmed"}${i.arrive ? `\nPlease arrive by: ${i.arrive}` : ""}${i.lead ? `\nOur person there: ${i.lead}` : ""}\nAmount: ${rupees(i.cost)}\nPlease confirm.`
       : "";
 
   return (
@@ -399,7 +401,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
         ) : (
           <>
             <h3 className="mt-2 text-base font-semibold">Who will do it?</h3>
-            <VendorPicker b={b} date={date} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
+            <VendorPicker b={b} date={date} dates={jobDates(b, i)} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
             <Option selected={i.vendorId === "self"} onClick={() => setI((p) => ({ ...p, vendorId: "self", vstatus: "self" }))} title="We do it ourselves" sub="No outside vendor" />
             {i.vendorId === "self" && (
               <Field label="Our own cost, if any (₹)" hint="Transport, delivery, fuel, materials — leave 0 if it's just your own time">
@@ -429,6 +431,20 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
             )}
           </>
         )}
+        <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <Field label="Arrive by">
+            <Input type="time" value={i.arrive || ""} onChange={(e) => setI({ ...i, arrive: e.target.value })} />
+          </Field>
+          <Field label="Our person in charge">
+            <Input value={i.lead || ""} list="lead-people" placeholder="Name" onChange={(e) => setI({ ...i, lead: e.target.value })} />
+            <DataList id="lead-people" options={leads} />
+          </Field>
+          {(vendor || hall) && (
+            <Field label={hall ? "Pay the hall by" : "Pay the vendor by"} hint="Empty means the event date">
+              <Input type="date" value={i.payBy || ""} onChange={(e) => setI({ ...i, payBy: e.target.value })} />
+            </Field>
+          )}
+        </div>
         {waTarget?.phone && (
           <LinkButton
             variant="success"

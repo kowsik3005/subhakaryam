@@ -1,15 +1,16 @@
-import { ArrowLeft, MessageCircle, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, HandCoins, MessageCircle, Pencil, Phone } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { KIND_LABEL } from "../../domain/constants";
 import { fmtShort, rupees, today, waLink } from "../../domain/format";
-import { payeeAccount } from "../../domain/ledger";
+import { duesByPayee, payables, payeeAccount } from "../../domain/ledger";
 import type { Booking, VendorPayment } from "../../domain/types";
 import { Button, Card, Empty, LinkButton, Pill, cx } from "../../ui/kit";
 import { StatStrip, Table } from "../../ui/page";
 import { PayVendorSheet } from "../event/sheets";
+import { SettleSheet } from "./SettleSheet";
 import { HallSheet, VendorSheet } from "./sheets";
 
 /** One vendor or hall: who they are, every event they're on, what we agreed, paid and still owe. */
@@ -20,6 +21,8 @@ export default function VendorPage() {
   const h = db.halls[id];
   const kind = h && !v ? "hall" : "vendor";
   const a = useMemo(() => payeeAccount(db, id, kind), [db, id, kind]);
+  const dues = useMemo(() => duesByPayee(payables(db)).find((x) => x.id === id && x.type === kind), [db, id, kind]);
+  const [settle, setSettle] = useState(false);
   const [edit, setEdit] = useState(false);
   const [pay, setPay] = useState<{ b: Booking; payment?: VendorPayment } | null>(null);
 
@@ -61,6 +64,11 @@ export default function VendorPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+            {canMoney && dues && (
+              <Button onClick={() => setSettle(true)}>
+                <HandCoins /> Pay {rupees(dues.amount)}
+              </Button>
+            )}
             {phone && (
               <>
                 <LinkButton variant="line" href={`tel:${phone}`}>
@@ -200,6 +208,7 @@ export default function VendorPage() {
       </div>
 
       {edit && (kind === "hall" ? <HallSheet id={id} onClose={() => setEdit(false)} /> : <VendorSheet id={id} onClose={() => setEdit(false)} />)}
+      {settle && dues && <SettleSheet dues={dues} onClose={() => setSettle(false)} />}
       {pay && <PayVendorSheet b={pay.b} payment={pay.payment} payeeId={pay.payment ? undefined : id} open onClose={() => setPay(null)} />}
     </div>
   );

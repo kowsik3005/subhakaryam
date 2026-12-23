@@ -2,6 +2,7 @@ import {
   BarChart3,
   CalendarDays,
   CalendarRange,
+  ClipboardList,
   ChevronsLeft,
   ChevronsRight,
   LayoutDashboard,
@@ -35,10 +36,11 @@ interface NavItem {
   also?: string[];
 }
 
-/** The six places used every day. */
+/** The places used every day. */
 export const NAV: NavItem[] = [
   { to: "/", label: "Today", icon: Sun, end: true },
   { to: "/events", label: "Events", icon: CalendarDays, also: ["/event/", "/new"] },
+  { to: "/work", label: "Work plan", icon: ClipboardList },
   { to: "/enquiries", label: "Enquiries", icon: MessageSquare },
   { to: "/calendar", label: "Calendar", icon: CalendarRange },
   { to: "/finance", label: "Money", icon: Wallet, also: ["/money"] },
