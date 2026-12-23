@@ -155,7 +155,7 @@ export default function EventPage() {
               <ActionLink href={waLink(phone, `Namaskaram ${b.customer.name} garu, this is ${brand}.`)} icon={MessageCircle} label="WhatsApp" external />
             </>
           )}
-          {canMoney && b.status !== "cancelled" && (
+          {canMoney && !b.draft && b.status !== "cancelled" && (
             <>
               <Action icon={HandCoins} label="Record payment" onClick={() => setOpen({ kind: "payment" })} primary />
               <Action icon={Truck} label="Pay vendor" onClick={() => setOpen({ kind: "payVendor" })} />
@@ -167,7 +167,8 @@ export default function EventPage() {
         </div>
       </header>
 
-      <div className="mx-4 mt-4 grid grid-cols-2 gap-2.5 sm:mx-6 sm:grid-cols-5">
+      {/* A quote has no money yet: its estimate, just below, is what matters. */}
+      {!b.draft && <div className="mx-4 mt-4 grid grid-cols-2 gap-2.5 sm:mx-6 sm:grid-cols-5">
         {cards.map((c, i) => (
           <button
             type="button"
@@ -180,7 +181,7 @@ export default function EventPage() {
             <span className="block truncate text-[11.5px] text-mute">{c.sub}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       <nav aria-label="Jump to a section" className="sticky top-0 z-20 mt-4 border-b border-line bg-bg/95 backdrop-blur">
         <div className="flex gap-1 overflow-x-auto px-4 sm:px-6">

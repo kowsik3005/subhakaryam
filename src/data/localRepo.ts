@@ -132,6 +132,7 @@ function demoRole(): Role {
 
 export class LocalRepository implements Repository {
   readonly mode = "demo" as const;
+  readonly features = { vendorServices: true, levelPrices: true };
   private db: DB = read() || seed();
 
   private save() {

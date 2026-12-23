@@ -2,6 +2,8 @@ import type { jsPDF } from "jspdf";
 import { venueName } from "../data/selectors";
 import { fmtDate, rupeesPlain as prs, today } from "../domain/format";
 import { bookingTotal, lineTotal } from "../domain/money";
+import { byFunction, estimateRange } from "../domain/quote";
+import { levelLabel } from "../domain/catalogue";
 import type { Booking, DB, Payment } from "../domain/types";
 
 type AutoTableDoc = jsPDF & { autoTable: (o: Record<string, unknown>) => void; lastAutoTable: { finalY: number } };
@@ -57,6 +59,32 @@ function para(doc: jsPDF, t: string, y: number, W: number) {
     y += 12.5;
   }
   return y + 4;
+}
+
+/** The approximate estimate for a client. No costs, margins or vendor names. */
+export async function quotePdf(db: DB, b: Booking) {
+  const T = bookingTotal(b);
+  const [lo, hi] = estimateRange(T);
+  const { doc, W } = await base(db, "Approximate Estimate", b.code);
+  let y = heading(doc, "Prepared for", 100);
+  y = para(doc, [b.customer.name, b.customer.phone].filter(Boolean).join("  |  "), y, W);
+  y = para(doc, [b.type, b.date ? fmtDate(b.date) : "Date to be fixed", b.guests ? `about ${b.guests} guests` : "", venueName(db, b)].filter(Boolean).join("  |  "), y - 4, W);
+  const body: unknown[] = [];
+  const groups = byFunction(b);
+  for (const g of groups) {
+    const f = b.functions.find((x) => x.name === g.name);
+    const when = f ? [f.date ? fmtDate(f.date) : "", f.time, f.guests ? `${f.guests} guests` : ""].filter(Boolean).join(", ") : "";
+    if (groups.length > 1) body.push([{ content: `${g.whole ? "For the whole event" : g.name}${when ? `  (${when})` : ""}`, colSpan: 3, styles: { fontStyle: "bold", fillColor: [250, 246, 242] } }, { content: prs(g.total), styles: { fontStyle: "bold", fillColor: [250, 246, 242] } }]);
+    for (const i of g.items) body.push([i.name + (i.desc ? `\n${i.desc}` : ""), levelLabel(i.level) || "-", String(i.qty), lineTotal(i) ? prs(lineTotal(i)) : "Included"]);
+  }
+  if (b.discount) body.push([{ content: "Discount", colSpan: 3 }, `- ${prs(b.discount)}`]);
+  body.push([{ content: "Approximate total", colSpan: 3, styles: { fontStyle: "bold" } }, { content: prs(T), styles: { fontStyle: "bold" } }]);
+  doc.autoTable({ ...TABLE, startY: y + 4, head: [["Service", "Level", "Qty", "About"]], body, columnStyles: { 1: { cellWidth: 65 }, 2: { halign: "right", cellWidth: 45 }, 3: { halign: "right", cellWidth: 95 } } });
+  y = doc.lastAutoTable.finalY + 20;
+  if (y > 720) (doc.addPage(), (y = 50));
+  y = heading(doc, "Please note", y);
+  para(doc, `These are approximate amounts for the choices above. The final total may come between ${prs(lo)} and ${prs(hi)}.\nThe exact amount is confirmed in a written agreement before you pay any advance.\nYour date, halls and vendors are confirmed only with that agreement.`, y, W);
+  doc.save(`Estimate-${b.code}.pdf`);
 }
 
 export async function agreementPdf(db: DB, b: Booking) {

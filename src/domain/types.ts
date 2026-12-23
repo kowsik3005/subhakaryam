@@ -70,6 +70,13 @@ export interface LineItem {
   payBy?: ISODate | "";
   /** "vendorId|date" of same-day clashes someone has checked and accepted. */
   clashOk?: string[];
+  /** Which catalogue service this is, and the level chosen in the quote. Typed-in services have neither. */
+  svc?: string;
+  level?: "normal" | "standard" | "luxury";
+  /** Extra charged for customising. Already inside `rate`; kept so a level change does not lose it. */
+  extra?: number;
+  /** Quantity follows the guest count until someone types their own. */
+  autoQty?: boolean;
 }
 
 export interface Instalment {
@@ -82,6 +89,9 @@ export interface Agreement {
   sentAt?: string;
   signedAt?: ISODate;
   sentTotal?: number;
+  /** When the approximate quote was last given to the client, and for how much. */
+  quotedAt?: string;
+  quotedTotal?: number;
   version?: number;
 }
 
@@ -226,13 +236,18 @@ export interface Vendor {
   address: string;
   /** UPI id or bank details used when paying them. */
   payDetails: string;
+  /** Catalogue services they can do (ids from domain/catalogue). */
+  services?: string[];
 }
 
 export interface CatalogueItem {
   id: ID;
   name: string;
   cat: string;
+  /** Usual price, which is also the Standard level. */
   rate: number;
+  /** Normal, Standard and Luxury prices. Without them, Normal and Luxury follow the usual price. */
+  prices?: [number, number, number];
 }
 
 export interface Package {

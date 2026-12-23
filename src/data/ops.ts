@@ -246,6 +246,13 @@ export function useOps() {
         return ok;
       },
 
+      /** Remembers when the estimate was given and for how much, so a later change stands out. */
+      async markQuoted(b: Booking) {
+        const total = bookingTotal(b);
+        if (b.agreement.quotedTotal === total && b.agreement.quotedAt?.slice(0, 10) === new Date().toISOString().slice(0, 10)) return;
+        if (await update(b, (x) => void (x.agreement = { ...x.agreement, quotedAt: new Date().toISOString(), quotedTotal: total }), true)) await note(b.id, `Quote given: about ${rupees(total)}`);
+      },
+
       async createChecklist(b: Booking) {
         const x = fresh(b);
         x.tasks = standardTasks(x);

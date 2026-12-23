@@ -16,6 +16,9 @@ import { dayPlanPdf, receiptPdf } from "../../pdf/pdf";
 import { Button, Card, ConfirmButton, Empty, Input, LinkButton, Pill, Progress, Select, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 import { bookingInfo, useRunAction } from "../shared";
+import { ConfirmedSheet } from "../quote/ConfirmedSheet";
+import { QuoteCard } from "../quote/QuoteCard";
+import { EventCatalogue } from "../quote/EventCatalogue";
 import { ProgrammeCard } from "./ProgrammeCard";
 
 export type Open =
@@ -46,6 +49,7 @@ export function SummaryTab({ b, f, open }: TabProps) {
   const { journey: j, next } = bookingInfo(db, b);
   const [noteText, setNoteText] = useState("");
   const [allNotes, setAllNotes] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const notes = list(db, "notes")
     .filter((x) => x.bookingId === b.id)
     .sort((x, y) => y.at.localeCompare(x.at));
@@ -75,13 +79,15 @@ export function SummaryTab({ b, f, open }: TabProps) {
           </div>
         )}
         {b.draft && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line bg-surface p-4">
-            <div className="min-w-0 flex-1">
-              <b className="block text-[15px] font-semibold">This is a draft</b>
-              <span className="text-[13px] text-soft">It isn't counted in revenue, reports or the dashboard until you confirm it.</span>
-            </div>
-            {canEdit && <Button onClick={() => ops.confirmDraft(b)}>Confirm event</Button>}
-          </div>
+          <QuoteCard b={b} onConfirmed={() => setConfirmed(true)} />
+        )}
+        {confirmed && !b.draft && (
+          <ConfirmedSheet
+            b={b}
+            onClose={() => setConfirmed(false)}
+            onAgreement={() => (setConfirmed(false), open({ kind: "agreement" }))}
+            onVendors={() => (setConfirmed(false), setTimeout(() => document.getElementById("sec-vendors")?.scrollIntoView({ behavior: "smooth" }), 60))}
+          />
         )}
 
         <Card title="Progress">
@@ -339,6 +345,7 @@ function Line({ label, value, sub }: { label: string; value: number; sub?: strin
 export function ServicesTab({ b, f, open }: TabProps) {
   const { db, canEdit } = useStore();
   const rows = b.items.map((i, k) => ({ i, k }));
+  const [pick, setPick] = useState(false);
   const payee = (i: Booking["items"][number]) => (i.cat === "Hall" ? db.halls[i.hallId || ""]?.name : i.vendorId === "self" ? "We do it" : db.vendors[i.vendorId]?.name);
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -346,9 +353,14 @@ export function ServicesTab({ b, f, open }: TabProps) {
         title="Services and margins"
         action={
           canEdit && (
-            <Button size="sm" onClick={() => open({ kind: "service", index: -1 })}>
-              <Plus /> Add service
-            </Button>
+            <span className="flex flex-wrap justify-end gap-2">
+              <Button size="sm" onClick={() => setPick(true)}>
+                <Plus /> From catalogue
+              </Button>
+              <Button size="sm" variant="line" onClick={() => open({ kind: "service", index: -1 })}>
+                Something else
+              </Button>
+            </span>
           )
         }
       >
@@ -435,6 +447,7 @@ export function ServicesTab({ b, f, open }: TabProps) {
           Two vendors on one service? Use <b className="font-medium">+ Vendor</b>: it adds a cost-only line, so the client's price stays the same. Margins here exclude event expenses; see Profit & loss for the full picture.
         </p>
       </Card>
+      {pick && <EventCatalogue b={b} onClose={() => setPick(false)} />}
       <ProgrammeCard b={b} onOpen={(o) => (o.kind === "function" ? open({ kind: "function", index: o.index }) : open({ kind: "service", index: o.index, fn: o.fn }))} />
     </div>
   );

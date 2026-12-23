@@ -2,16 +2,17 @@ import { useState } from "react";
 import { list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { DEF_CATS, UNITS, VENDOR_CATEGORIES } from "../../domain/constants";
+import { SERVICE_GROUPS, SERVICES, vendorFit } from "../../domain/catalogue";
 import { newId } from "../../domain/planning";
 import type { Hall, Vendor } from "../../domain/types";
-import { Button, CategoryPicker, ConfirmButton, DataList, Field, Input, Select, Sheet, Textarea } from "../../ui/kit";
+import { Button, CategoryPicker, Chip, ConfirmButton, DataList, Field, Input, Select, Sheet, Textarea } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 
 const blankVendor = (): Vendor => ({ id: newId(), name: "", cat: "", phone: "", area: "", rate: 0, unit: "event", score: 0, backup: false, notes: "", contact: "", address: "", payDetails: "" });
 
 /** Add or edit a vendor. A vendor used on any event or payment can't be deleted (history stays intact). */
 export function VendorSheet({ id, onClose, onSaved }: { id: string; onClose: () => void; onSaved?: (v: Vendor) => void }) {
-  const { db, put, remove, canEdit } = useStore();
+  const { db, repo, put, remove, canEdit } = useStore();
   const toast = useToast();
   const [v, setV] = useState<Vendor>(() => ({ ...blankVendor(), ...(db.vendors[id] || {}) }));
   const [busy, setBusy] = useState(false);
@@ -70,6 +71,7 @@ export function VendorSheet({ id, onClose, onSaved }: { id: string; onClose: () 
             <b>{dup.name}</b> ({dup.cat}{dup.phone ? `, ${dup.phone}` : ""}) already has this {digits.length >= 6 && dup.phone.replace(/\D/g, "").slice(-10) === digits ? "phone number" : "name"}. Check it isn't the same vendor.
           </p>
         )}
+        {repo.features.vendorServices && <VendorServices v={v} onChange={(services) => set({ services })} />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Area">
             <Input value={v.area} onChange={(e) => set({ area: e.target.value })} />
@@ -103,6 +105,30 @@ export function VendorSheet({ id, onClose, onSaved }: { id: string; onClose: () 
         <DataList id="vendor-units" options={UNITS} />
       </div>
     </Sheet>
+  );
+}
+
+/** Which catalogue services this vendor does. Their own trade is open; the rest are one tap away. */
+function VendorServices({ v, onChange }: { v: Vendor; onChange: (ids: string[]) => void }) {
+  const have = v.services || [];
+  const [all, setAll] = useState(false);
+  const mine = (g: string) => SERVICES.some((s) => s.group === g && (have.includes(s.id) || (!!v.cat && vendorFit({ cat: v.cat }, undefined, s.cat) > 0)));
+  const groups = SERVICE_GROUPS.filter((g) => g.id !== "hall" && (all || mine(g.id)));
+  return (
+    <div role="group" aria-label="Services they give" className="rounded-lg border border-line p-3">
+      <p className="text-sm font-semibold">Services they give {have.length > 0 && <span className="font-normal text-mute">({have.length})</span>}</p>
+      {groups.map((g) => (
+        <div key={g.id} className="mt-2">
+          <p className="mb-1 text-xs text-mute">{g.title}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {SERVICES.filter((s) => s.group === g.id).map((s) => (
+              <Chip key={s.id} active={have.includes(s.id)} onClick={() => onChange(have.includes(s.id) ? have.filter((x) => x !== s.id) : [...have, s.id])}>{s.name}</Chip>
+            ))}
+          </div>
+        </div>
+      ))}
+      {!all && <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setAll(true)}>{groups.length ? "Show every service" : "Choose from all services"}</Button>}
+    </div>
   );
 }
 

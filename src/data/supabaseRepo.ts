@@ -16,13 +16,13 @@ const TABLES: { [C in Collection]: { table: string; from: (r: Row) => DB[C][stri
   },
   vendors: {
     table: "vendors",
-    from: (r): Vendor => ({ id: s(r.id), name: s(r.name), cat: s(r.category), phone: s(r.phone), area: s(r.area), rate: n(r.rate), unit: s(r.unit), score: n(r.score), backup: !!r.is_backup, notes: s(r.notes), contact: s(r.contact_person), address: s(r.address), payDetails: s(r.pay_details) }),
-    to: (x) => ({ id: x.id, name: x.name, category: x.cat, phone: x.phone, area: x.area, rate: x.rate, unit: x.unit, score: x.score, is_backup: x.backup, notes: x.notes, contact_person: x.contact, address: x.address, pay_details: x.payDetails }),
+    from: (r): Vendor => ({ id: s(r.id), name: s(r.name), cat: s(r.category), phone: s(r.phone), area: s(r.area), rate: n(r.rate), unit: s(r.unit), score: n(r.score), backup: !!r.is_backup, notes: s(r.notes), contact: s(r.contact_person), address: s(r.address), payDetails: s(r.pay_details), services: Array.isArray(r.services) ? (r.services as string[]) : undefined }),
+    to: (x) => ({ id: x.id, name: x.name, category: x.cat, phone: x.phone, area: x.area, rate: x.rate, unit: x.unit, score: x.score, is_backup: x.backup, notes: x.notes, contact_person: x.contact, address: x.address, pay_details: x.payDetails, services: x.services || [] }),
   },
   catalogue: {
     table: "catalogue_items",
-    from: (r): CatalogueItem => ({ id: s(r.id), name: s(r.name), cat: s(r.category), rate: n(r.rate) }),
-    to: (x) => ({ id: x.id, name: x.name, category: x.cat, rate: x.rate }),
+    from: (r): CatalogueItem => ({ id: s(r.id), name: s(r.name), cat: s(r.category), rate: n(r.rate), prices: Array.isArray(r.prices) && r.prices.length === 3 ? (r.prices.map(Number) as CatalogueItem["prices"]) : undefined }),
+    to: (x) => ({ id: x.id, name: x.name, category: x.cat, rate: x.rate, prices: x.prices || null }),
   },
   bookings: {
     table: "bookings",
@@ -124,6 +124,7 @@ function samePageLock() {
 
 export class SupabaseRepository implements Repository {
   readonly mode = "live" as const;
+  features = { vendorServices: false, levelPrices: false };
   readonly client: SupabaseClient;
 
   constructor(url: string, anonKey: string) {
@@ -226,6 +227,9 @@ export class SupabaseRepository implements Repository {
   async load(): Promise<DB> {
     const { data: srow, error } = await this.client.from("business_settings").select("*").eq("id", 1).maybeSingle();
     if (error) throw new Error(error.message);
+    const has = async (table: string, column: string) => !(await this.client.from(table).select(column).limit(1)).error;
+    const [vendorServices, levelPrices] = await Promise.all([has("vendors", "services"), has("catalogue_items", "prices")]);
+    this.features = { vendorServices, levelPrices };
     const db = EMPTY_DB(fromSettingsRow(srow as Row | null));
     await Promise.all(
       (Object.keys(TABLES) as Collection[]).map(async (col) => {
@@ -265,6 +269,9 @@ export class SupabaseRepository implements Repository {
   async put<C extends Collection>(col: C, rec: DB[C][string]) {
     const t = TABLES[col];
     const row = t.to(rec);
+    // Never send a column this database does not have yet: the whole save would be refused.
+    if (col === "vendors" && !this.features.vendorServices) delete row.services;
+    if (col === "catalogue" && !this.features.levelPrices) delete row.prices;
     if (col === "holds") {
       // Never overwrite another booking's hold: insert, or update only our own row.
       const ins = await this.client.from(t.table).insert(row);

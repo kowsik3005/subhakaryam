@@ -23,7 +23,7 @@ export function eventStatus(b: Booking, on: string = today()): EventStatus {
 }
 
 export const EVENT_STATUS: Record<EventStatus, { label: string; tone: "ok" | "warn" | "bad" | "mute" | "info" | "brand" }> = {
-  draft: { label: "Draft", tone: "mute" },
+  draft: { label: "Quote", tone: "warn" },
   undated: { label: "Date not set", tone: "warn" },
   upcoming: { label: "Upcoming", tone: "info" },
   today: { label: "Today", tone: "brand" },

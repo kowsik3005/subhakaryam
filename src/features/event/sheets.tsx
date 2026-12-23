@@ -360,7 +360,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Quantity" hint={guests ? `${guests} guests at this function` : undefined}>
-            <Input type="number" min={0} step="any" value={i.qty} onChange={(e) => setI({ ...i, qty: Number(e.target.value) })} />
+            <Input type="number" min={0} step="any" value={i.qty} onChange={(e) => setI({ ...i, qty: Number(e.target.value), autoQty: false })} />
           </Field>
           <Field label="Customer price per unit (₹)">
             <Input type="number" min={0} value={i.rate || ""} onChange={(e) => setI({ ...i, rate: Number(e.target.value) })} />
@@ -401,7 +401,7 @@ export function ServiceSheet({ b, index, fn, template, insertAt, open, onClose }
         ) : (
           <>
             <h3 className="mt-2 text-base font-semibold">Who will do it?</h3>
-            <VendorPicker b={b} date={date} dates={jobDates(b, i)} cat={i.cat} selected={i.vendorId} index={index} onPick={pickVendor} />
+            <VendorPicker b={b} date={date} dates={jobDates(b, i)} cat={i.cat} svc={i.svc} selected={i.vendorId} index={index} onPick={pickVendor} />
             <Option selected={i.vendorId === "self"} onClick={() => setI((p) => ({ ...p, vendorId: "self", vstatus: "self" }))} title="We do it ourselves" sub="No outside vendor" />
             {i.vendorId === "self" && (
               <Field label="Our own cost, if any (₹)" hint="Transport, delivery, fuel, materials — leave 0 if it's just your own time">

@@ -4,17 +4,21 @@ import { Link } from "react-router-dom";
 import { holdOf, list } from "../../data/selectors";
 import { useStore } from "../../data/store";
 import { fmtShort, rupees, today } from "../../domain/format";
+import { vendorMissing } from "../../domain/catalogue";
 import { payeeAccount } from "../../domain/ledger";
+import type { Vendor } from "../../domain/types";
 import { PageHead } from "../../layout/Shell";
 import { Button, Chip, Empty, Input, Pill, Select, cx } from "../../ui/kit";
 import { SearchBox, StatStrip, Table, Tabs, useTab } from "../../ui/page";
+import { VendorsByService } from "./VendorsByService";
 import { HallSheet, VendorSheet } from "./sheets";
 
-const TABS = ["vendors", "halls"] as const;
+const TABS = ["vendors", "services", "halls"] as const;
 type Sort = "name" | "owed" | "rating" | "used";
 
 export default function Vendors() {
-  const { db, canEdit } = useStore();
+  const { db, repo, canEdit } = useStore();
+  const missing = (v: Vendor) => vendorMissing(v, repo.features.vendorServices);
   const [tab, setTab] = useTab(TABS);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
@@ -62,10 +66,11 @@ export default function Vendors() {
         onChange={setTab}
         tabs={[
           ["vendors", `Vendors (${vendors.length})`],
+          ["services", "Who does what"],
           ["halls", `Halls (${halls.length})`],
         ]}
       />
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
+      {tab !== "services" && <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
         <SearchBox className="min-w-[200px] flex-1" value={q} onChange={setQ} placeholder={tab === "halls" ? "Search halls or areas" : "Search name, phone, category"} />
         {tab === "vendors" && (
           <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort vendors" className="w-auto">
@@ -75,9 +80,11 @@ export default function Vendors() {
             <option value="used">Most used</option>
           </Select>
         )}
-      </div>
+      </div>}
 
-      {tab === "vendors" ? (
+      {tab === "services" ? (
+        <VendorsByService />
+      ) : tab === "vendors" ? (
         <>
           {cats.length > 1 && (
             <div className="flex gap-1.5 overflow-x-auto px-4 pt-3 sm:px-6">
@@ -120,6 +127,11 @@ export default function Vendors() {
                           </Link>
                           {v.backup && <Pill className="ml-1.5">Backup</Pill>}
                           {v.area && <span className="block text-xs text-mute">{v.area}</span>}
+                          {missing(v).length > 0 && canEdit && (
+                            <button type="button" className="block text-left text-xs text-warn hover:underline" onClick={() => setEdit({ kind: "vendor", id: v.id })}>
+                              Add {missing(v).join(", ")}
+                            </button>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-soft">{v.cat || "Other"}</td>
                         <td className="px-3 py-2.5 text-soft">

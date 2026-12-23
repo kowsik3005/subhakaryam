@@ -5,7 +5,8 @@ import { SUGGEST_FUNCS } from "../../domain/constants";
 import { addDays, fmtShort, rupees } from "../../domain/format";
 import { vendorBusyOn } from "../../domain/jobs";
 import { splitPlan } from "../../domain/money";
-import type { Booking, EventFunction, Instalment } from "../../domain/types";
+import { vendorFit } from "../../domain/catalogue";
+import type { Booking, EventFunction, Instalment, Vendor } from "../../domain/types";
 import { Button, Chip, DataList, Empty, Field, Input, Option, cx } from "../../ui/kit";
 
 function RowX({ onClick }: { onClick: () => void }) {
@@ -113,11 +114,12 @@ export function HallPicker({ date, guests, selected, exceptBooking, onPick }: { 
 }
 
 /** Vendors in the service's category first, with whether each is free on the date. */
-export function VendorPicker({ b, date, dates, cat, selected, index, onPick }: { b: Booking; date: string; dates: string[]; cat: string; selected: string; index: number; onPick: (id: string) => void }) {
+export function VendorPicker({ b, date, dates, cat, svc, selected, index, onPick }: { b: Booking; date: string; dates: string[]; cat: string; svc?: string; selected: string; index: number; onPick: (id: string) => void }) {
   const { db } = useStore();
-  const vs = list(db, "vendors").sort((x, y) => Number(x.backup) - Number(y.backup) || y.score - x.score);
-  const same = vs.filter((v) => v.cat === cat);
-  const other = vs.filter((v) => v.cat !== cat);
+  const fit = (v: Vendor) => vendorFit(v, svc, cat);
+  const vs = list(db, "vendors").sort((x, y) => fit(y) - fit(x) || Number(x.backup) - Number(y.backup) || y.score - x.score);
+  const same = vs.filter((v) => fit(v) > 0);
+  const other = vs.filter((v) => !fit(v));
   const one = (v: (typeof vs)[number]) => {
     const busy = vendorBusyOn(db, v.id, dates, b.id);
     // Other lines in this same booking already using this vendor (fine, but worth knowing — not a blank "Free").
@@ -132,7 +134,7 @@ export function VendorPicker({ b, date, dates, cat, selected, index, onPick }: {
             {v.name} {v.backup && <span className="ml-1 rounded-full bg-raised px-2 py-0.5 text-[11px] text-soft">Backup</span>}
           </>
         }
-        sub={[v.cat, v.score ? `score ${v.score}` : "", v.rate ? `usually ${rupees(v.rate)}/${v.unit || "event"}` : ""].filter(Boolean).join(" · ")}
+        sub={[fit(v) === 2 ? "Gives this service" : v.cat, v.score ? `score ${v.score}` : "", v.rate ? `usually ${rupees(v.rate)}/${v.unit || "event"}` : ""].filter(Boolean).join(" · ")}
         status={
           busy.length
             ? `Busy: ${busy.map((o) => o.customer?.name).join(", ")}`

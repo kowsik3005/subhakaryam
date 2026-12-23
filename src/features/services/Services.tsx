@@ -11,8 +11,9 @@ import { PageHead } from "../../layout/Shell";
 import { Button, CategoryPicker, ConfirmButton, Empty, Field, Input, Sheet } from "../../ui/kit";
 import { SearchBox, Tabs, useTab } from "../../ui/page";
 import { useToast } from "../../ui/toast";
+import { CataloguePrices } from "./CataloguePrices";
 
-const TABS = ["services", "packages"] as const;
+const TABS = ["prices", "services", "packages"] as const;
 
 /** Your price list (used when adding services to an event) and ready-made packages. */
 export default function Services() {
@@ -46,9 +47,9 @@ export default function Services() {
     <div className="animate-in">
       <PageHead
         title="Services & Packages"
-        sub="Your price list. Pick from it when adding services to an event."
+        sub="The prices used in quotes, your own price list, and packages."
         action={
-          (tab === "packages" ? canMoney : canEdit) && (
+          tab !== "prices" && (tab === "packages" ? canMoney : canEdit) && (
             <Button onClick={() => (tab === "packages" ? setPk(-1) : setCat(""))}>
               <Plus /> Add {tab === "packages" ? "package" : "service"}
             </Button>
@@ -60,11 +61,14 @@ export default function Services() {
         value={tab}
         onChange={setTab}
         tabs={[
-          ["services", `Services (${catalogue.length})`],
+          ["prices", "Catalogue prices"],
+          ["services", `Your price list (${catalogue.length})`],
           ["packages", `Packages (${db.settings.packages.length})`],
         ]}
       />
-      {tab === "services" ? (
+      {tab === "prices" ? (
+        <CataloguePrices />
+      ) : tab === "services" ? (
         <div className="px-4 pb-8 pt-4 sm:px-6">
           <SearchBox value={q} onChange={setQ} placeholder="Search services" />
           {!shown.length ? (

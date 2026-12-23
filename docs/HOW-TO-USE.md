@@ -73,3 +73,19 @@ The dark **Your next step** card always tells you what to do next. The 8 steps a
 - On each service you can set **Arrive by**, **Our person in charge** and **Pay the vendor by**.
 - **Money > To pay > By vendor:** what each vendor is owed across all events. **Pay** records one
   payment and shares it over their events, the bill due first. Untick events it does not cover.
+
+## 7. Sitting with a client: the **quote**
+1. **New event:** name, date, guests and the functions they want (Haldi, Mehendi, Reception...).
+2. **Choose services** under each function. Tap **Normal**, **Standard** or **Luxury**; tap again to
+   remove. Plates and chairs are counted from the guests. The approximate total is always at the bottom.
+3. **Customise** a service to write what they want and add an extra charge for it.
+4. **Save the quote.** Send it as a PDF or a WhatsApp message. It never shows our costs or vendors.
+5. They changed their mind? Open the quote, tap **Change services**.
+6. They agreed? Tap **Client agreed: confirm the event**. The live tracking link opens, then the
+   agreement, then assigning vendors.
+
+Prices come from **Services & packages > Catalogue prices**. Anything marked **starting** is a rough
+guess, not our rate: save our own price before quoting it.
+
+**Vendors > Who does what** lists every service with the vendors who give it. A vendor already booked
+that day is marked when you assign them; you can still choose them.

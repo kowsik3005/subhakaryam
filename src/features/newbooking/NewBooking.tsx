@@ -1,20 +1,24 @@
-import { Building2, Check, Plus, Search, UserRound, X } from "lucide-react";
+import { Building2, Check, ListPlus, Plus, Search, UserRound, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useOps } from "../../data/ops";
 import { list } from "../../data/selectors";
 import { vendorBusyOn } from "../../domain/jobs";
 import { useStore } from "../../data/store";
 import { EXPENSE_CATEGORIES, SUGGEST_EVENTS } from "../../domain/constants";
 import { fmtDate, fmtShort, rupees, today } from "../../domain/format";
+import { vendorFit } from "../../domain/catalogue";
 import { lineTotal, subtotal } from "../../domain/money";
+import { estimateRange, recount, withLevel, type QuoteLine } from "../../domain/quote";
 import { newId, newTrackToken, nextBookingCode, rentNumber } from "../../domain/planning";
 import type { Booking, Client, EventFunction, Instalment, LineItem } from "../../domain/types";
 import { Button, Chip, DataList, Field, Input, Select, Textarea, cx } from "../../ui/kit";
 import { useToast } from "../../ui/toast";
 import { FunctionsEditor, HallPicker, PlanEditor } from "../event/editors";
+import { CataloguePicker } from "../quote/CataloguePicker";
+import { LineEditor } from "../quote/LineEditor";
 
-type Line = { name: string; cat: string; qty: number; rate: number; fn: string; hallId?: string; vendorId: string; cost: number };
+type Line = QuoteLine;
 type Est = { title: string; category: string; amount: number };
 interface Draft {
   clientId: string;
@@ -39,7 +43,7 @@ interface Draft {
   estimates: Est[];
 }
 
-const STEPS = ["Basic info", "Services", "Pricing", "Vendors", "Financial plan", "Review"];
+const STEPS = ["Client and functions", "Services and estimate", "Quote", "Vendors", "Payment plan", "Confirm"];
 const WHOLE = "Whole event";
 const H = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) => (
   <div className="mb-5">
@@ -47,6 +51,28 @@ const H = ({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode
     {sub && <p className="mt-1 text-[15px] text-soft">{sub}</p>}
   </div>
 );
+const EXTRA_CAT = "Additional charges";
+const TAXES = [0, 5, 12, 18];
+/** Percentage in one of our own tax lines, or 0 when it is not one we can edit as a percentage. */
+const taxOf = (i: LineItem) => (i.cat === "Tax" ? TAXES.find((t) => t > 0 && i.name === `Tax (${t}%)`) || 0 : 0);
+
+/** A saved quote back in the form, so the client's changes can be made in the same place. */
+function draftOf(b: Booking, email: string): Draft {
+  return {
+    clientId: b.clientId || "",
+    customer: { name: b.customer.name, phone: b.customer.phone, email },
+    type: b.type, title: b.title, date: b.date, startTime: b.startTime, endTime: b.endTime, guests: b.guests,
+    venue: b.venue, address: b.address, internalNotes: b.internalNotes,
+    manyFunctions: b.functions.length > 0,
+    functions: structuredClone(b.functions),
+    items: structuredClone(b.items.filter((i) => i.cat !== EXTRA_CAT && !taxOf(i))),
+    discountMode: "amount", discountValue: b.discount,
+    extras: b.items.filter((i) => i.cat === EXTRA_CAT).map((i) => ({ name: i.name, amount: lineTotal(i) })),
+    taxPct: b.items.map(taxOf).find(Boolean) || 0,
+    schedule: structuredClone(b.schedule),
+    estimates: [],
+  };
+}
 const digits = (p: string) => p.replace(/\D/g, "").slice(-10);
 
 export default function NewBooking() {
@@ -58,10 +84,15 @@ export default function NewBooking() {
   const enquiry = params.get("from") ? db.enquiries[params.get("from")!] : undefined;
   const preClient = params.get("client") ? db.clients[params.get("client")!] : undefined;
   // One id for the whole wizard: saving twice (double tap, draft then create) updates the same event.
-  const [id] = useState(newId);
-  const [savedOnce, setSavedOnce] = useState(false);
-  const [step, setStep] = useState(0);
-  const [d, setD] = useState<Draft>(() => ({
+  const [editing] = useState(() => {
+    const b = params.get("edit") ? db.bookings[params.get("edit")!] : undefined;
+    return b?.draft && b.status === "active" ? b : undefined;
+  });
+  const [id] = useState(() => editing?.id || newId());
+  const [savedOnce, setSavedOnce] = useState(!!editing);
+  const [step, setStep] = useState(editing ? 1 : 0);
+  const [picking, setPicking] = useState<string | null>(null);
+  const [d, setD] = useState<Draft>(() => editing ? draftOf(editing, db.clients[editing.clientId]?.email || "") : ({
     clientId: preClient?.id || "",
     customer: { name: preClient?.name || enquiry?.name || "", phone: preClient?.phone || enquiry?.phone || "", email: preClient?.email || "" },
     type: enquiry?.eventType?.replace(/s$/, "") || "",
@@ -137,7 +168,7 @@ export default function NewBooking() {
     if (step === 0 && to > 0) {
       // Services of a function that was removed fall back to the whole event.
       const keep = new Set(fnNames);
-      set({ items: d.items.map((i) => (i.fn === WHOLE || keep.has(i.fn) ? i : { ...i, fn: WHOLE })) });
+      set({ items: recount(d.items.map((i) => (i.fn === WHOLE || keep.has(i.fn) ? i : { ...i, fn: WHOLE })), guestsOf) });
     }
     setStep(to);
     window.scrollTo({ top: 0 });
@@ -146,21 +177,27 @@ export default function NewBooking() {
   function build(code: string, client: Client, draft: boolean): Booking {
     const lines: LineItem[] = d.items
       .filter((i) => i.name.trim())
-      .map((i) => ({
-        name: i.name.trim(),
-        cat: i.cat || "Other",
-        qty: i.qty,
-        rate: i.rate,
-        desc: "",
-        fn: i.fn,
-        vendorId: i.hallId ? "" : i.vendorId,
-        hallId: i.hallId,
-        cost: Number(i.cost) || 0,
-        vstatus: i.hallId ? "asked" : i.vendorId === "self" ? "self" : i.vendorId ? "asked" : "unassigned",
-      }));
-    for (const x of d.extras.filter((x) => x.name.trim() && x.amount)) lines.push({ name: x.name.trim(), cat: "Additional charges", qty: 1, rate: x.amount, desc: "", fn: WHOLE, vendorId: "self", cost: 0, vstatus: "self" });
+      .map((i) => {
+        const who = i.hallId || i.vendorId;
+        // A status set earlier (confirmed, advance paid) stays while the same person is on it.
+        const kept = i.vstatus && !["unassigned", "self"].includes(i.vstatus) ? i.vstatus : "asked";
+        return { ...i, name: i.name.trim(), desc: i.desc.trim(), cat: i.cat || "Other", vendorId: i.hallId ? "" : i.vendorId, cost: Number(i.cost) || 0, vstatus: !who ? "unassigned" : who === "self" ? "self" : kept };
+      });
+    for (const x of d.extras.filter((x) => x.name.trim() && x.amount)) lines.push({ name: x.name.trim(), cat: EXTRA_CAT, qty: 1, rate: x.amount, desc: "", fn: WHOLE, vendorId: "self", cost: 0, vstatus: "self" });
     if (tax > 0) lines.push({ name: `Tax (${d.taxPct}%)`, cat: "Tax", qty: 1, rate: tax, desc: `${d.taxPct}% on ${rupees(taxable)}`, fn: WHOLE, vendorId: "self", cost: tax, vstatus: "self" });
+    const prev = db.bookings[id] as Booking | undefined;
     return {
+      agreement: {},
+      extraTerms: "",
+      trackToken: newTrackToken(),
+      trackClosed: false,
+      eventDone: false,
+      tasks: [],
+      runsheet: [],
+      owner: me,
+      createdAt: new Date().toISOString(),
+      // Saving an existing quote again keeps its link, tasks, day plan and history.
+      ...prev,
       id,
       code,
       status: "active",
@@ -176,20 +213,11 @@ export default function NewBooking() {
       venue: d.venue.trim(),
       address: d.address.trim(),
       internalNotes: d.internalNotes.trim(),
-      customer: { name: client.name, phone: client.phone },
+      customer: { ...prev?.customer, name: client.name, phone: client.phone },
       functions: d.manyFunctions ? d.functions.filter((f) => f.name.trim()).map((f) => ({ ...f, name: f.name.trim() })) : [],
       items: lines,
       discount,
       schedule: d.schedule.filter((r) => r.amount > 0),
-      agreement: {},
-      extraTerms: "",
-      trackToken: newTrackToken(),
-      trackClosed: false,
-      eventDone: false,
-      tasks: [],
-      runsheet: [],
-      owner: me,
-      createdAt: new Date().toISOString(),
     };
   }
 
@@ -204,18 +232,19 @@ export default function NewBooking() {
       if (!client) return;
       const existing = db.bookings[id];
       const code = existing?.code || nextBookingCode(list(db, "bookings").map((x) => x.code));
-      const b = build(code, client, draft);
-      if (existing) b.createdAt = existing.createdAt;
+      // Never turn an event back into a quote if someone confirmed it while this form was open.
+      const b = build(code, client, draft && (existing ? existing.draft : true));
       // save() books every chosen hall on its function's date, or refuses if one was just taken.
       if (!(await ops.save(b, true))) return;
       if (!savedOnce) {
         for (const e of d.estimates.filter((e) => e.amount > 0))
           await ops.saveExpense({ id: newId(), bookingId: id, title: e.title.trim() || e.category, category: e.category, amount: e.amount, date: d.date || today(), paidTo: "", mode: "Cash", description: "Planned when the event was created", status: "estimate" });
-        await ops.note(id, draft ? "Saved as a draft" : "Event created");
-      }
+        await ops.note(id, draft ? "Quote saved" : "Event created");
+      } else await ops.note(id, draft ? `Quote changed to about ${rupees(total)}` : "Quote confirmed as an event");
       setSavedOnce(true);
       if (enquiry && !draft) await put("enquiries", { ...enquiry, status: "converted" }, { quiet: true });
-      toast(draft ? "Draft saved" : "Event created");
+      if (enquiry?.status === "new" && draft) await put("enquiries", { ...enquiry, status: "contacted" }, { quiet: true });
+      toast(draft ? "Quote saved" : "Event confirmed");
       nav(`/event/${id}`, { replace: true });
     } finally {
       lock.current = false;
@@ -227,11 +256,13 @@ export default function NewBooking() {
     const add = ids
       .map((cid) => db.catalogue[cid])
       .filter((c) => c && !d.items.some((i) => i.name === c.name && i.fn === fn))
-      .map((c) => ({ name: c.name, cat: c.cat, qty: /plate|person/i.test(c.name) && guestsOf(fn) ? guestsOf(fn) : 1, rate: c.rate, fn, vendorId: "", cost: 0 }));
+      .map((c) => ({ name: c.name, cat: c.cat, desc: "", qty: /plate|person/i.test(c.name) && guestsOf(fn) ? guestsOf(fn) : 1, rate: c.rate, fn, vendorId: "", cost: 0 }));
     set({ items: [...d.items, ...add] });
   };
   const setLine = (k: number, p: Partial<Line>) => set({ items: d.items.map((x, j) => (j === k ? { ...x, ...p } : x)) });
 
+  // A confirmed event is changed on its own page, not as a quote.
+  if (params.get("edit") && !editing) return <Navigate to={`/event/${params.get("edit")}`} replace />;
   if (!canEdit)
     return (
       <div className="p-6">
@@ -272,7 +303,7 @@ export default function NewBooking() {
       <div key={step} className="animate-in pb-6">
         {step === 0 && (
           <>
-            <H sub="Only the client's name is needed to save a draft. Fill the rest now or later.">Basic info</H>
+            <H sub="Only the name is needed to start. Add the functions they want: each gets its own services and estimate.">Client and functions</H>
             <div className="grid grid-cols-1 gap-5">
               <section className="card grid grid-cols-1 gap-3 p-4">
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -385,7 +416,7 @@ export default function NewBooking() {
 
         {step === 1 && (
           <>
-            <H sub="Add what the client is paying for. Add a hall to book it now. You choose vendors in step 4.">Services</H>
+            <H sub="Tap services as the client asks for them. Every amount is approximate and you can change it.">Services and estimate</H>
             {db.settings.packages.length > 0 && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span className="text-xs text-mute">Packages:</span>
@@ -417,49 +448,27 @@ export default function NewBooking() {
                       )}
                       <b className="tabular ml-auto text-sm font-semibold">{rupees(gsub)}</b>
                     </header>
-                    {rows.length > 0 && (
-                      <div className="mb-1 hidden grid-cols-[1fr_70px_120px_40px] gap-2 text-xs text-mute sm:grid">
-                        <span>Service</span>
-                        <span>Qty</span>
-                        <span>Price each</span>
-                      </div>
-                    )}
                     <div className="grid grid-cols-1 gap-2">
                       {rows.map(({ it, k }) => (
-                        <div key={k} className="grid grid-cols-[1fr_64px_100px_40px] items-center gap-2 sm:grid-cols-[1fr_70px_120px_40px]">
-                          {it.hallId ? (
-                            <span className="flex min-h-10 items-center gap-2 rounded-lg bg-info-soft px-3 text-sm font-medium text-info">
-                              <Building2 className="h-4 w-4 flex-none" /> <span className="truncate">{db.halls[it.hallId]?.name}</span>
-                            </span>
-                          ) : (
-                            <Input value={it.name} placeholder="Service name" aria-label="Service" list="svc-list" onChange={(e) => setLine(k, { name: e.target.value })} />
-                          )}
-                          <Input type="number" min={0} step="any" value={it.qty} aria-label="Quantity" onChange={(e) => setLine(k, { qty: Number(e.target.value) })} />
-                          <Input type="number" min={0} value={it.rate || ""} placeholder="₹" aria-label="Price each" className="tabular" onChange={(e) => setLine(k, { rate: Number(e.target.value) })} />
-                          <button type="button" aria-label="Remove" onClick={() => set({ items: d.items.filter((_, j) => j !== k) })} className="grid grid-cols-1 h-10 w-10 place-items-center rounded-lg text-mute hover:bg-bad-soft hover:text-bad">
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
+                        <LineEditor
+                          key={`${it.svc || ""}${k}`}
+                          line={it}
+                          hallName={it.hallId ? db.halls[it.hallId]?.name : undefined}
+                          onChange={(p) => setLine(k, p)}
+                          onLevel={(l) => setLine(k, withLevel(it, l, catalogue))}
+                          onRemove={() => set({ items: d.items.filter((_, j) => j !== k) })}
+                        />
                       ))}
                     </div>
-                    {catalogue.length > 0 && (
-                      <details className="mt-3">
-                        <summary className="cursor-pointer text-sm text-soft">Add from your price list ({catalogue.length})</summary>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {catalogue.map((c) => (
-                            <Chip key={c.id} onClick={() => addLines(g, [c.id])}>
-                              + {c.name} <span className="font-normal text-mute">{rupees(c.rate)}</span>
-                            </Chip>
-                          ))}
-                        </div>
-                      </details>
-                    )}
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button variant="line" size="sm" onClick={() => set({ items: [...d.items, { name: "", cat: "Other", qty: 1, rate: 0, fn: g, vendorId: "", cost: 0 }] })}>
-                        <Plus /> Service
+                      <Button size="sm" onClick={() => setPicking(g)}>
+                        <ListPlus /> Choose services
+                      </Button>
+                      <Button variant="line" size="sm" onClick={() => set({ items: [...d.items, { name: "", cat: "Other", desc: "", qty: 1, rate: 0, fn: g, vendorId: "", cost: 0 }] })}>
+                        <Plus /> Something else
                       </Button>
                       <Button variant={hallFor === g ? "dark" : "line"} size="sm" onClick={() => setHallFor(hallFor === g ? null : g)}>
-                        <Building2 /> {hallFor === g ? "Close halls" : "Add a hall"}
+                        <Building2 /> {hallFor === g ? "Close halls" : "Pick one of our halls"}
                       </Button>
                     </div>
                     {hallFor === g && (
@@ -472,7 +481,7 @@ export default function NewBooking() {
                           exceptBooking={id}
                           onPick={(hallId) => {
                             const h = db.halls[hallId];
-                            set({ items: [...d.items.filter((x) => !(x.fn === g && x.hallId)), { name: `Hall: ${h?.name || ""}`, cat: "Hall", qty: 1, rate: rentNumber(h?.rent || ""), fn: g, hallId, vendorId: "", cost: rentNumber(h?.rent || "") }] });
+                            set({ items: [...d.items.filter((x) => !(x.fn === g && x.cat === "Hall")), { desc: "", name: `Hall: ${h?.name || ""}`, cat: "Hall", qty: 1, rate: rentNumber(h?.rent || ""), fn: g, hallId, vendorId: "", cost: rentNumber(h?.rent || "") }] });
                             setHallFor(null);
                           }}
                         />
@@ -482,15 +491,30 @@ export default function NewBooking() {
                 );
               })}
               <DataList id="svc-list" options={catalogue.map((c) => c.name)} />
-              {!d.items.length && <p className="text-sm text-mute">No services yet. You can save a draft and add them later.</p>}
+              {!d.items.length && <p className="text-sm text-mute">No services yet. You can save now and add them later.</p>}
             </div>
           </>
         )}
 
         {step === 2 && (
           <>
-            <H sub="Discounts, extra charges and taxes. Each shows on the client's bill.">Pricing</H>
+            <H sub="Read this out to the client. Add a discount or extra charges, then save the quote to send it.">Quote</H>
             <div className="grid grid-cols-1 gap-4">
+              <section className="rounded-xl border border-gold/60 bg-surface p-4 shadow-card">
+                <span className="text-xs font-medium uppercase tracking-wide text-mute">Approximate total</span>
+                <b className="tabular block font-display text-[30px] font-semibold leading-tight">{rupees(total)}</b>
+                {total > 0 && <span className="tabular text-sm text-soft">Tell the client: between {rupees(estimateRange(total)[0])} and {rupees(estimateRange(total)[1])}</span>}
+                <div className="mt-3 border-t border-line pt-2">
+                  {groups.map((g) => {
+                    const t = subtotal(d.items.filter((i) => i.fn === g));
+                    return d.items.some((i) => i.fn === g) ? <Row key={g} label={g === WHOLE && fnNames.length ? "For the whole event" : g} value={t} /> : null;
+                  })}
+                </div>
+                <Button wide size="lg" className="mt-3" disabled={saving || !total} onClick={() => save(true)}>
+                  {saving ? "Saving…" : "Save the quote to send it"}
+                </Button>
+                <p className="mt-1.5 text-xs text-mute">Opens the quote with a PDF and a WhatsApp message. Come back any time to change services. If they agree now, tap Next.</p>
+              </section>
               <section className="card p-4">
                 <Row label="Services" value={servicesTotal} />
                 <div className="mt-3 grid grid-cols-1 gap-2">
@@ -525,7 +549,7 @@ export default function NewBooking() {
                   </Field>
                   <Field label="Tax (GST %)" hint="Leave 0 if you don't charge tax">
                     <Select value={String(d.taxPct)} onChange={(e) => set({ taxPct: Number(e.target.value) })}>
-                      {[0, 5, 12, 18].map((p) => (
+                      {TAXES.map((p) => (
                         <option key={p} value={p}>
                           {p ? `${p}%` : "No tax"}
                         </option>
@@ -547,15 +571,24 @@ export default function NewBooking() {
 
         {step === 3 && (
           <>
-            <H sub="Who delivers each service and what we pay them. Leave any for later.">Vendors</H>
+            <H sub="What the client pays us and what we pay the vendor. You can leave this until the client agrees.">Vendors</H>
             {d.items.filter((i) => i.name.trim()).length ? (
               <div className="grid grid-cols-1 gap-2">
                 {d.items.map((it, k) => {
                   if (!it.name.trim()) return null;
                   const price = lineTotal(it);
-                  const same = list(db, "vendors").filter((v) => v.cat === it.cat);
-                  const others = list(db, "vendors").filter((v) => v.cat !== it.cat);
-                  const busy = it.vendorId && it.vendorId !== "self" ? vendorBusyOn(db, it.vendorId, fnOf(it.fn) ? [dateOf(it.fn)] : [d.date, ...fnNames.map(dateOf)].filter(Boolean), id) : [];
+                  const dates = fnOf(it.fn) ? [dateOf(it.fn)] : [d.date, ...fnNames.map(dateOf)].filter(Boolean);
+                  const fit = (v: (typeof db.vendors)[string]) => vendorFit(v, it.svc, it.cat);
+                  const vs = list(db, "vendors").sort((x, y) => fit(y) - fit(x) || y.score - x.score);
+                  const same = vs.filter((v) => fit(v) > 0);
+                  const others = vs.filter((v) => !fit(v));
+                  const taken = (v: { id: string }) => (vendorBusyOn(db, v.id, dates, id).length ? " · BUSY that day" : "");
+                  const pick = (vendorId: string) => {
+                    const v = db.vendors[vendorId];
+                    const each = ["plate", "person", "piece", "guest"].includes(v?.unit || "");
+                    setLine(k, { vendorId, vstatus: undefined, cost: it.cost || (v?.rate ? v.rate * (each ? it.qty || 1 : 1) : 0) });
+                  };
+                  const busy = it.vendorId && it.vendorId !== "self" ? vendorBusyOn(db, it.vendorId, dates, id) : [];
                   return (
                     <section key={k} className="card grid grid-cols-1 gap-2 p-3.5 sm:grid-cols-[1fr_200px_130px] sm:items-center">
                       <span className="min-w-0">
@@ -568,14 +601,14 @@ export default function NewBooking() {
                       {it.hallId ? (
                         <span className="text-sm text-soft">{db.halls[it.hallId]?.name}</span>
                       ) : (
-                        <Select value={it.vendorId} onChange={(e) => setLine(k, { vendorId: e.target.value })} aria-label={`Vendor for ${it.name}`}>
+                        <Select value={it.vendorId} onChange={(e) => pick(e.target.value)} aria-label={`Vendor for ${it.name}`}>
                           <option value="">Decide later</option>
                           <option value="self">We do it ourselves</option>
                           {same.length > 0 && (
                             <optgroup label={it.cat}>
                               {same.map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  {v.name}
+                                  {v.name}{v.rate ? ` · ${rupees(v.rate)}/${v.unit || "event"}` : ""}{taken(v)}
                                 </option>
                               ))}
                             </optgroup>
@@ -584,7 +617,7 @@ export default function NewBooking() {
                             <optgroup label="Other vendors">
                               {others.map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  {v.name} · {v.cat}
+                                  {v.name} · {v.cat}{taken(v)}
                                 </option>
                               ))}
                             </optgroup>
@@ -592,7 +625,7 @@ export default function NewBooking() {
                         </Select>
                       )}
                       <Input type="number" min={0} value={it.cost || ""} placeholder="Our cost ₹" aria-label={`Our cost for ${it.name}`} className="tabular" onChange={(e) => setLine(k, { cost: Number(e.target.value) })} />
-                      {busy.length > 0 && <p className="text-xs text-warn sm:col-span-3">Also booked that day for {busy.map((x) => x.customer.name).join(", ")}.</p>}
+                      {busy.length > 0 && <p className="rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn sm:col-span-3">Already booked that day for {busy.map((x) => x.customer.name).join(", ")}. You can still assign them if they have enough people.</p>}
                     </section>
                   );
                 })}
@@ -610,7 +643,7 @@ export default function NewBooking() {
 
         {step === 4 && (
           <>
-            <H sub="When the client pays, and what else we expect to spend.">Financial plan</H>
+            <H sub="When the client pays, and what else we expect to spend.">Payment plan</H>
             <div className="grid grid-cols-1 gap-4">
               <section className="card p-4">
                 <b className="mb-3 block text-sm font-semibold">Client payment plan · {rupees(total)}</b>
@@ -656,7 +689,7 @@ export default function NewBooking() {
 
         {step === 5 && (
           <>
-            <H sub="Create it now, or save as a draft. A draft isn't counted in revenue until you confirm it.">Review</H>
+            <H sub="Has the client agreed? Confirm to open their tracking link. If not, save it as a quote.">Confirm</H>
             <div className="card divide-y divide-line text-sm">
               {[
                 ["Client", `${d.customer.name}${d.customer.phone ? ` · ${d.customer.phone}` : ""}${d.clientId ? " (existing)" : " (new)"}`],
@@ -684,6 +717,7 @@ export default function NewBooking() {
                       <div key={k} className="flex justify-between gap-4 pl-3 pt-1 text-soft">
                         <span>
                           {i.name}
+                          {i.level && ` (${i.level})`}
                           {i.qty !== 1 && ` × ${i.qty}`}
                           {i.vendorId && <span className="text-mute"> · {i.vendorId === "self" ? "we do it" : db.vendors[i.vendorId]?.name}</span>}
                         </span>
@@ -718,7 +752,14 @@ export default function NewBooking() {
         )}
       </div>
 
+      {picking && <CataloguePicker fn={picking} eventType={d.type} guests={guestsOf(picking)} lines={d.items} onChange={(items) => set({ items })} onClose={() => setPicking(null)} />}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:left-60">
+        {step === 1 && total > 0 && (
+          <p className="tabular mx-auto mb-2 flex max-w-3xl items-baseline justify-between text-sm" aria-live="polite">
+            <span className="text-soft">Approximate total</span>
+            <span><b className="text-lg font-semibold">{rupees(total)}</b> <span className="text-xs text-mute max-sm:hidden">({rupees(estimateRange(total)[0])} to {rupees(estimateRange(total)[1])})</span></span>
+          </p>
+        )}
         <div className="mx-auto flex max-w-3xl gap-2">
           {step > 0 && (
             <Button variant="line" size="lg" onClick={() => go(step - 1)}>
@@ -726,15 +767,15 @@ export default function NewBooking() {
             </Button>
           )}
           <Button variant="line" size="lg" onClick={() => save(true)} disabled={saving || !d.customer.name.trim()}>
-            {saving ? "Saving…" : "Save draft"}
+            {saving ? "Saving…" : "Save quote"}
           </Button>
           {step < 5 ? (
             <Button size="lg" className="flex-1" onClick={() => go(step + 1)}>
-              Next: {STEPS[step + 1].toLowerCase()}
+              Next<span className="max-sm:hidden">: {STEPS[step + 1].toLowerCase()}</span>
             </Button>
           ) : (
             <Button size="lg" className="flex-1" onClick={() => save(false)} disabled={saving}>
-              {saving ? "Creating…" : "Create event"}
+              {saving ? "Saving…" : "Confirm event"}
             </Button>
           )}
         </div>

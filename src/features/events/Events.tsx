@@ -15,7 +15,7 @@ const STATUS_FILTERS: [StatusFilter, string][] = [
   ["open", "Open"],
   ["upcoming", "Upcoming"],
   ["completed", "Completed"],
-  ["draft", "Drafts"],
+  ["draft", "Quotes"],
   ["finished", "Closed"],
   ["cancelled", "Cancelled"],
   ["all", "All"],

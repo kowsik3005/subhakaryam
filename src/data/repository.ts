@@ -2,6 +2,14 @@ import type { Collection, DB, Role, Settings, TeamMember } from "../domain/types
 
 export type Change = { col: Collection; id: string; rec: unknown | null } | { col: "settings"; rec: Settings };
 
+/** Added by migration 20261223000100. Until it has run, the matching fields are hidden and never sent. */
+export interface Features {
+  /** vendors.services */
+  vendorServices: boolean;
+  /** catalogue_items.prices */
+  levelPrices: boolean;
+}
+
 export interface SessionUser {
   email: string;
 }
@@ -12,6 +20,8 @@ export interface SessionUser {
  */
 export interface Repository {
   readonly mode: "live" | "demo";
+  /** Optional database columns that exist. Known after load(). The desk works without them. */
+  readonly features: Features;
   session(): Promise<SessionUser | null>;
   onAuthChange(cb: (u: SessionUser | null) => void): () => void;
   signIn(email: string): Promise<{ error?: string }>;
