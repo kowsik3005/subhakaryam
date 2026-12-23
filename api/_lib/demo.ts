@@ -6,6 +6,8 @@ const iso = (d: number) => {
   return x.toISOString().slice(0, 10);
 };
 
+const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+
 /** Sample event served for the token "demo" so the tracking page can be previewed before go-live. */
 export function demoTracking(): TrackingView {
   return {
@@ -47,5 +49,14 @@ export function demoTracking(): TrackingView {
     ],
     runsheet: [],
     eventDone: false,
+    updates: [
+      { kind: "ready", at: ago(0), who: "Decorator A", fn: "Haldi", name: "Haldi decoration" },
+      { kind: "ready", at: ago(1), who: "Mehendi artist A", fn: "Mehendi", name: "Mehendi artist (per person)" },
+      { kind: "task", at: ago(5), name: "Hall booked and confirmed in writing" },
+      { kind: "payment", at: ago(10), amount: 130000 },
+      { kind: "signed", at: ago(10) },
+      { kind: "agreed", at: ago(12) },
+      { kind: "booked", at: ago(14) },
+    ],
   };
 }

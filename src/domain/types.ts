@@ -234,9 +234,23 @@ export interface TrackingView {
   items?: { fn: string; name: string; desc: string; qty: number; rate: number; cat: string; vendor: string | null; vstatus: VendorStatus }[];
   discount?: number;
   schedule?: Instalment[];
-  payments?: { date: ISODate; amount: number; mode: string; receiptNo: string }[];
+  payments?: { date: ISODate; amount: number; mode: string; receiptNo: string; kind?: string }[];
   agreement?: { sentAt?: string; signedAt?: string; sentTotal?: number };
   tasks?: { title: string; due: string; done: boolean }[];
   runsheet?: { time: string; fn?: string; what: string }[];
   eventDone?: boolean;
+  /** Newest first. Missing until the database has migration 20261225000100. */
+  updates?: TrackingUpdate[];
+}
+
+/** One line of "Latest updates". Which fields are set depends on the kind. */
+export interface TrackingUpdate {
+  kind: string;
+  at: string;
+  who?: string;
+  name?: string;
+  fn?: string;
+  date?: ISODate;
+  time?: string;
+  amount?: number;
 }

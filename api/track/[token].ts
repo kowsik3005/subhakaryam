@@ -30,6 +30,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const view = data as TrackingView;
   if (view.status === "invalid") return json(res, 404, view);
-  // Short private cache: customers refresh often, data changes rarely.
-  return json(res, 200, view, "private, max-age=15");
+  // Never cached: someone returning to the page must see the latest at once.
+  return json(res, 200, view);
 }

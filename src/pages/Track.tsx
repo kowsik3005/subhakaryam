@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Logo } from "../components/Brand";
 import { Chat } from "../components/Chat";
+import { Updates } from "../components/Updates";
 import { daysUntil, fmtLong, rupees, waNumber } from "../domain/format";
 import type { TrackingView } from "../domain/types";
 import { fetchTracking, isReady, summarize } from "../lib/tracking";
@@ -48,10 +49,13 @@ export default function Track() {
           if ((e as Error).name !== "AbortError") setFailed(true);
         });
     load();
-    const t = setInterval(() => !document.hidden && load(), 60_000);
+    const t = setInterval(() => !document.hidden && load(), 20_000);
+    const onShow = () => !document.hidden && load();
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       ctl.abort();
       clearInterval(t);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, [token]);
 
@@ -171,6 +175,8 @@ export default function Track() {
           </div>
         </section>
 
+        <Updates list={d.updates} />
+
         <Card title="Where things stand">
           <ol>
             {sum.steps.map((st, i) => {
@@ -279,10 +285,11 @@ export default function Track() {
               {d.payments.map((p) => (
                 <div key={p.receiptNo} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
                   <span className="flex-1 text-sm">
+                    {p.amount < 0 && <b>Refund · </b>}
                     {fmtLong(p.date)} · {p.mode}
                     <span className="block text-soft">{p.receiptNo}</span>
                   </span>
-                  <b className="tabular-nums">{rupees(p.amount)}</b>
+                  <b className="tabular-nums">{p.amount < 0 ? `− ${rupees(-p.amount)}` : rupees(p.amount)}</b>
                 </div>
               ))}
             </div>
